@@ -2882,6 +2882,18 @@ body.qp-locked{overflow:hidden;}
 .phreq-sub,.phreq-hint{font-size:12.5px;color:var(--text-secondary);margin-top:3px;}
 .phreq-act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
 .phreq-act input{width:140px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-md);font-size:15px;}
+
+/* ===== WhatsApp OTP (security phase 2C) ===== */
+.lp-otp{margin-bottom:12px;}
+.lp-otp input,#lf-otp{width:100%;padding:13px 14px;border:1px solid var(--border);border-radius:var(--radius-md);font-size:22px;
+  letter-spacing:.35em;text-align:center;margin:12px 0 10px;}
+.lp-otp input::placeholder,#lf-otp::placeholder{letter-spacing:normal;font-size:16px;}
+.lp-or{font-size:12.5px;color:var(--text-secondary);margin:12px 0 4px;}
+.login-forgot[hidden]{display:none;}
+.login-forgot h3{margin:0 0 4px;font-size:17px;text-align:center;}
+.login-forgot .lf-sub{font-size:13.5px;color:var(--text-secondary);text-align:center;margin:0 0 16px;}
+.login-forgot .lp-note{font-size:13px;color:var(--text-secondary);min-height:18px;margin-top:10px;text-align:center;}
+.login-forgot-link{display:block;margin:10px auto 0;}
 </style>
 </head>
 <body>
@@ -2900,9 +2912,35 @@ body.qp-locked{overflow:hidden;}
       <div class="lp-icon" aria-hidden="true"><i class="ti ti-device-mobile-check"></i></div>
       <h3>New phone - waiting for approval</h3>
       <p id="lp-msg">This is a new phone for your account. Your distributor has to approve it first.</p>
-      <button type="button" class="btn primary block lg" id="lp-check" onclick="checkPending()">Check again</button>
+      <div id="lp-otp" class="lp-otp" hidden>
+        <button type="button" class="btn primary block lg" id="lp-otp-send" onclick="pendingOtpSend()"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Get OTP on WhatsApp</button>
+        <div id="lp-otp-entry" hidden>
+          <input type="text" id="lp-otp-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP" aria-label="OTP">
+          <button type="button" class="btn primary block lg" id="lp-otp-verify" onclick="pendingOtpVerify()">Verify &amp; open</button>
+        </div>
+        <div class="lp-or">or wait for your distributor</div>
+      </div>
+      <button type="button" class="btn block lg" id="lp-check" onclick="checkPending()">Check again</button>
       <div class="lp-note" id="lp-note" aria-live="polite"></div>
       <button type="button" class="ql-link lp-back" onclick="cancelPending()">Back to login</button>
+    </div>
+    <div id="login-forgot" class="login-forgot" hidden>
+      <h3>Forgot password</h3>
+      <p class="lf-sub">We send an OTP to your registered number's WhatsApp.</p>
+      <div class="field-group"><label for="lf-mobile">Mobile Number</label>
+        <input type="tel" id="lf-mobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number"></div>
+      <button type="button" class="btn primary block lg" id="lf-send" onclick="forgotSend()"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send OTP on WhatsApp</button>
+      <div id="lf-step2" hidden>
+        <div class="field-group"><label for="lf-otp">OTP</label>
+          <input type="text" id="lf-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP"></div>
+        <div class="field-group"><label for="lf-pw">New password</label>
+          <input type="password" id="lf-pw" autocomplete="new-password" placeholder="At least 8 letters + numbers"></div>
+        <div class="field-group"><label for="lf-pw2">Confirm new password</label>
+          <input type="password" id="lf-pw2" autocomplete="new-password"></div>
+        <button type="button" class="btn primary block lg" id="lf-save" onclick="forgotVerify()">Set password &amp; log in</button>
+      </div>
+      <div class="lp-note" id="lf-note" aria-live="polite"></div>
+      <button type="button" class="ql-link lp-back" onclick="hideForgot()">Back to login</button>
     </div>
     <div id="login-form-body">
     <div class="field-group">
@@ -2914,6 +2952,7 @@ body.qp-locked{overflow:hidden;}
       <input type="password" id="login-password" name="password" placeholder="Password" autocomplete="current-password" aria-required="true">
     </div>
     <button class="btn primary block lg" id="login-btn" onclick="doLogin()">Sign In</button>
+    <button type="button" class="ql-link lp-back login-forgot-link" onclick="showForgot()">Forgot password?</button>
     </div>
   </div>
 </div>
@@ -5233,7 +5272,8 @@ async function doLogin() {
       if (result.must_change_password) openForcedPasswordChange(password);
       afterLoginLock();
     } else if (result && result.error === "device_approval_required") {
-      try { localStorage.setItem("qp_dev_ticket", result.device_ticket); localStorage.setItem("qp_dev_ticket_mobile", mobile); } catch (e) {}
+      try { localStorage.setItem("qp_dev_ticket", result.device_ticket); localStorage.setItem("qp_dev_ticket_mobile", mobile);
+            localStorage.setItem("qp_dev_otp", result.otp_available ? "1" : ""); } catch (e) {}
       document.getElementById("login-password").value = "";
       showPending(result.message);
     } else {
@@ -12484,6 +12524,9 @@ function showPending(msg) {
   document.getElementById("login-form-body").hidden = true;
   const p = document.getElementById("login-pending"); p.hidden = false;
   if (msg) document.getElementById("lp-msg").textContent = msg;
+  let otp = false; try { otp = localStorage.getItem("qp_dev_otp") === "1"; } catch (e) {}
+  document.getElementById("lp-otp").hidden = !otp;
+  document.getElementById("lp-otp-entry").hidden = true;
   document.getElementById("lp-note").textContent = "";
 }
 function hidePending() {
@@ -12491,7 +12534,7 @@ function hidePending() {
   document.getElementById("login-form-body").hidden = false;
 }
 function cancelPending() {
-  try { localStorage.removeItem("qp_dev_ticket"); localStorage.removeItem("qp_dev_ticket_mobile"); } catch (e) {}
+  try { localStorage.removeItem("qp_dev_ticket"); localStorage.removeItem("qp_dev_ticket_mobile"); localStorage.removeItem("qp_dev_otp"); } catch (e) {}
   hidePending();
 }
 async function checkPending() {
@@ -12570,6 +12613,98 @@ async function decidePhone(id, action) {
     else if (e.key === "Backspace") { lockKey("back"); e.preventDefault(); }
   });
 })();
+
+/* ---------- WhatsApp OTP (security phase 2C) ---------- */
+let pendingOtpRef = "", forgotRef = "";
+async function pendingOtpSend() {
+  let t = ""; try { t = localStorage.getItem("qp_dev_ticket") || ""; } catch (e) {}
+  const note = document.getElementById("lp-note"), btn = document.getElementById("lp-otp-send");
+  btn.disabled = true; note.textContent = "Sending OTP...";
+  try {
+    const r = await lockApi("/api/app-lock/otp/send", { ticket: t });
+    note.textContent = r.message || "";
+    if (r.ok) {
+      pendingOtpRef = r.ref; document.getElementById("lp-otp-entry").hidden = false;
+      btn.innerHTML = '<i class="ti ti-refresh" aria-hidden="true"></i> Send OTP again';
+      document.getElementById("lp-otp-code").focus();
+    }
+  } catch (e) { note.textContent = "No internet. Try again."; }
+  finally { btn.disabled = false; }
+}
+async function pendingOtpVerify() {
+  let t = "", mob = ""; try { t = localStorage.getItem("qp_dev_ticket") || ""; mob = localStorage.getItem("qp_dev_ticket_mobile") || ""; } catch (e) {}
+  const code = document.getElementById("lp-otp-code").value.replace(/\D/g, "");
+  const note = document.getElementById("lp-note"), btn = document.getElementById("lp-otp-verify");
+  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
+  btn.disabled = true; note.textContent = "Checking...";
+  try {
+    const r = await lockApi("/api/app-lock/otp/verify", { ticket: t, ref: pendingOtpRef, otp: code });
+    if (r.status === "success" && r.token) {
+      cancelPending();
+      applySession(r, mob);
+      await loadServices();
+      routeAfterAuth();
+      if (r.must_change_password) openForcedPasswordChange(null);
+      afterLoginLock();
+      return;
+    }
+    note.textContent = r.message || "Could not verify.";
+  } catch (e) { note.textContent = "No internet. Try again."; }
+  finally { btn.disabled = false; }
+}
+function showForgot() {
+  document.getElementById("login-form-body").hidden = true;
+  document.getElementById("login-error").classList.remove("show");
+  const f = document.getElementById("login-forgot"); f.hidden = false;
+  document.getElementById("lf-step2").hidden = true; document.getElementById("lf-note").textContent = "";
+  const m = document.getElementById("login-mobile").value.trim(); if (m) document.getElementById("lf-mobile").value = m;
+}
+function hideForgot() {
+  document.getElementById("login-forgot").hidden = true;
+  document.getElementById("login-form-body").hidden = false;
+}
+async function forgotSend() {
+  const mobile = document.getElementById("lf-mobile").value.replace(/\D/g, "");
+  const note = document.getElementById("lf-note"), btn = document.getElementById("lf-send");
+  if (!/^[6-9]\d{9}$/.test(mobile)) { note.textContent = "Enter your 10-digit mobile number."; return; }
+  btn.disabled = true; note.textContent = "Sending OTP...";
+  try {
+    const r = await lockApi("/api/app-lock/forgot/send", { mobile: mobile });
+    note.textContent = r.message || "";
+    if (r.ok) {
+      forgotRef = r.ref; document.getElementById("lf-step2").hidden = false;
+      btn.innerHTML = '<i class="ti ti-refresh" aria-hidden="true"></i> Send OTP again';
+      document.getElementById("lf-otp").focus();
+    }
+  } catch (e) { note.textContent = "No internet. Try again."; }
+  finally { btn.disabled = false; }
+}
+async function forgotVerify() {
+  const mobile = document.getElementById("lf-mobile").value.replace(/\D/g, "");
+  const code = document.getElementById("lf-otp").value.replace(/\D/g, "");
+  const pw = document.getElementById("lf-pw").value, pw2 = document.getElementById("lf-pw2").value;
+  const note = document.getElementById("lf-note"), btn = document.getElementById("lf-save");
+  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
+  if (pw.length < 8) { note.textContent = "Password must be at least 8 characters."; return; }
+  if (pw !== pw2) { note.textContent = "The two passwords do not match."; return; }
+  btn.disabled = true; note.textContent = "Saving...";
+  try {
+    const r = await lockApi("/api/app-lock/forgot/verify", { ref: forgotRef, otp: code, new_password: pw });
+    if (r.status === "success" && r.token) {
+      try { sessionStorage.setItem("qp_forgot_pin", "1"); } catch (e) {}
+      hideForgot();
+      document.getElementById("lf-pw").value = ""; document.getElementById("lf-pw2").value = ""; document.getElementById("lf-otp").value = "";
+      applySession(r, mobile);
+      showToast("Password changed", "success");
+      await loadServices();
+      routeAfterAuth();
+      afterLoginLock();
+      return;
+    }
+    note.textContent = r.message || "Could not save.";
+  } catch (e) { note.textContent = "No internet. Try again."; }
+  finally { btn.disabled = false; }
+}
 
 /* =========================================================================
    BOOT
