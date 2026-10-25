@@ -2062,6 +2062,9 @@ body.is-channel .retailer-only{display:none !important;}
 .nr-bar{height:6px;border-radius:3px;background:#fdba74;margin-top:4px;}
 .net-add-btn{margin-bottom:10px;}
 .net-name.link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;}
+.net-wa-ok,.net-wa-fail{border-radius:10px;padding:9px 12px;font-size:13.5px;margin:6px 0;display:flex;gap:8px;align-items:flex-start;}
+.net-wa-ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;}
+.net-wa-fail{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;}
 .net-cred{background:#f8fafc;border:1px solid var(--color-border-default,#e2e8f0);border-radius:12px;padding:12px 14px;margin:6px 0 12px;font-size:14px;}
 .net-cred div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;}
 .net-cred b{font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:.5px;}
@@ -11695,7 +11698,11 @@ function netReject(rid) {
    Name + mobile (login ID). The retailer lands in this network; a temporary
    password is shown ONCE with a ready WhatsApp message (automatic WhatsApp later). */
 function netCredHtml(c, title) {
-  return '<div class="hint">' + escapeHtml(title) + '</div><div class="net-cred"><div><span>Login ID</span><b>' + escapeHtml(c.login)
+  const wa = c.quickpay_whatsapp || {};
+  const waLine = wa.sent
+    ? '<div class="net-wa-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> QuickPay sent these login details to their WhatsApp. No need to send again.</div>'
+    : (wa.error ? '<div class="net-wa-fail"><i class="ti ti-alert-triangle" aria-hidden="true"></i> QuickPay WhatsApp could not send (' + escapeHtml(wa.error) + '). Send it yourself below.</div>' : "");
+  return '<div class="hint">' + escapeHtml(title) + '</div>' + waLine + '<div class="net-cred"><div><span>Login ID</span><b>' + escapeHtml(c.login)
     + '</b></div><div><span>Password</span><b>' + escapeHtml(c.password) + '</b></div><div><span>App</span><span>' + escapeHtml(c.app_url) + "</span></div></div>"
     + '<button type="button" class="btn block wa" id="net-cred-wa"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send on WhatsApp</button>'
     + '<button type="button" class="btn block" style="margin-top:8px" id="net-cred-copy">Copy message</button>'
