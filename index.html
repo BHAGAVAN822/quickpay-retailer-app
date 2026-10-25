@@ -2833,6 +2833,52 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
   #rc-quick-amounts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
   #rc-quick-amounts .qa-pill{min-width:0;width:100%;padding:8px 2px;font-size:13px;justify-content:center;text-align:center;white-space:nowrap;}
 }
+
+/* ===== App lock (security phase 2A) ===== */
+#qp-lock{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:linear-gradient(160deg,#0A1929 0%,#102A43 55%,#9A3412 100%);overflow-y:auto;}
+#qp-lock[hidden]{display:none;}
+body.qp-locked{overflow:hidden;}
+.ql-box{width:100%;max-width:340px;text-align:center;color:#fff;}
+.ql-mark{width:56px;height:56px;border-radius:16px;margin:0 auto 14px;background:var(--color-bg-brand);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;}
+.ql-mark-bio{font-size:30px;}
+.ql-box h2{font-size:20px;font-weight:700;margin:0 0 6px;color:#fff;}
+.ql-sub{font-size:13.5px;color:#BCCCDC;line-height:1.45;min-height:19px;margin-bottom:18px;}
+.ql-dots{display:flex;justify-content:center;gap:16px;margin:4px 0 10px;}
+.ql-dots span{width:15px;height:15px;border-radius:50%;border:2px solid #BCCCDC;transition:background .12s;}
+.ql-dots span.on{background:#fff;border-color:#fff;}
+.ql-dots.shake{animation:qlShake .35s;}
+@keyframes qlShake{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.ql-dots.shake{animation:none}}
+.ql-err{min-height:20px;font-size:13px;color:#FCA5A5;margin-bottom:10px;}
+.ql-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 auto 14px;max-width:280px;}
+.ql-pad button{height:62px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:24px;font-weight:600;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.ql-pad button:active{background:rgba(255,255,255,.25);}
+.ql-pad button:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+.ql-pad .ql-fn{background:transparent;font-size:26px;}
+.ql-link{background:none;border:0;color:#FDBA74;font-size:14px;font-weight:600;padding:10px;cursor:pointer;margin-top:4px;}
+.ql-link[hidden]{display:none;}
+#ql-bio-offer .btn{margin-top:6px;}
+.login-pending{text-align:center;}
+.login-pending[hidden]{display:none;}
+.login-pending .lp-icon{font-size:40px;color:var(--color-icon-brand);}
+.login-pending h3{margin:6px 0 8px;font-size:17px;}
+.login-pending p{font-size:14px;color:var(--text-secondary);line-height:1.5;margin:0 0 18px;}
+.login-pending .lp-note{font-size:13px;color:var(--text-secondary);min-height:18px;margin-top:10px;}
+.login-pending .lp-back{color:var(--color-text-brand,#C2410C);}
+.sl-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--color-border-default);}
+.sl-row[hidden]{display:none;}
+.sl-k{font-size:13px;color:var(--text-secondary);}
+.sl-v{font-size:15px;font-weight:600;color:var(--text-primary);}
+.nh-phones-card{margin-bottom:14px;border-left:4px solid var(--color-bg-brand);}
+.nh-phones-card .nh-h{justify-content:flex-start;gap:6px;}
+.phreq{padding:10px 0;border-top:1px solid var(--color-border-default);}
+.phreq:first-child{border-top:0;}
+.phreq-sub,.phreq-hint{font-size:12.5px;color:var(--text-secondary);margin-top:3px;}
+.phreq-act{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.phreq-act input{width:140px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-md);font-size:15px;}
 </style>
 </head>
 <body>
@@ -2847,6 +2893,15 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
       <div class="qp-sub">Retailer Portal</div>
     </div>
     <div class="login-error" id="login-error" role="alert" aria-live="assertive"></div>
+    <div id="login-pending" class="login-pending" hidden>
+      <div class="lp-icon" aria-hidden="true"><i class="ti ti-device-mobile-check"></i></div>
+      <h3>New phone - waiting for approval</h3>
+      <p id="lp-msg">This is a new phone for your account. Your distributor has to approve it first.</p>
+      <button type="button" class="btn primary block lg" id="lp-check" onclick="checkPending()">Check again</button>
+      <div class="lp-note" id="lp-note" aria-live="polite"></div>
+      <button type="button" class="ql-link lp-back" onclick="cancelPending()">Back to login</button>
+    </div>
+    <div id="login-form-body">
     <div class="field-group">
       <label for="login-mobile">Mobile Number</label>
       <input type="tel" id="login-mobile" name="mobile" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" autocomplete="username" aria-required="true">
@@ -2856,6 +2911,36 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
       <input type="password" id="login-password" name="password" placeholder="Password" autocomplete="current-password" aria-required="true">
     </div>
     <button class="btn primary block lg" id="login-btn" onclick="doLogin()">Sign In</button>
+    </div>
+  </div>
+</div>
+
+<!-- App lock (security phase 2A): PIN / fingerprint screen -->
+<div id="qp-lock" hidden role="dialog" aria-modal="true" aria-labelledby="ql-title">
+  <div class="ql-box">
+    <div id="ql-main">
+      <div class="ql-mark" aria-hidden="true">QP</div>
+      <h2 id="ql-title">Enter app PIN</h2>
+      <div class="ql-sub" id="ql-sub"></div>
+      <div class="ql-dots" id="ql-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="ql-err" id="ql-err" role="alert" aria-live="assertive"></div>
+      <div class="ql-pad">
+        <button type="button" onclick="lockKey('1')">1</button><button type="button" onclick="lockKey('2')">2</button><button type="button" onclick="lockKey('3')">3</button>
+        <button type="button" onclick="lockKey('4')">4</button><button type="button" onclick="lockKey('5')">5</button><button type="button" onclick="lockKey('6')">6</button>
+        <button type="button" onclick="lockKey('7')">7</button><button type="button" onclick="lockKey('8')">8</button><button type="button" onclick="lockKey('9')">9</button>
+        <button type="button" id="ql-bio" class="ql-fn" onclick="unlockBio()" aria-label="Unlock with fingerprint or face"><i class="ti ti-fingerprint"></i></button>
+        <button type="button" onclick="lockKey('0')">0</button>
+        <button type="button" class="ql-fn" onclick="lockKey('back')" aria-label="Delete"><i class="ti ti-backspace"></i></button>
+      </div>
+      <button type="button" class="ql-link" id="ql-alt" onclick="lockAlt()">Forgot PIN? Log in with password</button>
+    </div>
+    <div id="ql-bio-offer" hidden>
+      <div class="ql-mark ql-mark-bio" aria-hidden="true"><i class="ti ti-fingerprint"></i></div>
+      <h2>Open with fingerprint / face?</h2>
+      <div class="ql-sub">Next time just touch the fingerprint sensor (or look at the phone). Your fingerprint never leaves the phone.</div>
+      <button type="button" class="btn primary block lg" onclick="lockBioYes()">Yes, turn on</button>
+      <button type="button" class="ql-link" onclick="closeLock()">Later - use PIN</button>
+    </div>
   </div>
 </div>
 
@@ -3839,6 +3924,10 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
           <div><h2 id="nh-greet">Hello</h2><div class="sub" id="nh-date"></div></div>
           <button type="button" class="dash-refresh-btn" onclick="loadNetHome()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button>
         </div>
+        <div class="card net-panel nh-phones-card" id="nh-phones-card" hidden>
+          <h3 class="nh-h"><i class="ti ti-device-mobile-question" aria-hidden="true"></i> New phone requests</h3>
+          <div id="nh-phones"></div>
+        </div>
         <div class="net-kpis nh-kpis" id="nh-kpis"></div>
         <div class="dash-mid-row">
           <div class="card dash-panel">
@@ -4071,6 +4160,18 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
               </div>
             </div>
             <div class="settings-note" id="settings-profile-note">Profile editing is unavailable — no profile update API is exposed.</div>
+          </div>
+
+          <!-- App lock (security phase 2A, 25 Oct 2026) -->
+          <div class="card settings-card" id="settings-lock-card" hidden>
+            <div class="title">App lock</div>
+            <div class="hint">On this phone QuickPay opens with your app PIN or fingerprint, and locks itself when left idle.</div>
+            <div class="sl-row"><div><div class="sl-k">App PIN</div><div class="sl-v" id="sl-pin">-</div></div>
+              <button type="button" class="btn sm" id="sl-pin-btn" onclick="lockPinBtn()">Change PIN</button></div>
+            <div class="sl-row" id="sl-bio-row" hidden><div><div class="sl-k">Fingerprint / face lock</div><div class="sl-v" id="sl-bio">-</div></div>
+              <button type="button" class="btn sm" id="sl-bio-btn" onclick="lockBioBtn()">Turn on</button></div>
+            <div class="sl-row"><div><div class="sl-k">Locks itself after</div><div class="sl-v" id="sl-idle">5 minutes</div></div>
+              <button type="button" class="btn sm" onclick="lockApp()"><i class="ti ti-lock" aria-hidden="true"></i> Lock now</button></div>
           </div>
 
           <!-- KYC (owner, 24 Oct 2026): the KYC form lives here; for now only the shop location. -->
@@ -4357,7 +4458,7 @@ async function apiLogin(mobile, password) {
   const res = await fetch(API_BASE + "/api/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: { mobile: mobile, password: password, db: "qp_live" } }),
+    body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: { mobile: mobile, password: password, db: "qp_live", device_id: devId(), device_key: devKey() } }),
   });
   const data = await res.json();
   return data.result || data;
@@ -5057,6 +5158,11 @@ function retryBtn(fnCall) {
   return '<br><button class="btn sm" style="margin-top:12px;" onclick="' + fnCall + '">Retry</button>';
 }
 function handleAuthFailure() {
+  if (typeof lockActive === "function" && lockActive()) {  // session ended: PIN / fingerprint gives a new one
+    state.token = null; localStorage.removeItem("qp_token");
+    if (!LOCK.mode) openLock("unlock");
+    return;
+  }
   localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id");
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
@@ -5112,17 +5218,21 @@ async function doLogin() {
   const btn = document.getElementById("login-btn");
   btn.disabled = true; btn.textContent = "Signing in...";
   try {
-    const result = await apiLogin(mobile, password);
+    let result = await apiLogin(mobile, password);
+    if (result && result.error === "device_reset") {  // this phone's key was lost: start as a new phone
+      setDevKey(""); try { localStorage.removeItem("qp_dev_id"); localStorage.removeItem("qp_lock_cfg"); } catch (e) {}
+      result = await apiLogin(mobile, password);
+    }
     if (result && result.status === "success" && result.token) {
-      state.token = result.token; state.partnerId = result.partner_id; state.role = result.role; state.mobile = mobile;
-      localStorage.setItem("qp_token", result.token);
-      localStorage.setItem("qp_partner_id", result.partner_id);
-      localStorage.setItem("qp_role", result.role || "");
-      localStorage.setItem("qp_mobile", mobile);
-      if (result.must_change_password) { try { localStorage.setItem("qp_must_change", "1"); } catch (e) {} }
+      applySession(result, mobile);
       await loadServices();
       routeAfterAuth();
       if (result.must_change_password) openForcedPasswordChange(password);
+      afterLoginLock();
+    } else if (result && result.error === "device_approval_required") {
+      try { localStorage.setItem("qp_dev_ticket", result.device_ticket); localStorage.setItem("qp_dev_ticket_mobile", mobile); } catch (e) {}
+      document.getElementById("login-password").value = "";
+      showPending(result.message);
     } else {
       errEl.textContent = (result && (result.message || result.error)) || "Login failed. Please check your credentials.";
       errEl.classList.add("show");
@@ -5135,6 +5245,7 @@ async function doLogin() {
   }
 }
 function doLogout() {
+  if (LOCK.mode) closeLock();
   localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id");
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
@@ -11222,6 +11333,7 @@ async function submitSettingsPassword() {
 }
 
 function renderSettingsProfile() {
+  renderLockCard();
   const name = state.retailerName || null;
   const mobile = state.mobile || null;
   const role = state.role || null;
@@ -11695,6 +11807,7 @@ function openForcedPasswordChange(tempPassword) {
 state.nh = { days: 7, data: null };
 async function loadNetHome(days) {
   if (!isChannelRole()) { goTo("dashboard"); return; }
+  loadPhoneRequests();
   if (days) state.nh.days = days;
   document.querySelectorAll(".nh-trend").forEach((b) => b.classList.toggle("active", Number(b.getAttribute("data-days")) === state.nh.days));
   const now = new Date(), hr = now.getHours();
@@ -12085,6 +12198,373 @@ function setShopLocation() {
 }
 
 /* =========================================================================
+   APP LOCK (owner, 25 Oct 2026 - security phase 2A)
+   A trusted phone opens QuickPay with a 4-digit PIN or fingerprint / face
+   lock instead of the password, and locks itself after a few idle minutes.
+   localStorage keeps only the phone's id + device key (useless without the
+   PIN / fingerprint); the login token is dropped whenever the app locks.
+   A further phone waits for the DT / MD / Admin to approve it.
+   ========================================================================= */
+const LOCK = { mode: null, step: "", buf: "", first: "", oldPin: "", busy: false, coldStart: false };
+function devId() {
+  let id = null; try { id = localStorage.getItem("qp_dev_id"); } catch (e) {}
+  if (!id || id.length < 16) {
+    const raw = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    id = ("qp" + raw).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+    try { localStorage.setItem("qp_dev_id", id); } catch (e) {}
+  }
+  return id;
+}
+function devKey() { try { return localStorage.getItem("qp_dev_key") || ""; } catch (e) { return ""; } }
+function setDevKey(k) { try { if (k) localStorage.setItem("qp_dev_key", k); else localStorage.removeItem("qp_dev_key"); } catch (e) {} }
+function lockCfg() { try { return JSON.parse(localStorage.getItem("qp_lock_cfg") || "{}") || {}; } catch (e) { return {}; } }
+function saveLockCfg(r) {
+  if (!r || r.device_pin_set === undefined) return;
+  const c = { pin: !!r.device_pin_set, bio: !!r.device_bio_set, idle: Number(r.idle_minutes) || 5, oldNeeded: !!r.device_pin_old_needed };
+  try { localStorage.setItem("qp_lock_cfg", JSON.stringify(c)); } catch (e) {}
+}
+function lockActive() { return !!(devKey() && lockCfg().pin); }
+function markActive() { try { localStorage.setItem("qp_last_active", String(Date.now())); } catch (e) {} }
+function idleTooLong() {
+  let t = 0; try { t = Number(localStorage.getItem("qp_last_active") || 0); } catch (e) {}
+  return !t || Date.now() - t > (lockCfg().idle || 5) * 60000;
+}
+async function lockApi(path, body, withAuth) {
+  const headers = Object.assign({ "Content-Type": "application/json" }, withAuth ? authHeaders() : {});
+  const res = await fetch(API_BASE + path, { method: "POST", headers: headers,
+    body: JSON.stringify(Object.assign({ device_id: devId(), device_key: devKey() }, body || {})) });
+  let data = {}; try { data = await res.json(); } catch (e) {}
+  data = data || {}; data.httpStatus = res.status;
+  return data;
+}
+function b64uToBuf(s) {
+  s = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+  const b = atob(s), a = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+  return a.buffer;
+}
+function bufToB64u(buf) {
+  const a = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function bioAvailable() {
+  try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }
+  catch (e) { return false; }
+}
+/* Token + ids from /api/login, /api/app-lock/unlock or /claim. */
+function applySession(r, mobile) {
+  state.token = r.token; state.partnerId = r.partner_id; state.role = r.role;
+  if (mobile) state.mobile = mobile;
+  localStorage.setItem("qp_token", r.token);
+  localStorage.setItem("qp_partner_id", r.partner_id);
+  localStorage.setItem("qp_role", r.role || "");
+  if (mobile) localStorage.setItem("qp_mobile", mobile);
+  if (r.device_key) setDevKey(r.device_key);
+  saveLockCfg(r);
+  if (r.must_change_password) { try { localStorage.setItem("qp_must_change", "1"); } catch (e) {} }
+  markActive();
+}
+function startSession() {
+  apiGetUpiConfig().catch(function () {});
+  refreshNotifUnread();
+  setupPush();
+  return loadServices().finally(function () {
+    routeAfterAuth();
+    let must = false; try { must = localStorage.getItem("qp_must_change") === "1"; } catch (e) {}
+    if (must) openForcedPasswordChange(null);  // temporary password still not replaced
+  });
+}
+/* After a password login / approval: first time on this phone -> set a PIN. */
+function afterLoginLock() {
+  if (!devKey()) return;
+  let forgot = false; try { forgot = sessionStorage.getItem("qp_forgot_pin") === "1"; sessionStorage.removeItem("qp_forgot_pin"); } catch (e) {}
+  if (!lockCfg().pin) openLock("setup");
+  else if (forgot) openLock("reset");
+}
+/* Phone that was logged in before the app lock existed. */
+async function adoptPhone() {
+  try {
+    const r = await lockApi("/api/app-lock/adopt", {}, true);
+    if (r.status === "success") {
+      if (r.skip) return;
+      setDevKey(r.device_key); saveLockCfg(r); markActive();
+      if (!r.device_pin_set) openLock("setup");
+    } else if (r.error === "login_required") {
+      showToast("Please log in with your password once on this phone.");
+      handleAuthFailure();
+    }
+  } catch (e) {}
+}
+
+/* ---------- lock screen ---------- */
+const LOCK_TEXT = {
+  unlock: ["Enter app PIN", ""],
+  setup: ["Set a 4-digit app PIN", "You will open QuickPay with this PIN (or fingerprint) instead of the password."],
+  reset: ["Set a new app PIN", "Choose a new 4-digit PIN for this phone."],
+  change: ["Enter your current PIN", ""],
+};
+function maskedMobile() { const m = state.mobile || ""; return m ? "Mobile ••••••" + m.slice(-4) : ""; }
+function openLock(mode) {
+  LOCK.mode = mode; LOCK.buf = ""; LOCK.first = ""; LOCK.oldPin = ""; LOCK.busy = false;
+  LOCK.step = mode === "unlock" ? "pin" : mode === "change" && lockCfg().oldNeeded !== false ? "old" : "new";
+  const el = document.getElementById("qp-lock");
+  el.hidden = false; document.body.classList.add("qp-locked");
+  document.getElementById("ql-bio-offer").hidden = true;
+  document.getElementById("ql-main").hidden = false;
+  renderLock();
+  if (mode === "unlock" && lockCfg().bio) setTimeout(unlockBio, 250);
+}
+function closeLock() {
+  document.getElementById("qp-lock").hidden = true; document.body.classList.remove("qp-locked");
+  LOCK.mode = null; LOCK.buf = "";
+  renderLockCard();
+}
+function renderLock() {
+  const t = LOCK_TEXT[LOCK.mode] || LOCK_TEXT.unlock;
+  let title = t[0], sub = t[1] || maskedMobile();
+  if (LOCK.step === "new" && LOCK.mode === "change") { title = "Enter the new PIN"; sub = ""; }
+  if (LOCK.step === "confirm") { title = "Enter the same PIN again"; sub = ""; }
+  document.getElementById("ql-title").textContent = title;
+  document.getElementById("ql-sub").textContent = sub;
+  document.getElementById("ql-bio").style.visibility = LOCK.mode === "unlock" && lockCfg().bio ? "visible" : "hidden";
+  const alt = document.getElementById("ql-alt");
+  alt.hidden = LOCK.mode === "setup" || LOCK.mode === "reset";
+  alt.textContent = LOCK.mode === "change" ? "Cancel" : "Forgot PIN? Log in with password";
+  renderDots();
+}
+function renderDots() {
+  document.querySelectorAll("#ql-dots span").forEach(function (d, i) { d.classList.toggle("on", i < LOCK.buf.length); });
+}
+function lockErr(msg) {
+  const e = document.getElementById("ql-err"); e.textContent = msg || "";
+  if (msg) { const d = document.getElementById("ql-dots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake"); }
+}
+function lockKey(d) {
+  if (LOCK.busy || !LOCK.mode) return;
+  if (d === "back") { LOCK.buf = LOCK.buf.slice(0, -1); renderDots(); return; }
+  if (LOCK.buf.length >= 4) return;
+  LOCK.buf += d; renderDots();
+  if (LOCK.buf.length === 4) setTimeout(lockSubmit, 120);
+}
+async function lockSubmit() {
+  const pin = LOCK.buf; LOCK.buf = "";
+  if (LOCK.mode === "unlock") { await unlockWith({ pin: pin }); return; }
+  if (LOCK.step === "old") { LOCK.oldPin = pin; LOCK.step = "new"; lockErr(""); renderLock(); return; }
+  if (LOCK.step === "new") { LOCK.first = pin; LOCK.step = "confirm"; lockErr(""); renderLock(); return; }
+  if (pin !== LOCK.first) { LOCK.step = "new"; LOCK.first = ""; renderLock(); lockErr("The two PINs did not match. Try again."); return; }
+  LOCK.busy = true;
+  try {
+    const r = await lockApi("/api/app-lock/pin", { new_pin: pin, old_pin: LOCK.oldPin || null }, true);
+    if (r.status === "success") {
+      saveLockCfg(r); markActive(); showToast("App PIN saved");
+      if (LOCK.mode !== "change" && !r.device_bio_set && await bioAvailable()) {
+        document.getElementById("ql-main").hidden = true;
+        document.getElementById("ql-bio-offer").hidden = false;
+      } else closeLock();
+      return;
+    }
+    if (r.httpStatus === 401) { closeLock(); handleAuthFailure(); return; }
+    if (r.error === "password_required") { lockToPassword(r.message); return; }
+    LOCK.step = r.error === "wrong_pin" ? "old" : "new"; LOCK.first = "";
+    renderLock(); lockErr(r.message || "Could not save the PIN.");
+  } catch (e) {
+    LOCK.step = "new"; renderLock(); lockErr("No internet. Check your connection and try again.");
+  } finally { LOCK.busy = false; renderDots(); }
+}
+async function unlockWith(body) {
+  LOCK.busy = true; lockErr("");
+  try {
+    const r = await lockApi("/api/app-lock/unlock", body);
+    if (r.status === "success" && r.token) {
+      applySession(r);
+      closeLock();
+      if (LOCK.coldStart) { LOCK.coldStart = false; startSession(); }
+      else { refreshWalletBalance().catch(function () {}); refreshNotifUnread(); }
+      return;
+    }
+    if (r.error === "password_required" || r.error === "device_unknown" || r.httpStatus === 403) { lockToPassword(r.message); return; }
+    lockErr(r.message || "Could not unlock.");
+  } catch (e) {
+    lockErr("No internet. Check your connection and try again.");
+  } finally { LOCK.busy = false; renderDots(); }
+}
+async function unlockBio() {
+  if (LOCK.busy || LOCK.mode !== "unlock") return;
+  try {
+    const c = await lockApi("/api/app-lock/challenge", {});
+    if (c.status !== "success") { lockErr(c.message || "Enter your PIN."); return; }
+    const a = await navigator.credentials.get({ publicKey: {
+      challenge: b64uToBuf(c.challenge), rpId: location.hostname, userVerification: "required", timeout: 60000,
+      allowCredentials: [{ type: "public-key", id: b64uToBuf(c.cred_id), transports: ["internal"] }] } });
+    await unlockWith({ webauthn: { id: a.id, clientDataJSON: bufToB64u(a.response.clientDataJSON),
+      authenticatorData: bufToB64u(a.response.authenticatorData), signature: bufToB64u(a.response.signature) } });
+  } catch (e) {
+    lockErr("Fingerprint cancelled. Enter your PIN.");
+  }
+}
+function lockToPassword(msg) {
+  closeLock();
+  state.token = null; localStorage.removeItem("qp_token");
+  try { sessionStorage.setItem("qp_forgot_pin", "1"); } catch (e) {}
+  LOCK.coldStart = false;
+  goTo("login");
+  const m = document.getElementById("login-mobile"); if (m && state.mobile) m.value = state.mobile;
+  if (msg) { const er = document.getElementById("login-error"); er.textContent = msg; er.classList.add("show"); }
+}
+function lockAlt() {
+  if (LOCK.mode === "change") { closeLock(); return; }
+  lockToPassword("");
+}
+function lockApp() {
+  if (!lockActive() || LOCK.mode) return;
+  state.token = null; localStorage.removeItem("qp_token");
+  openLock("unlock");
+}
+async function lockBioYes() {
+  await enableBio();
+  closeLock();
+}
+async function enableBio() {
+  try {
+    const o = await lockApi("/api/app-lock/bio/options", {}, true);
+    if (o.status !== "success") { showToast(o.message || "Could not start fingerprint setup."); return false; }
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: b64uToBuf(o.challenge), rp: { name: "QuickPay", id: location.hostname },
+      user: { id: new TextEncoder().encode(o.user.id), name: o.user.name, displayName: o.user.display_name },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+      timeout: 60000, attestation: "none" } });
+    const resp = cred.response;
+    if (!resp.getPublicKey || !resp.getAuthenticatorData) { showToast("This phone's browser is too old for fingerprint lock. Use your PIN."); return false; }
+    const r = await lockApi("/api/app-lock/bio/register", { webauthn: { id: cred.id,
+      clientDataJSON: bufToB64u(resp.clientDataJSON), authenticatorData: bufToB64u(resp.getAuthenticatorData()),
+      publicKey: bufToB64u(resp.getPublicKey()), alg: resp.getPublicKeyAlgorithm() } }, true);
+    if (r.status === "success") { saveLockCfg(r); showToast("Fingerprint / face lock is on"); renderLockCard(); return true; }
+    showToast(r.message || "Could not save the fingerprint.");
+  } catch (e) {
+    showToast("Fingerprint setup cancelled.");
+  }
+  return false;
+}
+async function disableBio() {
+  try {
+    const r = await lockApi("/api/app-lock/bio/remove", {}, true);
+    if (r.status === "success") { saveLockCfg(r); showToast("Fingerprint / face lock is off"); }
+  } catch (e) { showToast("No internet. Try again."); }
+  renderLockCard();
+}
+async function renderLockCard() {
+  const card = document.getElementById("settings-lock-card");
+  if (!card) return;
+  card.hidden = !devKey();
+  if (card.hidden) return;
+  const c = lockCfg();
+  document.getElementById("sl-pin").textContent = c.pin ? "Set" : "Not set";
+  document.getElementById("sl-pin-btn").textContent = c.pin ? "Change PIN" : "Set PIN";
+  const can = await bioAvailable();
+  document.getElementById("sl-bio-row").hidden = !can;
+  document.getElementById("sl-bio").textContent = c.bio ? "On" : "Off";
+  document.getElementById("sl-bio-btn").textContent = c.bio ? "Turn off" : "Turn on";
+  document.getElementById("sl-idle").textContent = (c.idle || 5) + " minutes";
+}
+function lockPinBtn() { openLock(lockCfg().pin ? "change" : "setup"); }
+function lockBioBtn() { if (lockCfg().bio) disableBio(); else enableBio(); }
+
+/* ---------- new phone waiting for approval ---------- */
+function showPending(msg) {
+  document.getElementById("login-form-body").hidden = true;
+  const p = document.getElementById("login-pending"); p.hidden = false;
+  if (msg) document.getElementById("lp-msg").textContent = msg;
+  document.getElementById("lp-note").textContent = "";
+}
+function hidePending() {
+  document.getElementById("login-pending").hidden = true;
+  document.getElementById("login-form-body").hidden = false;
+}
+function cancelPending() {
+  try { localStorage.removeItem("qp_dev_ticket"); localStorage.removeItem("qp_dev_ticket_mobile"); } catch (e) {}
+  hidePending();
+}
+async function checkPending() {
+  let t = "", mob = ""; try { t = localStorage.getItem("qp_dev_ticket") || ""; mob = localStorage.getItem("qp_dev_ticket_mobile") || ""; } catch (e) {}
+  const note = document.getElementById("lp-note"), btn = document.getElementById("lp-check");
+  if (!t) { hidePending(); return; }
+  btn.disabled = true; note.textContent = "Checking...";
+  try {
+    const r = await lockApi("/api/app-lock/claim", { ticket: t });
+    if (r.status === "success" && r.token) {
+      cancelPending();
+      applySession(r, mob);
+      await loadServices();
+      routeAfterAuth();
+      if (r.must_change_password) openForcedPasswordChange(null);
+      afterLoginLock();
+      return;
+    }
+    if (r.status === "pending") { note.textContent = "Still waiting for approval. Ask your distributor to approve, then check again."; return; }
+    cancelPending();
+    const er = document.getElementById("login-error"); er.textContent = r.message || "Please log in again."; er.classList.add("show");
+  } catch (e) {
+    note.textContent = "No internet. Try again.";
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- DT / MD: approve new phones of the network ---------- */
+async function loadPhoneRequests() {
+  const card = document.getElementById("nh-phones-card"), box = document.getElementById("nh-phones");
+  if (!card || !isChannelRole()) return;
+  try {
+    const res = await fetch(API_BASE + "/api/app-lock/requests", { headers: authHeaders() });
+    const d = await res.json();
+    const items = (d && d.items) || [];
+    card.hidden = !items.length;
+    box.innerHTML = items.map(function (it) {
+      return '<div class="phreq" id="phreq-' + it.id + '"><div class="phreq-top"><div><b>' + escapeHtml(it.name) + '</b> · '
+        + escapeHtml(it.mobile) + '<div class="phreq-sub"><i class="ti ti-device-mobile" aria-hidden="true"></i> ' + escapeHtml(it.phone || "")
+        + (it.city ? " · " + escapeHtml(it.city) : "") + '</div></div></div>'
+        + '<div class="phreq-hint">Approve only if ' + escapeHtml(it.name) + ' told you about the new phone.</div>'
+        + '<div class="phreq-act"><input type="password" inputmode="numeric" maxlength="4" placeholder="Transaction PIN" id="phreq-pin-' + it.id + '" aria-label="Your transaction PIN">'
+        + '<button type="button" class="btn primary sm" onclick="decidePhone(' + it.id + ',\'approve\')">Approve</button>'
+        + '<button type="button" class="btn sm" onclick="decidePhone(' + it.id + ',\'reject\')">Reject</button></div>'
+        + '<div class="field-error" id="phreq-err-' + it.id + '"></div></div>';
+    }).join("");
+  } catch (e) { card.hidden = true; }
+}
+async function decidePhone(id, action) {
+  const pin = (document.getElementById("phreq-pin-" + id) || {}).value || "";
+  const err = document.getElementById("phreq-err-" + id);
+  if (!/^\d{4}$/.test(pin)) { err.textContent = "Enter your 4-digit transaction PIN."; return; }
+  try {
+    const res = await fetch(API_BASE + "/api/app-lock/requests/" + id + "/" + action, {
+      method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()), body: JSON.stringify({ pin: pin }) });
+    const d = await res.json();
+    if (d.status === "success") { showToast(d.message || "Done"); loadPhoneRequests(); return; }
+    err.textContent = d.message || "Could not save.";
+  } catch (e) { err.textContent = "No internet. Try again."; }
+}
+
+/* ---------- idle lock ---------- */
+(function () {
+  let lastMark = 0;
+  function touch() { if (state.token && Date.now() - lastMark > 15000) { lastMark = Date.now(); markActive(); } }
+  ["click", "keydown", "touchstart", "scroll"].forEach(function (ev) { document.addEventListener(ev, touch, { passive: true, capture: true }); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") { if (state.token) markActive(); return; }
+    if (state.token && lockActive() && idleTooLong()) lockApp();
+  });
+  setInterval(function () {
+    if (state.token && lockActive() && document.visibilityState === "visible" && idleTooLong()) lockApp();
+  }, 30000);
+  document.addEventListener("keydown", function (e) {
+    if (!LOCK.mode || document.getElementById("ql-main").hidden) return;
+    if (/^\d$/.test(e.key)) { lockKey(e.key); e.preventDefault(); }
+    else if (e.key === "Backspace") { lockKey("back"); e.preventDefault(); }
+  });
+})();
+
+/* =========================================================================
    BOOT
    ========================================================================= */
 (function boot() {
@@ -12104,17 +12584,21 @@ function setShopLocation() {
   document.addEventListener("visibilitychange", onAppFocus);
   window.addEventListener("focus", onAppFocus);
 
-  if (state.token) {
-    apiGetUpiConfig().catch(function () {});
-    refreshNotifUnread();
-    setupPush();
-    loadServices().finally(() => {
-      routeAfterAuth();
-      let must = false; try { must = localStorage.getItem("qp_must_change") === "1"; } catch (e) {}
-      if (must) openForcedPasswordChange(null);  // temporary password still not replaced
+  let ticket = ""; try { ticket = localStorage.getItem("qp_dev_ticket") || ""; } catch (e) {}
+  if (lockActive()) {
+    if (state.token && !idleTooLong()) { startSession(); }  // reload / back from the UPI app
+    else {
+      state.token = null; localStorage.removeItem("qp_token");
+      goTo("login"); LOCK.coldStart = true; openLock("unlock");
+    }
+  } else if (state.token) {
+    startSession().then(function () {
+      if (!devKey()) adoptPhone();          // logged in before the app lock existed
+      else if (!lockCfg().pin) openLock("setup");
     });
   } else {
     goTo("login");
+    if (ticket) showPending("");
   }
 })();
 </script>
