@@ -2060,6 +2060,12 @@ body.is-channel .retailer-only{display:none !important;}
 .nr-table td.r,.nr-table th.r{text-align:right;white-space:nowrap;}
 .nr-scroll{overflow-x:auto;}
 .nr-bar{height:6px;border-radius:3px;background:#fdba74;margin-top:4px;}
+.net-add-btn{margin-bottom:10px;}
+.net-name.link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;}
+.net-cred{background:#f8fafc;border:1px solid var(--color-border-default,#e2e8f0);border-radius:12px;padding:12px 14px;margin:6px 0 12px;font-size:14px;}
+.net-cred div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;}
+.net-cred b{font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:.5px;}
+.btn.wa{background:#16a34a;border-color:#16a34a;color:#fff;}
 .net-auto-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;}
 .net-auto-bar.paused{background:#fff7ed;border-color:#fed7aa;}
 .net-auto-bar[hidden]{display:none !important;}
@@ -3906,6 +3912,7 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
             <span id="net-auto-text"></span>
             <button type="button" class="btn sm" id="net-auto-pause" onclick="toggleNetAutoPause()"></button>
           </div>
+          <button type="button" class="btn primary block net-add-btn" onclick="openNetAddRetailer()"><i class="ti ti-user-plus" aria-hidden="true"></i> Add Retailer</button>
           <input type="search" class="net-search" id="net-search" placeholder="Search name or mobile" oninput="renderNetPeople()">
           <div id="net-people"></div>
         </div>
@@ -5112,8 +5119,10 @@ async function doLogin() {
       localStorage.setItem("qp_partner_id", result.partner_id);
       localStorage.setItem("qp_role", result.role || "");
       localStorage.setItem("qp_mobile", mobile);
+      if (result.must_change_password) { try { localStorage.setItem("qp_must_change", "1"); } catch (e) {} }
       await loadServices();
       routeAfterAuth();
+      if (result.must_change_password) openForcedPasswordChange(password);
     } else {
       errEl.textContent = (result && (result.message || result.error)) || "Login failed. Please check your credentials.";
       errEl.classList.add("show");
@@ -11408,7 +11417,8 @@ function renderNetPeople() {
     const sub = [p.mobile, p.upline ? "via " + p.upline : "", p.today_recharges ? "Today " + netMoney(p.today_sale) + " · " + p.today_recharges : "No sale today"]
       .filter(Boolean).join(" · ");
     const autoBtn = p.role === "retailer" ? '<button type="button" class="btn sm" onclick="openNetAuto(' + p.id + ')" aria-label="Auto Sale">Auto</button>' : "";
-    return '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(p.name) + dt + auto + '</div><div class="net-sub">' + escapeHtml(sub) + "</div></div>"
+    const nameCls = p.role === "retailer" ? 'net-name link" onclick="openNetRetailer(' + p.id + ')' : "net-name";
+    return '<div class="net-row"><div class="net-main"><div class="' + nameCls + '">' + escapeHtml(p.name) + dt + auto + '</div><div class="net-sub">' + escapeHtml(sub) + "</div></div>"
       + '<div class="net-bal' + (p.low ? " low" : "") + '">' + netMoney(p.balance) + "</div>"
       + autoBtn + '<button type="button" class="btn sm primary" onclick="openNetSend(' + p.id + ')">Send</button></div>';
   }).join("");
@@ -11566,6 +11576,118 @@ function netReject(rid) {
       state.net.summary.pending_requests = Math.max(0, state.net.summary.pending_requests - 1);
       closeNetSheet(); renderNetKpis(); renderNetRequests(); showToast("Rejected.", "success");
     } catch (e) { showFieldError("net-rj-err", e.message); }
+  };
+}
+
+/* ===== MD / DT: add a retailer from the app (owner, 25 Oct 2026, phase A) =====
+   Name + mobile (login ID). The retailer lands in this network; a temporary
+   password is shown ONCE with a ready WhatsApp message (automatic WhatsApp later). */
+function netCredHtml(c, title) {
+  return '<div class="hint">' + escapeHtml(title) + '</div><div class="net-cred"><div><span>Login ID</span><b>' + escapeHtml(c.login)
+    + '</b></div><div><span>Password</span><b>' + escapeHtml(c.password) + '</b></div><div><span>App</span><span>' + escapeHtml(c.app_url) + "</span></div></div>"
+    + '<button type="button" class="btn block wa" id="net-cred-wa"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send on WhatsApp</button>'
+    + '<button type="button" class="btn block" style="margin-top:8px" id="net-cred-copy">Copy message</button>'
+    + '<div class="hint" style="margin-top:10px">The password is shown only now. They must set their own password at first login.</div>'
+    + '<button type="button" class="btn primary block" style="margin-top:10px" onclick="closeNetSheet();loadNetworkScreen()">Done</button>';
+}
+function wireNetCred(c) {
+  document.getElementById("net-cred-wa").onclick = () => { window.open(c.whatsapp_url, "_blank"); };
+  document.getElementById("net-cred-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(c.message); showToast("Message copied.", "success"); }
+    catch (e) { showToast("Copy not allowed here - use WhatsApp.", "error"); }
+  };
+}
+
+function openNetAddRetailer() {
+  const s = state.net.summary;
+  if (!s) return;
+  if (!s.pin_set) { openNetSetPin(() => openNetAddRetailer()); return; }
+  const dts = state.net.people.filter((p) => p.role !== "retailer");
+  const dtSel = (s.role === "md" && dts.length)
+    ? '<div class="settings-field"><label>Under</label><select id="net-add-dt"><option value="">Myself (' + escapeHtml(s.name) + ")</option>"
+      + dts.map((d) => '<option value="' + d.id + '">' + escapeHtml(d.name) + " (distributor)</option>").join("") + "</select></div>" : "";
+  netSheet("Add Retailer",
+    '<div class="settings-field"><label>Shop / retailer name</label><input id="net-add-name" autocomplete="off"></div>'
+    + '<div class="settings-field"><label>Mobile number (login ID)</label><input id="net-add-mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit mobile"></div>'
+    + '<div class="settings-field"><label>Email (optional)</label><input id="net-add-email" type="email" autocomplete="off"></div>'
+    + '<div class="settings-field-row"><div class="settings-field"><label>City (optional)</label><input id="net-add-city"></div>'
+    + '<div class="settings-field"><label>Pincode (optional)</label><input id="net-add-pin6" inputmode="numeric" maxlength="6"></div></div>'
+    + dtSel
+    + '<div class="settings-field net-pin"><label>Transaction PIN</label><input id="net-add-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+    + '<div class="field-error" id="net-add-err"></div><button type="button" class="btn primary block" id="net-add-btn">Create retailer</button>');
+  document.getElementById("net-add-btn").onclick = async (ev) => {
+    hideFieldError("net-add-err");
+    const body = { name: document.getElementById("net-add-name").value.trim(), mobile: document.getElementById("net-add-mobile").value.trim(),
+      email: document.getElementById("net-add-email").value.trim(), city: document.getElementById("net-add-city").value.trim(),
+      pincode: document.getElementById("net-add-pin6").value.trim(), pin: document.getElementById("net-add-pin").value };
+    const sel = document.getElementById("net-add-dt");
+    if (sel && sel.value) body.dt_id = Number(sel.value);
+    if (body.name.length < 2) return showFieldError("net-add-err", "Enter the shop / retailer name.");
+    if (!/^[6-9]\d{9}$/.test(body.mobile)) return showFieldError("net-add-err", "Enter a valid 10-digit mobile number.");
+    if (!/^\d{4}$/.test(body.pin)) return showFieldError("net-add-err", "Enter your 4-digit PIN.");
+    ev.target.disabled = true; ev.target.textContent = "Creating…";
+    try {
+      const r = await netCall("/retailers", body);
+      netSheet("Retailer created ✓", netCredHtml(r.credentials, r.retailer.name + " is now in " + r.retailer.upline + "'s network. Send these login details:"));
+      wireNetCred(r.credentials);
+    } catch (e) {
+      showFieldError("net-add-err", e.message);
+      ev.target.disabled = false; ev.target.textContent = "Create retailer";
+    }
+  };
+}
+
+function openNetRetailer(pid) {
+  const p = state.net.people.find((x) => x.id === pid);
+  if (!p) return;
+  netSheet(p.name,
+    '<div class="net-cred"><div><span>Mobile / login</span><b>' + escapeHtml(p.mobile) + "</b></div><div><span>Balance</span><span>" + netMoney(p.balance)
+    + "</span></div><div><span>Today</span><span>" + netMoney(p.today_sale) + " · " + p.today_recharges + "</span></div><div><span>KYC</span><span>" + escapeHtml(p.kyc || "-") + "</span></div></div>"
+    + '<button type="button" class="btn primary block" onclick="openNetSend(' + pid + ')">Send balance</button>'
+    + '<button type="button" class="btn block" style="margin-top:8px" onclick="openNetAuto(' + pid + ')">Auto Sale</button>'
+    + '<div class="settings-field net-pin" style="margin-top:14px"><label>Forgot password? New temporary password (PIN)</label><input id="net-rp-pin" type="password" inputmode="numeric" maxlength="4"></div>'
+    + '<div class="field-error" id="net-rp-err"></div><button type="button" class="btn block" id="net-rp-btn">Make new password</button>');
+  document.getElementById("net-rp-btn").onclick = async () => {
+    const pin = document.getElementById("net-rp-pin").value;
+    if (!/^\d{4}$/.test(pin)) return showFieldError("net-rp-err", "Enter your 4-digit PIN.");
+    try {
+      const r = await netCall("/retailers/" + pid + "/password", { pin: pin });
+      netSheet("New password for " + p.name, netCredHtml(r.credentials, "The old password no longer works. Send the new one:"));
+      wireNetCred(r.credentials);
+    } catch (e) { showFieldError("net-rp-err", e.message); }
+  };
+}
+
+/* ===== First login with a temporary password: must set an own password ===== */
+function openForcedPasswordChange(tempPassword) {
+  let el = document.getElementById("pw-force");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "pw-force"; el.className = "op-sheet-backdrop show";
+    el.innerHTML = '<div class="op-sheet" role="dialog" aria-modal="true"><div class="op-sheet-head"><h3>Set your own password</h3></div><div class="net-sheet-body">'
+      + '<div class="hint">You logged in with a temporary password from your distributor. Choose your own password (at least 8 characters).</div>'
+      + '<div class="settings-field" id="pw-force-old-wrap"><label>Temporary password</label><input id="pw-force-old" type="password" autocomplete="current-password"></div>'
+      + '<div class="settings-field"><label>New password</label><input id="pw-force-new" type="password" autocomplete="new-password"></div>'
+      + '<div class="settings-field"><label>Confirm new password</label><input id="pw-force-new2" type="password" autocomplete="new-password"></div>'
+      + '<div class="field-error" id="pw-force-err"></div><button type="button" class="btn primary block" id="pw-force-btn">Save password</button></div></div>';
+    document.body.appendChild(el);
+  }
+  el.removeAttribute("hidden"); el.classList.add("show");
+  document.getElementById("pw-force-old-wrap").hidden = !!tempPassword;
+  document.getElementById("pw-force-btn").onclick = async (ev) => {
+    const oldPw = tempPassword || document.getElementById("pw-force-old").value;
+    const n1 = document.getElementById("pw-force-new").value, n2 = document.getElementById("pw-force-new2").value;
+    hideFieldError("pw-force-err");
+    if (n1.length < 8) return showFieldError("pw-force-err", "Use at least 8 characters.");
+    if (n1 !== n2) return showFieldError("pw-force-err", "The two passwords do not match.");
+    ev.target.disabled = true;
+    try {
+      const r = (await apiChangePassword(oldPw, n1)).body;
+      if (!r || r.status !== "success") throw new Error((r && r.message) || "Could not save the password.");
+      try { localStorage.removeItem("qp_must_change"); } catch (e) {}
+      el.classList.remove("show"); el.setAttribute("hidden", "");
+      showToast("Password saved. Use it from next time.", "success", 5000);
+    } catch (e) { showFieldError("pw-force-err", e.message); ev.target.disabled = false; }
   };
 }
 
@@ -11986,7 +12108,11 @@ function setShopLocation() {
     apiGetUpiConfig().catch(function () {});
     refreshNotifUnread();
     setupPush();
-    loadServices().finally(routeAfterAuth);
+    loadServices().finally(() => {
+      routeAfterAuth();
+      let must = false; try { must = localStorage.getItem("qp_must_change") === "1"; } catch (e) {}
+      if (must) openForcedPasswordChange(null);  // temporary password still not replaced
+    });
   } else {
     goTo("login");
   }
