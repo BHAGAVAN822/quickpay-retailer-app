@@ -2912,6 +2912,9 @@ body.qp-locked{overflow:hidden;}
 .bill-st.failed,.bill-st.cancelled{background:#f1f5f9;color:#475569;}
 .bill-warn{margin-top:10px;padding:10px 12px;border-radius:var(--radius-md);background:#fef2f2;color:#991b1b;font-size:13.5px;font-weight:600;}
 .bill-warn[hidden]{display:none;}
+#bill-error:not(:empty){display:block;margin-top:8px;font-size:13.5px;line-height:1.4;font-weight:600;}
+#bill-error a{color:inherit;text-decoration:underline;}
+#bill-status[hidden]{display:none;}
 .bill-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
 .bill-filters select,.bill-filters input{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);background:var(--color-bg-surface,#fff);color:inherit;font:inherit;font-size:14px;}
 .bill-filters select:focus,.bill-filters input:focus{outline:none;border-color:var(--color-primary,#c2410c);}
@@ -3430,15 +3433,10 @@ body.qp-locked{overflow:hidden;}
               <div class="rc-field">
                 <label for="bill-consumer">Consumer Number</label>
                 <input type="tel" id="bill-consumer" inputmode="numeric" maxlength="12" placeholder="12-digit consumer number" autocomplete="off"
-                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,12); billReset(); if (billBuAuto) { document.getElementById('bill-bu').value = ''; billBuAuto = false; } if (this.value.length === 12) billFetch()">
-              </div>
-              <div class="rc-field">
-                <label for="bill-bu">Billing Unit (BU) <span style="font-weight:400;color:var(--text-secondary)">– optional</span></label>
-                <input type="tel" id="bill-bu" inputmode="numeric" maxlength="4" placeholder="4-digit BU (if known)" autocomplete="off"
-                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,4); billBuAuto = false">
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,12); billReset(); if (this.value.length === 12) billFetch()">
               </div>
               <div class="field-error" id="bill-error"></div>
-              <button type="button" class="btn primary block lg" id="bill-fetch-btn" onclick="billFetch()">Fetch Bill</button>
+              <div class="hint" id="bill-status">The bill appears as soon as you type the 12th digit.</div>
               <div id="bill-details" class="bill-details" hidden>
                 <div class="bill-row"><span>Customer</span><b id="bill-name"></b></div>
                 <div class="bill-row"><span>Bill No.</span><b id="bill-no"></b></div>
@@ -12802,27 +12800,34 @@ async function billApi(path, method, body) {
   let d = {}; try { d = await res.json(); } catch (e) {}
   return d || {};
 }
-let billFetching = false, billBuAuto = false;   // BU filled by QuickPay from an earlier bill of this consumer
+let billFetching = false;
 function billReset() {
   billFetched = null;
   document.getElementById("bill-details").hidden = true;
   document.getElementById("bill-paid-warn").hidden = true;
   document.getElementById("bill-error").textContent = "";
+  const status = document.getElementById("bill-status");
+  status.hidden = false; status.textContent = "The bill appears as soon as you type the 12th digit.";
+}
+function billFetchFailed(msg) {
+  const err = document.getElementById("bill-error");
+  document.getElementById("bill-status").hidden = true;
+  err.innerHTML = escapeHtml(msg) + ' <a href="#" onclick="billFetch(); return false;">Try again</a>';
 }
 async function billFetch() {
-  const num = document.getElementById("bill-consumer").value, bu = document.getElementById("bill-bu").value;
-  const err = document.getElementById("bill-error"), btn = document.getElementById("bill-fetch-btn");
+  // owner, 26 Oct 2026: no Fetch button and no BU box - fetch on the 12th digit; QuickPay sends a BU it knows from earlier bills
+  const num = document.getElementById("bill-consumer").value;
+  const err = document.getElementById("bill-error"), status = document.getElementById("bill-status");
   if (billFetching) return;
   billReset();
   if (num.length !== 12) { err.textContent = "Enter the 12-digit consumer number."; return; }
-  if (bu && bu.length !== 4) { err.textContent = "BU is 4 digits – or leave it empty."; return; }
-  billFetching = true; btn.disabled = true; btn.textContent = "Fetching…";
+  billFetching = true; status.hidden = false; status.textContent = "Fetching the bill…";
   try {
-    const d = await billApi("/api/bill/fetch", "POST", { consumer_no: num, bu_code: bu });
-    if (d.status !== "success") { err.textContent = d.message || "Could not fetch the bill."; return; }
+    const d = await billApi("/api/bill/fetch", "POST", { consumer_no: num });
+    if (d.status !== "success") { billFetchFailed(d.message || "Could not fetch the bill."); return; }
     if (document.getElementById("bill-consumer").value !== num) return;   // number changed while fetching
     billFetched = d;
-    if (!bu && d.bu_code) { document.getElementById("bill-bu").value = d.bu_code; billBuAuto = true; }   // remembered from an earlier bill
+    status.hidden = true;
     const warn = document.getElementById("bill-paid-warn");
     warn.textContent = d.already_paid || ""; warn.hidden = !d.already_paid;
     document.getElementById("bill-pay-btn").disabled = !!d.already_paid;
@@ -12832,8 +12837,8 @@ async function billFetch() {
     document.getElementById("bill-due").textContent = d.due_date_text || d.due_date || "-";
     document.getElementById("bill-pay-amount").value = d.amount ? Math.round(d.amount) : "";
     document.getElementById("bill-details").hidden = false;
-  } catch (e) { err.textContent = "No internet. Try again."; }
-  finally { billFetching = false; btn.disabled = false; btn.textContent = "Fetch Bill"; }
+  } catch (e) { billFetchFailed("No internet."); }
+  finally { billFetching = false; }
 }
 async function billPay() {
   const err = document.getElementById("bill-error"), btn = document.getElementById("bill-pay-btn");
@@ -12843,7 +12848,7 @@ async function billPay() {
   if (!confirm("Pay ₹" + amt + " for " + (billFetched.customer_name || billFetched.consumer_no) + " (" + billFetched.consumer_no + ")?")) return;
   btn.disabled = true; btn.textContent = "Paying…";
   try {
-    const d = await billApi("/api/bill/pay", "POST", { consumer_no: billFetched.consumer_no, bu_code: document.getElementById("bill-bu").value,
+    const d = await billApi("/api/bill/pay", "POST", { consumer_no: billFetched.consumer_no, bu_code: billFetched.bu_code || "",
       amount: amt, customer_name: billFetched.customer_name, bill_no: billFetched.bill_no, bill_amount: billFetched.amount,
       due_date: billFetched.due_date, bill_date: billFetched.bill_date });
     if (d.status !== "success") { err.textContent = d.message || "Could not pay."; return; }
@@ -12853,7 +12858,7 @@ async function billPay() {
       const row = ((l && l.items) || []).find(function (b) { return b.ref === d.ref; });
       if (row) billShare(row);
     }
-    document.getElementById("bill-consumer").value = ""; document.getElementById("bill-bu").value = "";
+    document.getElementById("bill-consumer").value = "";
     billReset();
     refreshWalletBalance().catch(function () {});
     loadBills();
