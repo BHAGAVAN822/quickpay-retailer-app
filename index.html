@@ -2895,6 +2895,21 @@ body.qp-locked{overflow:hidden;}
 .login-forgot .lf-sub{font-size:13.5px;color:var(--text-secondary);text-align:center;margin:0 0 16px;}
 .login-forgot .lp-note{font-size:13px;color:var(--text-secondary);min-height:18px;margin-top:10px;text-align:center;}
 .login-forgot-link{display:block;margin:10px auto 0;}
+
+/* ===== Electricity bill (owner, 26 Oct 2026) ===== */
+.bill-board{padding:12px 14px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);font-weight:600;background:var(--color-bg-muted,#f8fafc);}
+.bill-board i{color:#d97706;}
+.bill-details{margin-top:14px;border-top:1px dashed var(--color-border-default);padding-top:12px;}
+.bill-details[hidden]{display:none;}
+.bill-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:14px;}
+.bill-row span{color:var(--text-secondary);}
+.bill-item{padding:10px 0;border-top:1px solid var(--color-border-default);}
+.bill-item:first-child{border-top:0;}
+.bill-item .t{font-weight:700;font-size:14px;}
+.bill-item .m{font-size:12.5px;color:var(--text-secondary);margin-top:2px;}
+.bill-st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;}
+.bill-st.success{background:#ecfdf5;color:#065f46;}.bill-st.queued,.bill-st.pending,.bill-st.submitted{background:#fff7ed;color:#9a3412;}
+.bill-st.failed,.bill-st.cancelled{background:#f1f5f9;color:#475569;}
 </style>
 </head>
 <body>
@@ -3385,6 +3400,55 @@ body.qp-locked{overflow:hidden;}
       </div>
 
       <!-- ============ LEDGER V2 ============ -->
+      <!-- Electricity bill - MSEDCL via QuickPay (owner, 26 Oct 2026) -->
+      <div class="screen hidden" id="screen-bill">
+        <div class="rc-page-intro">
+          <h2>Electricity Bill</h2>
+          <div class="sub">MSEDCL (Maharashtra) bill payment</div>
+        </div>
+        <div class="rc-layout">
+          <div class="rc-main-col">
+            <div class="card rc-form-card">
+              <h3 class="rc-form-title">MSEDCL Bill</h3>
+              <div class="rc-field">
+                <label>Board</label>
+                <div class="bill-board"><i class="ti ti-bolt" aria-hidden="true"></i> MSEDCL – Maharashtra</div>
+              </div>
+              <div class="rc-field">
+                <label for="bill-consumer">Consumer Number</label>
+                <input type="tel" id="bill-consumer" inputmode="numeric" maxlength="12" placeholder="12-digit consumer number" autocomplete="off"
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,12); billReset()">
+              </div>
+              <div class="rc-field">
+                <label for="bill-bu">Billing Unit (BU)</label>
+                <input type="tel" id="bill-bu" inputmode="numeric" maxlength="4" placeholder="4-digit BU (on the bill)" autocomplete="off"
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,4); billReset()">
+              </div>
+              <div class="field-error" id="bill-error"></div>
+              <button type="button" class="btn primary block lg" id="bill-fetch-btn" onclick="billFetch()">Fetch Bill</button>
+              <div id="bill-details" class="bill-details" hidden>
+                <div class="bill-row"><span>Customer</span><b id="bill-name"></b></div>
+                <div class="bill-row"><span>Bill No.</span><b id="bill-no"></b></div>
+                <div class="bill-row"><span>Bill amount</span><b id="bill-amt"></b></div>
+                <div class="bill-row"><span>Due date</span><b id="bill-due"></b></div>
+                <div class="rc-field" style="margin-top:12px">
+                  <label for="bill-pay-amount">Amount to pay (₹)</label>
+                  <input type="number" id="bill-pay-amount" inputmode="decimal" min="1" step="1">
+                </div>
+                <button type="button" class="btn primary block lg" id="bill-pay-btn" onclick="billPay()">Pay Bill</button>
+                <div class="hint">The amount is taken from your main wallet. If the board is busy, the bill waits in QuickPay's queue and is paid automatically – it is not failed.</div>
+              </div>
+            </div>
+          </div>
+          <div class="rc-side-col">
+            <div class="card rc-recent-card">
+              <div class="rc-card-title">My Bills</div>
+              <div id="bill-list"><div class="hint">No bills yet.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="screen hidden" id="screen-ledger">
         <div class="ledger-page-intro">
           <div>
@@ -5325,7 +5389,7 @@ function goTo(screen, opts) {
     recharge: "Recharge",
     transactions: "Transactions", ledger: "Ledger", commission: "Commission Report",
     reports: "Reports", wallet: "Wallet", support: "Support", settings: "Settings", network: "My Network",
-    nethome: "Home", netreports: "Network Reports",
+    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill",
   };
   document.getElementById("page-title").textContent = titles[screen] || "QuickPay";
 
@@ -5574,6 +5638,7 @@ async function loadServices() {
 }
 
 function openService(code) {
+  if (code === "electricity") { goTo("bill"); return; }   // owner, 26 Oct 2026: MSEDCL bill screen
   const s = (state.services || []).find((x) => x.code === code);
   if (!s || !s.available) return;
   if (s.route_available === false) {
@@ -12696,6 +12761,88 @@ async function forgotVerify() {
   } catch (e) { note.textContent = "No internet. Try again."; }
   finally { btn.disabled = false; }
 }
+
+/* ---------- Electricity bill (owner, 26 Oct 2026) ---------- */
+let billFetched = null;
+async function billApi(path, method, body) {
+  const res = await fetch(API_BASE + path, { method: method || "GET",
+    headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()), body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) { handleAuthFailure(); return { status: "error", message: "Please log in again." }; }
+  let d = {}; try { d = await res.json(); } catch (e) {}
+  return d || {};
+}
+function billReset() {
+  billFetched = null;
+  document.getElementById("bill-details").hidden = true;
+  document.getElementById("bill-error").textContent = "";
+}
+async function billFetch() {
+  const num = document.getElementById("bill-consumer").value, bu = document.getElementById("bill-bu").value;
+  const err = document.getElementById("bill-error"), btn = document.getElementById("bill-fetch-btn");
+  billReset();
+  if (num.length !== 12) { err.textContent = "Enter the 12-digit consumer number."; return; }
+  if (bu.length !== 4) { err.textContent = "Enter the 4-digit Billing Unit (BU)."; return; }
+  btn.disabled = true; btn.textContent = "Fetching…";
+  try {
+    const d = await billApi("/api/bill/fetch", "POST", { consumer_no: num, bu_code: bu });
+    if (d.status !== "success") { err.textContent = d.message || "Could not fetch the bill."; return; }
+    billFetched = d;
+    document.getElementById("bill-name").textContent = d.customer_name || "-";
+    document.getElementById("bill-no").textContent = d.bill_no || "-";
+    document.getElementById("bill-amt").textContent = formatMoney(d.amount || 0);
+    document.getElementById("bill-due").textContent = d.due_date_text || d.due_date || "-";
+    document.getElementById("bill-pay-amount").value = d.amount ? Math.round(d.amount) : "";
+    document.getElementById("bill-details").hidden = false;
+  } catch (e) { err.textContent = "No internet. Try again."; }
+  finally { btn.disabled = false; btn.textContent = "Fetch Bill"; }
+}
+async function billPay() {
+  const err = document.getElementById("bill-error"), btn = document.getElementById("bill-pay-btn");
+  if (!billFetched) { err.textContent = "Fetch the bill first."; return; }
+  const amt = Number(document.getElementById("bill-pay-amount").value || 0);
+  if (!(amt >= 1)) { err.textContent = "Enter the amount to pay."; return; }
+  if (!confirm("Pay ₹" + amt + " for " + (billFetched.customer_name || billFetched.consumer_no) + " (" + billFetched.consumer_no + ")?")) return;
+  btn.disabled = true; btn.textContent = "Paying…";
+  try {
+    const d = await billApi("/api/bill/pay", "POST", { consumer_no: billFetched.consumer_no, bu_code: billFetched.bu_code,
+      amount: amt, customer_name: billFetched.customer_name, bill_no: billFetched.bill_no, bill_amount: billFetched.amount,
+      due_date: billFetched.due_date, bill_date: billFetched.bill_date });
+    if (d.status !== "success") { err.textContent = d.message || "Could not pay."; return; }
+    showToast(d.message || "Bill accepted", "success");
+    document.getElementById("bill-consumer").value = ""; document.getElementById("bill-bu").value = "";
+    billReset();
+    refreshWalletBalance().catch(function () {});
+    loadBills();
+  } catch (e) { err.textContent = "No internet. Check the bill list before paying again."; }
+  finally { btn.disabled = false; btn.textContent = "Pay Bill"; }
+}
+async function loadBills() {
+  const box = document.getElementById("bill-list");
+  try {
+    const d = await billApi("/api/bill/list");
+    const items = (d && d.items) || [];
+    if (!items.length) { box.innerHTML = '<div class="hint">No bills yet.</div>'; return; }
+    box.innerHTML = items.map(function (b) {
+      return '<div class="bill-item"><div class="t">' + escapeHtml(b.consumer_no) + " · " + formatMoney(b.amount)
+        + '<span class="bill-st ' + escapeHtml(b.state) + '">' + escapeHtml(b.state_label || b.state) + "</span></div>"
+        + '<div class="m">' + escapeHtml(b.customer_name || "") + (b.due_date ? " · Due " + escapeHtml(b.due_date) : "")
+        + (b.receipt ? " · Ref " + escapeHtml(b.receipt) : "") + " · " + escapeHtml(formatDateTime(b.created)) + "</div>"
+        + (b.can_cancel ? '<button type="button" class="btn sm" style="margin-top:6px" onclick="billCancel(' + b.id + ')">Cancel &amp; refund</button>' : "")
+        + "</div>";
+    }).join("");
+  } catch (e) { box.innerHTML = '<div class="hint">Could not load bills.</div>'; }
+}
+async function billCancel(id) {
+  if (!confirm("Cancel this bill? The amount comes back to your wallet.")) return;
+  const d = await billApi("/api/bill/" + id + "/cancel", "POST", {});
+  showToast(d.message || (d.status === "success" ? "Cancelled" : "Could not cancel"), d.status === "success" ? "success" : "error");
+  refreshWalletBalance().catch(function () {});
+  loadBills();
+}
+(function () {
+  const g = goTo;
+  goTo = function (screen) { const r = g.apply(this, arguments); if (screen === "bill") loadBills(); return r; };
+})();
 
 /* =========================================================================
    ANDROID BACK BUTTON (owner, 26 Oct 2026)
