@@ -2910,6 +2910,18 @@ body.qp-locked{overflow:hidden;}
 .bill-st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;}
 .bill-st.success{background:#ecfdf5;color:#065f46;}.bill-st.queued,.bill-st.pending,.bill-st.submitted{background:#fff7ed;color:#9a3412;}
 .bill-st.failed,.bill-st.cancelled{background:#f1f5f9;color:#475569;}
+.bill-warn{margin-top:10px;padding:10px 12px;border-radius:var(--radius-md);background:#fef2f2;color:#991b1b;font-size:13.5px;font-weight:600;}
+.bill-warn[hidden]{display:none;}
+.bill-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;}
+.bill-filters select,.bill-filters input{width:100%;min-width:0;height:42px;padding:0 10px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);background:var(--color-bg-surface,#fff);color:inherit;font:inherit;font-size:14px;}
+.bill-filters select:focus,.bill-filters input:focus{outline:none;border-color:var(--color-primary,#c2410c);}
+.bill-filters .full{grid-column:1 / -1;}
+.bill-filters .custom[hidden]{display:none;}
+.bill-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px;}
+.bill-totals div{background:var(--color-bg-muted,#f8fafc);border-radius:var(--radius-md);padding:8px;text-align:center;}
+.bill-totals b{display:block;font-size:15px;}
+.bill-totals span{font-size:11.5px;color:var(--text-secondary);}
+.bill-item .acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
 </style>
 </head>
 <body>
@@ -3034,6 +3046,7 @@ body.qp-locked{overflow:hidden;}
         <div class="sb-section nav-section">
           <div class="sb-section-label nav-section-label">BUSINESS</div>
           <div class="sb-item retailer-only" data-nav="reports" onclick="goTo('reports')"><i class="ti ti-chart-bar"></i><span>Reports</span></div>
+          <div class="sb-item retailer-only" data-nav="billreport" onclick="billOpenReport()"><i class="ti ti-bolt"></i><span>Bill Report</span></div>
           <div class="sb-item channel-only" data-nav="netreports" onclick="goTo('netreports')"><i class="ti ti-chart-bar"></i><span>Network Reports</span></div>
           <div class="sb-item" data-nav="commission" onclick="goTo('commission')"><i class="ti ti-percentage"></i><span>Commission</span></div>
         </div>
@@ -3417,12 +3430,12 @@ body.qp-locked{overflow:hidden;}
               <div class="rc-field">
                 <label for="bill-consumer">Consumer Number</label>
                 <input type="tel" id="bill-consumer" inputmode="numeric" maxlength="12" placeholder="12-digit consumer number" autocomplete="off"
-                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,12); billReset()">
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,12); billReset(); if (billBuAuto) { document.getElementById('bill-bu').value = ''; billBuAuto = false; } if (this.value.length === 12) billFetch()">
               </div>
               <div class="rc-field">
-                <label for="bill-bu">Billing Unit (BU)</label>
-                <input type="tel" id="bill-bu" inputmode="numeric" maxlength="4" placeholder="4-digit BU (on the bill)" autocomplete="off"
-                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,4); billReset()">
+                <label for="bill-bu">Billing Unit (BU) <span style="font-weight:400;color:var(--text-secondary)">– optional</span></label>
+                <input type="tel" id="bill-bu" inputmode="numeric" maxlength="4" placeholder="4-digit BU (if known)" autocomplete="off"
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,4); billBuAuto = false">
               </div>
               <div class="field-error" id="bill-error"></div>
               <button type="button" class="btn primary block lg" id="bill-fetch-btn" onclick="billFetch()">Fetch Bill</button>
@@ -3431,6 +3444,7 @@ body.qp-locked{overflow:hidden;}
                 <div class="bill-row"><span>Bill No.</span><b id="bill-no"></b></div>
                 <div class="bill-row"><span>Bill amount</span><b id="bill-amt"></b></div>
                 <div class="bill-row"><span>Due date</span><b id="bill-due"></b></div>
+                <div class="bill-warn" id="bill-paid-warn" hidden></div>
                 <div class="rc-field" style="margin-top:12px">
                   <label for="bill-pay-amount">Amount to pay (₹)</label>
                   <input type="number" id="bill-pay-amount" inputmode="decimal" min="1" step="1">
@@ -3441,8 +3455,25 @@ body.qp-locked{overflow:hidden;}
             </div>
           </div>
           <div class="rc-side-col">
-            <div class="card rc-recent-card">
-              <div class="rc-card-title">My Bills</div>
+            <div class="card rc-recent-card" id="bill-report-card">
+              <div class="rc-card-title">Bill Report</div>
+              <div class="bill-filters">
+                <select id="bill-f-period" onchange="billPeriodChanged()" aria-label="Period">
+                  <option value="today">Today</option><option value="yesterday">Yesterday</option>
+                  <option value="7d">Last 7 days</option><option value="month" selected>This month</option>
+                  <option value="custom">Custom dates</option>
+                </select>
+                <select id="bill-f-state" onchange="loadBills()" aria-label="Status">
+                  <option value="">All</option><option value="paid">Paid</option><option value="queue">In queue</option>
+                  <option value="pending">Pending</option><option value="failed">Failed (refunded)</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+                <input type="date" id="bill-f-from" class="custom" hidden onchange="loadBills()" aria-label="From">
+                <input type="date" id="bill-f-to" class="custom" hidden onchange="loadBills()" aria-label="To">
+                <input type="tel" id="bill-f-q" class="full" inputmode="numeric" maxlength="12" placeholder="Search consumer number"
+                       oninput="this.value=this.value.replace(/\D/g,'').slice(0,12); clearTimeout(window._billQ); window._billQ=setTimeout(loadBills,400)">
+              </div>
+              <div class="bill-totals" id="bill-totals"></div>
               <div id="bill-list"><div class="hint">No bills yet.</div></div>
             </div>
           </div>
@@ -12771,22 +12802,30 @@ async function billApi(path, method, body) {
   let d = {}; try { d = await res.json(); } catch (e) {}
   return d || {};
 }
+let billFetching = false, billBuAuto = false;   // BU filled by QuickPay from an earlier bill of this consumer
 function billReset() {
   billFetched = null;
   document.getElementById("bill-details").hidden = true;
+  document.getElementById("bill-paid-warn").hidden = true;
   document.getElementById("bill-error").textContent = "";
 }
 async function billFetch() {
   const num = document.getElementById("bill-consumer").value, bu = document.getElementById("bill-bu").value;
   const err = document.getElementById("bill-error"), btn = document.getElementById("bill-fetch-btn");
+  if (billFetching) return;
   billReset();
   if (num.length !== 12) { err.textContent = "Enter the 12-digit consumer number."; return; }
-  if (bu.length !== 4) { err.textContent = "Enter the 4-digit Billing Unit (BU)."; return; }
-  btn.disabled = true; btn.textContent = "Fetching…";
+  if (bu && bu.length !== 4) { err.textContent = "BU is 4 digits – or leave it empty."; return; }
+  billFetching = true; btn.disabled = true; btn.textContent = "Fetching…";
   try {
     const d = await billApi("/api/bill/fetch", "POST", { consumer_no: num, bu_code: bu });
     if (d.status !== "success") { err.textContent = d.message || "Could not fetch the bill."; return; }
+    if (document.getElementById("bill-consumer").value !== num) return;   // number changed while fetching
     billFetched = d;
+    if (!bu && d.bu_code) { document.getElementById("bill-bu").value = d.bu_code; billBuAuto = true; }   // remembered from an earlier bill
+    const warn = document.getElementById("bill-paid-warn");
+    warn.textContent = d.already_paid || ""; warn.hidden = !d.already_paid;
+    document.getElementById("bill-pay-btn").disabled = !!d.already_paid;
     document.getElementById("bill-name").textContent = d.customer_name || "-";
     document.getElementById("bill-no").textContent = d.bill_no || "-";
     document.getElementById("bill-amt").textContent = formatMoney(d.amount || 0);
@@ -12794,7 +12833,7 @@ async function billFetch() {
     document.getElementById("bill-pay-amount").value = d.amount ? Math.round(d.amount) : "";
     document.getElementById("bill-details").hidden = false;
   } catch (e) { err.textContent = "No internet. Try again."; }
-  finally { btn.disabled = false; btn.textContent = "Fetch Bill"; }
+  finally { billFetching = false; btn.disabled = false; btn.textContent = "Fetch Bill"; }
 }
 async function billPay() {
   const err = document.getElementById("bill-error"), btn = document.getElementById("bill-pay-btn");
@@ -12804,11 +12843,16 @@ async function billPay() {
   if (!confirm("Pay ₹" + amt + " for " + (billFetched.customer_name || billFetched.consumer_no) + " (" + billFetched.consumer_no + ")?")) return;
   btn.disabled = true; btn.textContent = "Paying…";
   try {
-    const d = await billApi("/api/bill/pay", "POST", { consumer_no: billFetched.consumer_no, bu_code: billFetched.bu_code,
+    const d = await billApi("/api/bill/pay", "POST", { consumer_no: billFetched.consumer_no, bu_code: document.getElementById("bill-bu").value,
       amount: amt, customer_name: billFetched.customer_name, bill_no: billFetched.bill_no, bill_amount: billFetched.amount,
       due_date: billFetched.due_date, bill_date: billFetched.bill_date });
     if (d.status !== "success") { err.textContent = d.message || "Could not pay."; return; }
     showToast(d.message || "Bill accepted", "success");
+    if (d.state === "success" && confirm("Bill paid. Send the receipt to the customer on WhatsApp?")) {
+      const l = await billApi("/api/bill/report?state=paid&q=" + billFetched.consumer_no);
+      const row = ((l && l.items) || []).find(function (b) { return b.ref === d.ref; });
+      if (row) billShare(row);
+    }
     document.getElementById("bill-consumer").value = ""; document.getElementById("bill-bu").value = "";
     billReset();
     refreshWalletBalance().catch(function () {});
@@ -12816,20 +12860,62 @@ async function billPay() {
   } catch (e) { err.textContent = "No internet. Check the bill list before paying again."; }
   finally { btn.disabled = false; btn.textContent = "Pay Bill"; }
 }
+let billRows = {};
+function billIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function billRange() {
+  const p = document.getElementById("bill-f-period").value, t = new Date();
+  const day = function (n) { const d = new Date(t); d.setDate(d.getDate() - n); return billIso(d); };
+  if (p === "today") return [day(0), day(0)];
+  if (p === "yesterday") return [day(1), day(1)];
+  if (p === "7d") return [day(6), day(0)];
+  if (p === "custom") return [document.getElementById("bill-f-from").value, document.getElementById("bill-f-to").value];
+  return [billIso(new Date(t.getFullYear(), t.getMonth(), 1)), day(0)];
+}
+function billPeriodChanged() {
+  const custom = document.getElementById("bill-f-period").value === "custom";
+  document.querySelectorAll(".bill-filters .custom").forEach(function (el) { el.hidden = !custom; });
+  if (custom && !document.getElementById("bill-f-from").value) {
+    const today = billIso(new Date());
+    document.getElementById("bill-f-from").value = today; document.getElementById("bill-f-to").value = today;
+  }
+  loadBills();
+}
+function billOpenReport() {
+  goTo("bill");
+  setTimeout(function () { const c = document.getElementById("bill-report-card"); if (c) c.scrollIntoView({ behavior: "smooth" }); }, 150);
+}
+function billShare(b) {
+  if (!b || !b.share_text) return;
+  window.open("https://wa.me/?text=" + encodeURIComponent(b.share_text), "_blank", "noopener");
+}
 async function loadBills() {
-  const box = document.getElementById("bill-list");
+  const box = document.getElementById("bill-list"), tot = document.getElementById("bill-totals");
+  const r = billRange(), q = new URLSearchParams();
+  if (r[0]) q.set("from", r[0]);
+  if (r[1]) q.set("to", r[1]);
+  const st = document.getElementById("bill-f-state").value, num = document.getElementById("bill-f-q").value;
+  if (st) q.set("state", st);
+  if (num) q.set("q", num);
   try {
-    const d = await billApi("/api/bill/list");
-    const items = (d && d.items) || [];
-    if (!items.length) { box.innerHTML = '<div class="hint">No bills yet.</div>'; return; }
+    const d = await billApi("/api/bill/report?" + q.toString());
+    const items = (d && d.items) || [], t = (d && d.totals) || {};
+    tot.innerHTML = '<div><b>' + (t.count || 0) + '</b><span>Bills</span></div>'
+      + '<div><b>' + formatMoney(t.paid_amount || 0) + '</b><span>Paid (' + (t.paid_count || 0) + ')</span></div>'
+      + '<div><b>' + formatMoney(t.commission || 0) + '</b><span>My commission</span></div>';
+    billRows = {};
+    if (!items.length) { box.innerHTML = '<div class="hint">No bills for this filter.</div>'; return; }
     box.innerHTML = items.map(function (b) {
+      billRows[b.id] = b;
+      const acts = (b.share_text ? '<button type="button" class="btn sm" onclick="billShare(billRows[' + b.id + '])"><i class="ti ti-brand-whatsapp"></i> Share receipt</button>' : "")
+        + (b.can_cancel ? '<button type="button" class="btn sm" onclick="billCancel(' + b.id + ')">Cancel &amp; refund</button>' : "");
       return '<div class="bill-item"><div class="t">' + escapeHtml(b.consumer_no) + " · " + formatMoney(b.amount)
         + '<span class="bill-st ' + escapeHtml(b.state) + '">' + escapeHtml(b.state_label || b.state) + "</span></div>"
         + '<div class="m">' + escapeHtml(b.customer_name || "") + (b.due_date ? " · Due " + escapeHtml(b.due_date) : "")
         + (b.receipt ? " · Ref " + escapeHtml(b.receipt) : "") + " · " + escapeHtml(formatDateTime(b.created)) + "</div>"
-        + (b.can_cancel ? '<button type="button" class="btn sm" style="margin-top:6px" onclick="billCancel(' + b.id + ')">Cancel &amp; refund</button>' : "")
+        + (b.message && b.state !== "success" ? '<div class="m">' + escapeHtml(b.message) + "</div>" : "")
+        + (acts ? '<div class="acts">' + acts + "</div>" : "")
         + "</div>";
-    }).join("");
+    }).join("") + (d.truncated ? '<div class="hint">Showing the latest 200 – narrow the filter to see older bills.</div>' : "");
   } catch (e) { box.innerHTML = '<div class="hint">Could not load bills.</div>'; }
 }
 async function billCancel(id) {
