@@ -2913,13 +2913,13 @@ body.qp-locked{overflow:hidden;}
 .bill-warn{margin-top:10px;padding:10px 12px;border-radius:var(--radius-md);background:#fef2f2;color:#991b1b;font-size:13.5px;font-weight:600;}
 .bill-warn[hidden]{display:none;}
 .bill-overdue{margin-top:10px;padding:10px 12px;border-radius:var(--radius-md);background:#fee2e2;border:1px solid #f87171;color:#b91c1c;font-size:14px;font-weight:700;}
-.bill-overdue[hidden],.bill-comm[hidden]{display:none;}
+.bill-overdue[hidden]{display:none;}
+.bill-op-icon{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#fef3c7;color:#b45309;font-size:15px;}
 .bill-pay-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:12px;border-radius:var(--radius-md);background:var(--surface-2, #f4f4f5);}
 .bill-pay-total span{font-size:13.5px;color:var(--text-secondary);}
 .bill-pay-total b{font-size:20px;}
 .txn-row.tx-bill td:first-child{box-shadow:inset 3px 0 0 #f59e0b;}
 .tx-card.tx-bill{border-left:3px solid #f59e0b;}
-.bill-comm{margin-top:8px;font-size:13.5px;font-weight:600;color:var(--color-text-success, var(--success));}
 #bill-error:not(:empty){display:block;margin-top:8px;font-size:13.5px;line-height:1.4;font-weight:600;}
 #bill-error a{color:inherit;text-decoration:underline;}
 #bill-status[hidden]{display:none;}
@@ -3453,7 +3453,6 @@ body.qp-locked{overflow:hidden;}
                 <div class="bill-warn" id="bill-paid-warn" hidden></div>
                 <div class="bill-overdue" id="bill-overdue" hidden>⚠️ Due date उलटली, दंड लागू शकतो</div>
                 <div class="bill-pay-total"><span>Amount to pay</span><b id="bill-pay-amount"></b></div>
-                <div class="bill-comm" id="bill-comm" hidden></div>
                 <button type="button" class="btn primary block lg" id="bill-pay-btn" onclick="billPay()">Pay Bill</button>
                 <div class="hint">The amount is taken from your main wallet. If the board is busy, the bill waits in QuickPay's queue and is paid automatically – it is not failed.</div>
               </div>
@@ -12846,35 +12845,181 @@ async function billFetch() {
     document.getElementById("bill-due").textContent = d.due_date_text || d.due_date || "-";
     document.getElementById("bill-pay-amount").textContent = formatMoney(d.amount || 0);   // owner: full bill, not editable
     document.getElementById("bill-overdue").hidden = !(d.due_date && d.due_date < billIso(new Date()));
-    billShowCommission();
     document.getElementById("bill-details").hidden = false;
   } catch (e) { billFetchFailed("No internet."); }
   finally { billFetching = false; }
 }
-async function billPay() {
-  const err = document.getElementById("bill-error"), btn = document.getElementById("bill-pay-btn");
+/* Bill payment cards (owner, 26 Oct 2026): same check / processing / result cards as recharge. */
+function billConsumerSpaced(n) {
+  const d = String(n || "");
+  return d.length === 12 ? d.slice(0, 4) + " " + d.slice(4, 8) + " " + d.slice(8) : d;
+}
+function billMeta(b) {
+  return "MSEDCL · " + escapeHtml(b.consumer_no || "") + (b.customer_name ? " · " + escapeHtml(b.customer_name) : "");
+}
+function billPay() {
+  const err = document.getElementById("bill-error");
   if (!billFetched) { err.textContent = "Fetch the bill first."; return; }
   const amt = Number(billFetched.amount || 0);
   if (!(amt > 0)) { err.textContent = "This bill shows no amount due."; return; }
-  if (!confirm("Pay " + formatMoney(amt) + " for " + (billFetched.customer_name || billFetched.consumer_no) + " (" + billFetched.consumer_no + ")?")) return;
-  btn.disabled = true; btn.textContent = "Paying…";
+  const box = document.getElementById("rc-modal-box");
+  const available = Number(state.wallets && state.wallets.main);
+  if (state.wallets && state.wallets.main != null && isFinite(available) && available < amt) {
+    box.className = "modal-box rc-result-card";
+    box.innerHTML =
+      '<div class="rc-result-icon warn"><i class="ti ti-alert-triangle"></i></div>'
+      + '<div class="rc-status-badge pending">Insufficient Balance</div>'
+      + '<div class="result-title" id="rc-modal-title">Insufficient Balance</div>'
+      + '<div class="rc-result-sub">This bill needs ' + formatMoney(amt) + '. Your main wallet has ' + formatMoney(available) + '.</div>'
+      + '<div class="rc-confirm-details" style="text-align:left;">' + modalRow("Current Balance", formatMoney(available)) + modalRow("Bill Amount", formatMoney(amt)) + "</div>"
+      + '<div class="modal-actions">'
+      + '<button type="button" class="btn primary" onclick="closeRcModal();openUpiSheet();">Add Money</button>'
+      + '<button type="button" class="btn" onclick="closeRcModal()">Cancel</button></div>';
+    openRcModalBackdrop();
+    return;
+  }
+  const b = billFetched;
+  const overdue = !!(b.due_date && b.due_date < billIso(new Date()));
+  box.className = "modal-box rc-confirm-box";
+  box.innerHTML =
+    '<h3 class="rc-confirm-title" id="rc-modal-title">Check before you pay</h3>'
+    + '<div class="rc-confirm-hero">'
+    + '<div class="rc-confirm-label">Consumer number</div>'
+    + '<div class="rc-confirm-number">' + escapeHtml(billConsumerSpaced(b.consumer_no)) + "</div>"
+    + '<div class="rc-confirm-op"><span class="bill-op-icon"><i class="ti ti-bolt" aria-hidden="true"></i></span>MSEDCL – Maharashtra</div>'
+    + '<div class="rc-confirm-amount">' + formatMoney(amt) + "</div>"
+    + "</div>"
+    + '<div class="rc-confirm-details">'
+    + modalRow("Customer", b.customer_name || "-")
+    + modalRow("Due date", b.due_date_text || b.due_date || "-")
+    + (b.bill_date ? modalRow("Bill date", b.bill_date) : "")
+    + "</div>"
+    + (overdue ? '<div class="bill-overdue">⚠️ Due date उलटली, दंड लागू शकतो</div>' : "")
+    + '<div class="modal-warn">A paid bill cannot be reversed. Please match the consumer number and name with the customer\'s bill.</div>'
+    + '<div class="modal-actions">'
+    + '<button type="button" class="btn" onclick="closeRcModal()">Edit</button>'
+    + '<button type="button" class="btn primary lg-confirm" id="bill-confirm-btn" onclick="billSubmit()">Pay ' + formatMoney(amt) + "</button></div>";
+  openRcModalBackdrop();
+  const btn = document.getElementById("bill-confirm-btn");
+  if (btn) btn.focus();
+}
+let billPaying = false;
+async function billSubmit() {
+  if (billPaying) return;
+  billPaying = true; rcSubmitting = true;
+  const b = billFetched, amt = Number(b.amount || 0);
+  const box = document.getElementById("rc-modal-box");
+  box.className = "modal-box rc-result-card result-card";
+  box.innerHTML =
+    '<div class="rc-status-badge processing pending-indicator">Paying Bill</div>'
+    + '<div id="lottie-processing" class="lottie-container" style="width:80px;height:80px;margin:0 auto;"></div>'
+    + '<div class="spinner" aria-hidden="true" style="display:none;"></div>'
+    + '<div class="rc-result-amount">' + formatMoney(amt) + "</div>"
+    + '<div class="rc-result-meta">' + billMeta(b) + "</div>"
+    + '<div class="result-title" id="rc-modal-title" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Paying bill…</div>'
+    + '<div class="rc-result-sub">Please wait while we pay the bill.</div>'
+    + '<div class="rc-result-note info">Do not close this window or pay again.</div>';
+  openRcModalBackdrop();
+  try { qpPlayLottie("processing"); } catch (_e) { const sp = box.querySelector(".spinner"); if (sp) sp.style.display = ""; }
+  let d = null, netErr = false;
   try {
-    const d = await billApi("/api/bill/pay", "POST", { consumer_no: billFetched.consumer_no, bu_code: billFetched.bu_code || "",
-      amount: amt, customer_name: billFetched.customer_name, bill_no: billFetched.bill_no, bill_amount: billFetched.amount,
-      due_date: billFetched.due_date, bill_date: billFetched.bill_date });
-    if (d.status !== "success") { err.textContent = d.message || "Could not pay."; return; }
-    showToast(d.message || "Bill accepted", "success");
-    if (d.state === "success" && confirm("Bill paid. Send the receipt to the customer on WhatsApp?")) {
-      const l = await billApi("/api/bill/report?state=paid&q=" + billFetched.consumer_no);
-      const row = ((l && l.items) || []).find(function (b) { return b.ref === d.ref; });
-      if (row) billShare(row);
-    }
+    d = await billApi("/api/bill/pay", "POST", { consumer_no: b.consumer_no, bu_code: b.bu_code || "",
+      customer_name: b.customer_name, bill_no: b.bill_no, due_date: b.due_date, bill_date: b.bill_date });
+  } catch (e) { netErr = true; }
+  billPaying = false; rcSubmitting = false;
+  stopProcessingAnimation();
+  renderBillResult(b, amt, d, netErr);
+  if (d && d.status === "success") {
     document.getElementById("bill-consumer").value = "";
     billReset();
     refreshWalletBalance().catch(function () {});
     loadBills();
-  } catch (e) { err.textContent = "No internet. Check the bill list before paying again."; }
-  finally { btn.disabled = false; btn.textContent = "Pay Bill"; }
+  }
+}
+function renderBillResult(b, amt, d, netErr) {
+  const box = document.getElementById("rc-modal-box");
+  const amount = formatMoney(amt), meta = billMeta(b);
+  const closeBtns = '<button type="button" class="btn primary result-action-btn" onclick="closeRcModal();billNewBill();">New Bill</button>'
+    + '<button type="button" class="btn result-action-btn" onclick="closeRcModal();goTo(\'transactions\');">View in Transactions</button>';
+  box.className = "modal-box rc-result-card result-card";
+  if (netErr) {
+    box.innerHTML =
+      '<div class="rc-result-icon fail"><i class="ti ti-wifi-off"></i></div>'
+      + '<div class="rc-status-badge failed">Connection Error</div>'
+      + '<div class="result-title" id="rc-modal-title">Unable to connect</div>'
+      + '<div class="rc-result-meta">' + meta + "</div>"
+      + '<div class="rc-result-note danger">The bill may already be accepted. Check Bill Report before paying again.</div>'
+      + '<div class="modal-actions"><button type="button" class="btn primary result-action-btn" onclick="closeRcModal();billOpenReport();">Open Bill Report</button>'
+      + '<button type="button" class="btn result-action-btn" onclick="closeRcModal()">Close</button></div>';
+    return;
+  }
+  if (!d || d.status !== "success") {
+    box.innerHTML =
+      '<div class="rc-result-icon fail"><i class="ti ti-x"></i></div>'
+      + '<div class="rc-status-badge failed">Bill Not Paid</div>'
+      + '<div class="rc-result-amount">' + amount + "</div>"
+      + '<div class="result-title" id="rc-modal-title">Bill Not Paid</div>'
+      + '<div class="rc-result-meta">' + meta + "</div>"
+      + '<div class="rc-result-note danger error-banner">' + escapeHtml((d && d.message) || "Could not pay the bill.") + "</div>"
+      + '<div class="rc-result-sub">No amount was taken from your wallet.</div>'
+      + '<div class="modal-actions"><button type="button" class="btn primary result-action-btn" onclick="closeRcModal()">Close</button></div>';
+    return;
+  }
+  const ref = '<div class="rc-result-ref txn-id">Reference: ' + escapeHtml(d.ref || "") + "</div>";
+  if (d.state === "success") {
+    box.innerHTML =
+      '<div id="lottie-success" class="lottie-container" style="width:120px;height:120px;margin:0 auto;"></div>'
+      + '<div class="rc-result-icon ok" style="display:none;"><i class="ti ti-check"></i></div>'
+      + '<div class="rc-status-badge success">Bill Paid</div>'
+      + '<div class="recharge-receipt">'
+      + '<div class="rc-result-amount">' + amount + "</div>"
+      + '<div class="result-title" id="rc-modal-title">' + amount + " Bill Paid</div>"
+      + '<div class="rc-result-meta">' + meta + "</div>"
+      + "</div>"
+      + ref
+      + (d.receipt ? '<div class="rc-result-sub">Receipt: ' + escapeHtml(d.receipt) + "</div>" : "")
+      + '<div class="modal-actions">'
+      + '<button type="button" class="btn primary block result-action-btn" onclick="billShareByRef(\'' + escapeHtml(d.ref || "") + "','" + escapeHtml(b.consumer_no || "") + '\')"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send receipt on WhatsApp</button>'
+      + "</div>"
+      + '<div class="modal-actions">' + closeBtns + "</div>";
+    animateRechargeSuccess(box);
+    return;
+  }
+  if (d.state === "failed") {
+    box.innerHTML =
+      '<div class="rc-result-icon fail"><i class="ti ti-x"></i></div>'
+      + '<div class="rc-status-badge failed">Bill Failed</div>'
+      + '<div class="rc-result-amount">' + amount + "</div>"
+      + '<div class="result-title" id="rc-modal-title">Bill Failed</div>'
+      + '<div class="rc-result-meta">' + meta + "</div>"
+      + ref
+      + '<div class="rc-result-note refund error-banner">' + amount + " refunded to Main Wallet</div>"
+      + (d.message ? '<div class="rc-result-sub">' + escapeHtml(d.message) + "</div>" : "")
+      + '<div class="modal-actions">' + closeBtns + "</div>";
+    return;
+  }
+  const queued = d.state === "queued";
+  box.innerHTML =
+    '<div class="rc-result-icon pending pending-indicator"><i class="ti ti-clock"></i></div>'
+    + '<div class="rc-status-badge pending pending-indicator">' + (queued ? "Bill in Queue" : "Bill Processing") + "</div>"
+    + '<div class="rc-result-amount">' + amount + "</div>"
+    + '<div class="result-title" id="rc-modal-title">' + (queued ? "Bill Accepted" : "Bill Sent") + "</div>"
+    + '<div class="rc-result-meta">' + meta + "</div>"
+    + ref
+    + '<div class="rc-result-note warning">It will be paid automatically – your money is safe. Do not pay this bill again. You will get a notification when it is paid.</div>'
+    + '<div class="modal-actions">' + closeBtns + "</div>";
+  animateRechargePending(box);
+}
+function billNewBill() {
+  const i = document.getElementById("bill-consumer");
+  if (i) { i.value = ""; billReset(); i.focus(); }
+}
+async function billShareByRef(ref, consumer) {
+  try {
+    const l = await billApi("/api/bill/report?state=paid&q=" + encodeURIComponent(consumer));
+    const row = ((l && l.items) || []).find(function (x) { return x.ref === ref; });
+    if (row) billShare(row); else showToast("Receipt not ready yet – share it from Bill Report.");
+  } catch (e) { showToast("No internet."); }
 }
 let billRows = {};
 function billIso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
@@ -12899,16 +13044,6 @@ function billPeriodChanged() {
 function billOpenReport() {
   goTo("bill");
   setTimeout(function () { const c = document.getElementById("bill-report-card"); if (c) c.scrollIntoView({ behavior: "smooth" }); }, 150);
-}
-let billCommission = null;
-async function billShowCommission() {
-  const el = document.getElementById("bill-comm");
-  if (billCommission === null) {
-    try { const c = await billApi("/api/bill/config"); billCommission = (c && c.status === "success") ? Number(c.commission || 0) : 0; }
-    catch (e) { billCommission = 0; }
-  }
-  el.textContent = billCommission > 0 ? "या बिलावर तुमचं commission " + formatMoney(billCommission) : "";
-  el.hidden = !(billCommission > 0);
 }
 /* Bills inside Transactions (owner, 26 Oct 2026): marked ⚡, opened in their own drawer. */
 async function txBillRows() {
