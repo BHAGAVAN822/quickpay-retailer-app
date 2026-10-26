@@ -2912,6 +2912,14 @@ body.qp-locked{overflow:hidden;}
 .bill-st.failed,.bill-st.cancelled{background:#f1f5f9;color:#475569;}
 .bill-warn{margin-top:10px;padding:10px 12px;border-radius:var(--radius-md);background:#fef2f2;color:#991b1b;font-size:13.5px;font-weight:600;}
 .bill-warn[hidden]{display:none;}
+.bill-overdue{margin-top:10px;padding:10px 12px;border-radius:var(--radius-md);background:#fee2e2;border:1px solid #f87171;color:#b91c1c;font-size:14px;font-weight:700;}
+.bill-overdue[hidden],.bill-comm[hidden]{display:none;}
+.bill-pay-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:12px;border-radius:var(--radius-md);background:var(--surface-2, #f4f4f5);}
+.bill-pay-total span{font-size:13.5px;color:var(--text-secondary);}
+.bill-pay-total b{font-size:20px;}
+.txn-row.tx-bill td:first-child{box-shadow:inset 3px 0 0 #f59e0b;}
+.tx-card.tx-bill{border-left:3px solid #f59e0b;}
+.bill-comm{margin-top:8px;font-size:13.5px;font-weight:600;color:var(--color-text-success, var(--success));}
 #bill-error:not(:empty){display:block;margin-top:8px;font-size:13.5px;line-height:1.4;font-weight:600;}
 #bill-error a{color:inherit;text-decoration:underline;}
 #bill-status[hidden]{display:none;}
@@ -3443,10 +3451,9 @@ body.qp-locked{overflow:hidden;}
                 <div class="bill-row"><span>Bill amount</span><b id="bill-amt"></b></div>
                 <div class="bill-row"><span>Due date</span><b id="bill-due"></b></div>
                 <div class="bill-warn" id="bill-paid-warn" hidden></div>
-                <div class="rc-field" style="margin-top:12px">
-                  <label for="bill-pay-amount">Amount to pay (₹)</label>
-                  <input type="number" id="bill-pay-amount" inputmode="decimal" min="1" step="1">
-                </div>
+                <div class="bill-overdue" id="bill-overdue" hidden>⚠️ Due date उलटली, दंड लागू शकतो</div>
+                <div class="bill-pay-total"><span>Amount to pay</span><b id="bill-pay-amount"></b></div>
+                <div class="bill-comm" id="bill-comm" hidden></div>
                 <button type="button" class="btn primary block lg" id="bill-pay-btn" onclick="billPay()">Pay Bill</button>
                 <div class="hint">The amount is taken from your main wallet. If the board is busy, the bill waits in QuickPay's queue and is paid automatically – it is not failed.</div>
               </div>
@@ -4773,7 +4780,7 @@ async function onNotifClick(id, link) {
   if (row) { row.classList.remove("unread"); var d = row.querySelector(".notif-dot"); if (d) d.remove(); }
   refreshNotifUnread();
   if (link) {
-    var screens = ["dashboard", "recharge", "transactions", "ledger", "wallet", "reports", "commission", "support"];
+    var screens = ["dashboard", "recharge", "transactions", "ledger", "wallet", "reports", "commission", "support", "bill"];
     if (screens.indexOf(link) >= 0) { closeNotifications(); goTo(link); }
   }
 }
@@ -8014,10 +8021,10 @@ function resetRechargeForm() { loadRechargeScreen(); }
    TRANSACTIONS V2
    ========================================================================= */
 function txDisplayId(r) {
-  return "QP-" + r.id;
+  return r.is_bill ? (r.transaction_id || "") : "QP-" + r.id;
 }
 function txServiceLabel(r) {
-  return r.operator_name || r.operator_code || "Mobile Recharge";
+  return r.is_bill ? "⚡ Electricity Bill" : (r.operator_name || r.operator_code || "Mobile Recharge");
 }
 function isThisMonth(iso) {
   const d = parseApiDate(iso);
@@ -8189,7 +8196,7 @@ function filterTxByDate(list) {
 function applyTxFiltersAndRender(rawList) {
   populateTxOperatorFilter(rawList);
   const dated = filterTxByDate(rawList);
-  updateTxKpis(dated);
+  updateTxKpis(dated.filter(function (r) { return !r.is_bill; }));   // KPI cards are recharge totals
 
   let list = dated;
   if (state.tx.status && state.tx.status !== "all") {
@@ -8235,9 +8242,10 @@ async function fetchAndRenderTransactions() {
     }
     const raw = body.recharges || [];
     state.historyCache = raw;
-    state.tx.raw = raw;
+    const bills = await txBillRows();
+    state.tx.raw = raw.concat(bills).sort(function (a, b) { return (parseApiDate(b.date) || 0) - (parseApiDate(a.date) || 0); });
     stateEl.innerHTML = "";
-    applyTxFiltersAndRender(raw);
+    applyTxFiltersAndRender(state.tx.raw);
   } catch (e) {
     tbody.innerHTML = ""; cards.innerHTML = "";
     resetTxKpis();
@@ -8264,15 +8272,15 @@ function renderTransactionsTable(list) {
   tbody.innerHTML = list.map((r) => {
     const svc = txServiceLabel(r);
     const opName = r.operator_name || r.operator_code || "—";
-    return '<tr class="txn-row table-row" onclick="openTxDrawer(' + r.id + ')">'
+    return '<tr class="txn-row table-row' + (r.is_bill ? ' tx-bill' : '') + '" onclick="openTxDrawer(' + txIdArg(r) + ')">'
       + '<td class="muted">' + escapeHtml(formatDateTime(r.date)) + '</td>'
       + '<td class="col-mobile">' + escapeHtml(maskMobile(r.mobile_number)) + '</td>'
-      + '<td class="col-service">' + escapeHtml(((r.service_type || r.service || "").toLowerCase() === "dth") ? "DTH Recharge" : "Mobile Recharge") + '</td>'
+      + '<td class="col-service">' + escapeHtml(r.is_bill ? "⚡ Electricity Bill" : ((r.service_type || r.service || "").toLowerCase() === "dth") ? "DTH Recharge" : "Mobile Recharge") + '</td>'
       + '<td class="col-operator"><span class="op-dot" style="background:' + operatorColor(r.operator_code) + ';"></span>' + escapeHtml(opName) + '</td>'
       + '<td class="num amt-debit">' + (r.amount != null && r.amount !== "" ? formatMoney(r.amount) : "—") + '</td>'
       + '<td class="num">' + commissionCell(r.commission_amount) + '</td>'
       + '<td>' + statusBadge(r.state, r.refund_status) + complaintChip(r) + '</td>'
-      + '<td><a class="tx-view-link" onclick="event.stopPropagation();openTxDrawer(' + r.id + ')">View</a></td>'
+      + '<td><a class="tx-view-link" onclick="event.stopPropagation();openTxDrawer(' + txIdArg(r) + ')">View</a></td>'
       + '</tr>';
   }).join("");
   cards.innerHTML = list.map((r) => {
@@ -8280,7 +8288,7 @@ function renderTransactionsTable(list) {
     const comm = (r.commission_amount != null && Number(r.commission_amount) > 0)
       ? '<div class="tx-card-comm">+' + formatMoney(r.commission_amount) + '</div>'
       : '<div class="tx-card-comm" style="color:var(--text-muted);font-weight:500;">—</div>';
-    return '<div class="tx-card" onclick="openTxDrawer(' + r.id + ')">'
+    return '<div class="tx-card' + (r.is_bill ? ' tx-bill' : '') + '" onclick="openTxDrawer(' + txIdArg(r) + ')">'
       + '<div class="tx-card-row1">'
       + '<div class="tx-card-main"><span class="op-dot" style="background:' + operatorColor(r.operator_code) + ';"></span>'
       + escapeHtml(maskMobile(r.mobile_number)) + ' · ' + escapeHtml(svc) + '</div>'
@@ -8304,6 +8312,7 @@ function openTxDrawer(id) {
     || (state.tx.raw || []).find((x) => x.id === id)
     || (state.historyCache || []).find((x) => x.id === id);
   if (!r) return;
+  if (r.is_bill) { openBillTxDrawer(r); return; }
   const head = document.querySelector("#tx-drawer .drawer-head h3");
   if (head) head.textContent = "Transaction Details";
   const body = document.getElementById("tx-drawer-body");
@@ -12835,7 +12844,9 @@ async function billFetch() {
     document.getElementById("bill-no").textContent = d.bill_no || "-";
     document.getElementById("bill-amt").textContent = formatMoney(d.amount || 0);
     document.getElementById("bill-due").textContent = d.due_date_text || d.due_date || "-";
-    document.getElementById("bill-pay-amount").value = d.amount ? Math.round(d.amount) : "";
+    document.getElementById("bill-pay-amount").textContent = formatMoney(d.amount || 0);   // owner: full bill, not editable
+    document.getElementById("bill-overdue").hidden = !(d.due_date && d.due_date < billIso(new Date()));
+    billShowCommission();
     document.getElementById("bill-details").hidden = false;
   } catch (e) { billFetchFailed("No internet."); }
   finally { billFetching = false; }
@@ -12843,9 +12854,9 @@ async function billFetch() {
 async function billPay() {
   const err = document.getElementById("bill-error"), btn = document.getElementById("bill-pay-btn");
   if (!billFetched) { err.textContent = "Fetch the bill first."; return; }
-  const amt = Number(document.getElementById("bill-pay-amount").value || 0);
-  if (!(amt >= 1)) { err.textContent = "Enter the amount to pay."; return; }
-  if (!confirm("Pay ₹" + amt + " for " + (billFetched.customer_name || billFetched.consumer_no) + " (" + billFetched.consumer_no + ")?")) return;
+  const amt = Number(billFetched.amount || 0);
+  if (!(amt > 0)) { err.textContent = "This bill shows no amount due."; return; }
+  if (!confirm("Pay " + formatMoney(amt) + " for " + (billFetched.customer_name || billFetched.consumer_no) + " (" + billFetched.consumer_no + ")?")) return;
   btn.disabled = true; btn.textContent = "Paying…";
   try {
     const d = await billApi("/api/bill/pay", "POST", { consumer_no: billFetched.consumer_no, bu_code: billFetched.bu_code || "",
@@ -12888,6 +12899,56 @@ function billPeriodChanged() {
 function billOpenReport() {
   goTo("bill");
   setTimeout(function () { const c = document.getElementById("bill-report-card"); if (c) c.scrollIntoView({ behavior: "smooth" }); }, 150);
+}
+let billCommission = null;
+async function billShowCommission() {
+  const el = document.getElementById("bill-comm");
+  if (billCommission === null) {
+    try { const c = await billApi("/api/bill/config"); billCommission = (c && c.status === "success") ? Number(c.commission || 0) : 0; }
+    catch (e) { billCommission = 0; }
+  }
+  el.textContent = billCommission > 0 ? "या बिलावर तुमचं commission " + formatMoney(billCommission) : "";
+  el.hidden = !(billCommission > 0);
+}
+/* Bills inside Transactions (owner, 26 Oct 2026): marked ⚡, opened in their own drawer. */
+async function txBillRows() {
+  if (typeof isChannelRole === "function" && isChannelRole()) return [];
+  try {
+    const t = new Date(), f = new Date(t); f.setDate(f.getDate() - 30);
+    const d = await billApi("/api/bill/report?from=" + billIso(f) + "&to=" + billIso(t));
+    return ((d && d.items) || []).map(function (b) {
+      const st = b.state === "success" ? "success" : (b.state === "failed" || b.state === "cancelled") ? "failed"
+        : b.state === "queued" ? "queued" : "pending";
+      return { id: "B" + b.id, is_bill: true, bill: b, date: String(b.created || "").replace(" ", "T"),
+        mobile_number: b.consumer_no, operator_code: "MSEDCL", operator_name: "MSEDCL (Electricity)",
+        amount: b.amount, commission_amount: b.commission, state: st,
+        refund_status: st === "failed" ? "refunded" : null, transaction_id: b.ref, message: b.message };
+    });
+  } catch (e) { return []; }
+}
+function txIdArg(r) { return r.is_bill ? "'" + r.id + "'" : r.id; }
+function openBillTxDrawer(r) {
+  const b = r.bill || {};
+  window._txBill = b;
+  const head = document.querySelector("#tx-drawer .drawer-head h3");
+  if (head) head.textContent = "Electricity Bill";
+  let html = '<div class="drawer-badge-wrap">' + statusBadge(r.state, r.refund_status) + '</div>';
+  html += drawerRow("Reference", b.ref || "—");
+  html += drawerRow("Consumer No.", b.consumer_no || "—");
+  if (b.customer_name) html += drawerRow("Customer", b.customer_name);
+  html += drawerRow("Amount", formatMoney(b.amount));
+  if (Number(b.commission) > 0) html += drawerRow("Commission", "+" + formatMoney(b.commission));
+  if (b.receipt) html += drawerRow("Receipt", b.receipt);
+  if (b.due_date) html += drawerRow("Due date", b.due_date);
+  html += drawerRow("Status", b.state_label || r.state);
+  if (b.message) html += drawerRow("Note", b.message);
+  html += drawerRow("Created", formatDateTime(r.date));
+  html += '<div class="drawer-actions">';
+  if (b.share_text) html += '<button type="button" class="btn primary" onclick="billShare(window._txBill)">Share receipt</button>';
+  html += '<button type="button" class="btn" onclick="closeDrawer();goTo(\'bill\')">Bill screen</button>';
+  html += '<button type="button" class="btn" onclick="closeDrawer()">Close</button></div>';
+  document.getElementById("tx-drawer-body").innerHTML = html;
+  openOverlayDrawer();
 }
 function billShare(b) {
   if (!b || !b.share_text) return;
