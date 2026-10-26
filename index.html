@@ -2436,6 +2436,7 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
   font:inherit;font-size:12px;font-weight:600;color:var(--color-text-brand);cursor:pointer;border-radius:6px;}
 .dash-refresh-btn:hover{background:var(--color-bg-brand-subtle);}
 .dash-refresh-btn.spinning i{animation:spin .7s linear infinite;}
+body.on-home .wallet-pill{display:none !important;}
 .dash-quick-rc{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--color-border-default);
   border-radius:12px;padding:6px 6px 6px 14px;box-shadow:0 1px 2px rgba(15,23,42,.04);}
 .dash-quick-rc:focus-within{border-color:var(--color-border-focus);box-shadow:0 0 0 3px var(--color-bg-focus-ring);}
@@ -3093,12 +3094,7 @@ body.qp-locked{overflow:hidden;}
               <button type="button" class="dash-refresh-btn" id="dash-refresh-btn" onclick="refreshDashboard()" aria-label="Refresh dashboard"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button>
             </div>
             </div>
-            <form class="dash-quick-rc" onsubmit="dashQuickRecharge(event)" autocomplete="off">
-              <i class="ti ti-device-mobile" aria-hidden="true"></i>
-              <input type="tel" id="dash-qr-mobile" inputmode="numeric" maxlength="10" placeholder="Enter mobile number" aria-label="Mobile number to recharge" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)">
-              <button type="submit" class="btn primary">Recharge</button>
-            </form>
-            <div class="dash-freq hidden" id="dash-freq" aria-label="Frequent customers"></div>
+            <div class="dash-freq hidden" id="dash-freq" aria-label="Frequent customers" style="display:none !important"></div>
             <div class="dash-info-banner pending hidden" id="dash-pending-strip" role="status">
               <div class="info-icon"><i class="ti ti-clock-hour-4" aria-hidden="true"></i></div>
               <div class="info-body">
@@ -3308,7 +3304,6 @@ body.qp-locked{overflow:hidden;}
 
             <div class="card rc-recent-card">
               <div class="rc-card-title">Recent Recharges</div>
-              <div class="rc-card-sub">Recharge Again populates the form only — it never auto-submits.</div>
               <div id="rc-recent-list"></div>
             </div>
           </div>
@@ -4934,12 +4929,10 @@ function sanitizeRechargeFailureMessage(raw) {
   }
   return "The operator did not complete this recharge.";
 }
-/* "9876543210" -> "98XXXX3210" - only masks real numbers already
-   returned by the API, never fabricates one. */
+/* Owner, 26 Oct 2026: show the full mobile number / DTH ID everywhere,
+   receipts included (the retailer's own customers). Name kept for callers. */
 function maskMobile(m) {
-  if (!m || String(m).length < 10) return m || "-";
-  const s = String(m);
-  return s.slice(0, 2) + "XXXX" + s.slice(6);
+  return m ? String(m) : "-";
 }
 /* /api/recharge/history's real `state` values (confirmed against the
    quickpay.recharge.request model): draft, queued, processing, hold,
@@ -6844,8 +6837,6 @@ function renderRecentCustomers() {
       + (amt ? " · " + formatMoney(amt) : "") + "</div>"
       + '<div class="meta">' + (c.count ? c.count + " successful recharge" + (c.count === 1 ? "" : "s") + " · " : "")
       + "last " + formatDateTime(c.last.date) + "</div></div>"
-      + '<button type="button" class="btn-link" onclick="repeatRecharge(\''
-      + escapeHtml(c.mobile) + '\',\'' + escapeHtml(r.operator_code || "") + '\',' + amt + ')">Recharge Again</button>'
       + "</div>";
   }).join("");
 }
@@ -12705,6 +12696,75 @@ async function forgotVerify() {
   } catch (e) { note.textContent = "No internet. Try again."; }
   finally { btn.disabled = false; }
 }
+
+/* =========================================================================
+   ANDROID BACK BUTTON (owner, 26 Oct 2026)
+   Back closes an open sheet first; on any other screen it goes to the home
+   screen (Dashboard / DT-MD Home); on the home screen it leaves the app.
+   One "guard" history entry exists only while back must NOT leave the app.
+   Never closed by back: the forced password change, the UPI payment sheet,
+   the app lock (back there leaves the app).
+   ========================================================================= */
+const BACK = { ignore: 0 };
+function homeScreenName() { return (typeof isChannelRole === "function" && isChannelRole()) ? "nethome" : "dashboard"; }
+function currentScreenName() {
+  const el = document.querySelector("#app-shell .screen:not(.hidden)");
+  return el ? el.id.replace(/^screen-/, "") : "";
+}
+function isShown(el) { return !!el && !el.hidden && el.style.display !== "none"; }
+function topOverlayCloser() {
+  const pf = document.getElementById("pw-force");
+  if (pf && isShown(pf) && pf.classList.contains("show")) return "block";
+  const upi = document.getElementById("upi-sheet-backdrop");
+  if (isShown(upi)) return "block";
+  const sheets = Array.from(document.querySelectorAll(".op-sheet-backdrop.show")).filter((el) => isShown(el) && el.id !== "pw-force");
+  if (sheets.length) {
+    const sh = sheets[sheets.length - 1], btn = sh.querySelector(".op-sheet-close");
+    return function () { if (btn) btn.click(); else { sh.classList.remove("show"); sh.setAttribute("hidden", ""); } };
+  }
+  const rcm = document.getElementById("rc-modal-backdrop");
+  if (isShown(rcm) && typeof closeRcModal === "function") return closeRcModal;
+  const notif = document.getElementById("notif-sheet");
+  if (notif && notif.classList.contains("show") && typeof closeNotifications === "function") return closeNotifications;
+  const dr = document.getElementById("tx-drawer");
+  if (dr && dr.classList.contains("show") && typeof closeDrawer === "function") return closeDrawer;
+  const pm = document.getElementById("profile-menu");
+  if (pm && pm.classList.contains("open")) return function () { pm.classList.remove("open"); };
+  return null;
+}
+function backNeedsGuard() {
+  if (!state.token || (typeof LOCK !== "undefined" && LOCK.mode)) return false;
+  const shell = document.getElementById("app-shell");
+  if (!shell || !shell.classList.contains("active")) return false;
+  return currentScreenName() !== homeScreenName() || !!topOverlayCloser();
+}
+function syncBackGuard() {
+  const has = !!(history.state && history.state.qpGuard);
+  if (backNeedsGuard()) { if (!has) history.pushState({ qpGuard: 1 }, ""); }
+  else if (has) { BACK.ignore++; history.back(); }
+}
+window.addEventListener("popstate", function () {
+  if (BACK.ignore) { BACK.ignore--; return; }
+  const close = topOverlayCloser();
+  if (close === "block") { history.pushState({ qpGuard: 1 }, ""); return; }
+  if (close) { close(); setTimeout(syncBackGuard, 60); return; }
+  if (state.token && currentScreenName() && currentScreenName() !== homeScreenName()) {
+    goTo(homeScreenName());
+  }
+});
+(function () {
+  const realGoTo = goTo;
+  goTo = function () { const r = realGoTo.apply(this, arguments); setTimeout(syncBackGuard, 0); return r; };
+  let t = null;
+  new MutationObserver(function () { clearTimeout(t); t = setTimeout(syncBackGuard, 80); })
+    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "hidden", "style"] });
+})();
+/* home screens: hide the topbar balance pill */
+(function () {
+  function mark() { document.body.classList.toggle("on-home", ["dashboard", "nethome"].indexOf(currentScreenName()) >= 0); }
+  const g = goTo;
+  goTo = function () { const r = g.apply(this, arguments); mark(); return r; };
+})();
 
 /* =========================================================================
    BOOT
