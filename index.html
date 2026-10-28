@@ -10360,6 +10360,9 @@ function buildHdfcUpiParams(mobile, amount) {
 function buildHdfcAppLink(app, mobile, amount) {
   var p = buildHdfcUpiParams(mobile, amount);
   if (app === "paytm") return "paytmmp://cash_wallet?" + p + "&featuretype=money_transfer";
+  // PhonePe: its own "send money" screen, pre-filled (owner tested 28 Oct 2026:
+  // pays, like Paytm's money_transfer; a upi: intent is refused by HDFC).
+  if (app === "phonepe") return buildHdfcPhonePeLink(mobile, amount);
   // GPay / PhonePe reject their own deep-link scheme for this merchant sub-VPA,
   // but accept it when scanned from a QR (an ACTION_VIEW on the upi: URI). An
   // Android intent: URL targeting the app's package fires that same ACTION_VIEW.
@@ -10367,6 +10370,38 @@ function buildHdfcAppLink(app, mobile, amount) {
   if (app === "gpay") return "intent://pay?" + pq + "#Intent;scheme=upi;action=android.intent.action.VIEW;package=com.google.android.apps.nbu.paisa.user;end";
   if (app === "phonepe") return "intent://pay?" + pq + "#Intent;scheme=upi;action=android.intent.action.VIEW;package=com.phonepe.app;end";
   return "upi://pay?" + pq; // other / OS app chooser
+}
+function hdfcRetailerVpa(mobile) {
+  return "vanddfintech." + ("00000000000000000000" + mobile).slice(-18) + "@hdfcbank";
+}
+function buildHdfcPhonePeLink(mobile, amount) {
+  var d = { contact: { cbsName: "", nickName: HDFC_MERCHANT_NAME, vpa: hdfcRetailerVpa(mobile), type: "VPA" },
+    p2pPaymentCheckoutParams: { note: "QuickPay wallet top-up", isByDefaultKnownContact: true, enableSpeechToText: false,
+      allowAmountEdit: false, showQrCodeOption: false, disableViewHistory: true, shouldShowUnsavedBanner: false,
+      isRecurring: false, checkoutType: "DEFAULT", transactionContext: "p2p",
+      initialAmount: Math.round(Number(amount) * 100), disableNotesEdit: true, showKeyboard: false,
+      currency: "INR", shouldShowMaskedNumber: true } };
+  return "intent://native?data=" + encodeURIComponent(btoa(JSON.stringify(d)))
+    + "&id=p2ppayment#Intent;scheme=phonepe;package=com.phonepe.app;end";
+}
+// GPay has no pre-filled "send money" link; a typed-in UPI ID pays (owner
+// tested 28 Oct 2026), so copy it and open GPay.
+function payHdfcGpayCopy() {
+  var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
+  if (mob.length !== 10 || !state.upi.amount) { showToast("Please start again."); return; }
+  var vpa = hdfcRetailerVpa(mob);
+  var done = function () {
+    showToast("UPI ID copied. In GPay: Pay UPI ID → paste → pay ₹" + state.upi.amount);
+    // opens GPay itself (owner tested 28 Oct 2026; a launcher intent went to the Play Store)
+    state.upi.paymentUrl = "intent://upi/#Intent;scheme=tez;package=com.google.android.apps.nbu.paisa.user;end";
+    saveUpiSession();
+    setTimeout(launchUpiAndWatch, 1200);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(vpa).then(done, function () { showToast("Copy this UPI ID: " + vpa); });
+  } else {
+    showToast("Copy this UPI ID: " + vpa);
+  }
 }
 function payHdfcWith(app) {
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
@@ -10427,7 +10462,7 @@ function payWithApp(app) {
   saveUpiSession();
   launchUpiAndWatch();
 }
-// Buttons shown after "Proceed to Pay": per-app for ICICI, Paytm + QR for HDFC.
+// Buttons shown after "Proceed to Pay": per-app for ICICI; for HDFC Paytm / PhonePe own send-money links, GPay by copied UPI ID.
 function appBtn(label, color, onclick) {
   return '<button type="button" class="upi-app-btn" onclick="' + onclick + '">'
     + '<span class="upi-app-ic" style="background:' + color + '22;color:' + color + ';">' + label.charAt(0) + '</span>'
@@ -10441,7 +10476,8 @@ function renderUpiAppChooser(pg) {
   var html = "";
   if (pg === "hdfc") {
     html += appBtn("Paytm", "#00BAF2", "payHdfcWith('paytm')");
-    html += '<button type="button" class="upi-app-btn" onclick="showHdfcQr()"><span class="upi-app-ic">▦</span><span class="upi-app-lbl">GPay / PhonePe — Scan QR</span><span class="upi-app-go">›</span></button>';
+    html += appBtn("PhonePe", "#5F259F", "payHdfcWith('phonepe')");
+    html += appBtn("Google Pay", "#1A73E8", "payHdfcGpayCopy()");
   } else if (pg === "apistation") {
     html += '<button type="button" class="btn primary block" style="min-height:44px;" onclick="openUpiPaymentPage()">Continue to Payment →</button>';
   } else {
