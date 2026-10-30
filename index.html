@@ -3919,7 +3919,7 @@ body.qp-locked{overflow:hidden;}
 
         <div class="wallet-section-head"><h3>Add Money</h3></div>
         <div class="wallet-funding-grid">
-          <button type="button" class="w-fund-card primary" onclick="openUpiSheet()" aria-label="UPI or QR funding">
+          <button type="button" class="w-fund-card primary" onclick="openUpiSheet('wallet')" aria-label="UPI or QR funding">
             <div class="t">UPI / QR</div>
             <div class="s">Instant or near-instant</div>
             <div class="go">Open →</div>
@@ -10084,11 +10084,14 @@ function toggleFundRequests() {
 // Home-screen "Add Money": open the UPI top-up as a bottom-sheet over the
 // current screen (no navigation to the wallet tab).
 function goToUpiTopup() { openUpiSheet(); }
-function openUpiSheet() {
+// source "wallet" = Wallet screen's UPI / QR card: HDFC pays by QR there only
+// (owner, 30 Oct 2026); the dashboard keeps the HDFC app buttons, no QR.
+function openUpiSheet(source) {
   const card = document.getElementById("upi-form-card");
   const backdrop = document.getElementById("upi-sheet-backdrop");
   dismissUpiBanner();
   resetUpiForm();
+  state.upi.source = source === "wallet" ? "wallet" : "home";
   if (backdrop) backdrop.hidden = false;
   if (card) card.classList.add("show");
   try { document.body.style.overflow = "hidden"; } catch (e) {}
@@ -10473,6 +10476,16 @@ function renderUpiAppChooser(pg) {
   if (!box) return;
   var qrBox = document.getElementById("hdfc-qr-box");
   if (qrBox) qrBox.style.display = "none";
+  var title = document.getElementById("upi-redir-title");
+  if (title) title.textContent = "Choose your UPI app";
+  if (pg === "hdfc" && state.upi.source === "wallet") {
+    // Wallet UPI / QR: HDFC QR only, no app buttons.
+    box.innerHTML = "";
+    box.style.display = "none";
+    if (title) title.textContent = "Scan QR to pay";
+    showHdfcQr();
+    return;
+  }
   var html = "";
   if (pg === "hdfc") {
     html += appBtn("Paytm", "#00BAF2", "payHdfcWith('paytm')");
@@ -13385,7 +13398,7 @@ window.addEventListener("popstate", function () {
     <button class="btn primary block" id="upi-proceed-btn" onclick="proceedUpiPay()" style="min-height:44px;">Proceed to Pay</button>
   </div>
   <div id="upi-step-redirect" class="upi-redirect" style="display:none;">
-    <div class="big" style="font-weight:700;">Choose your UPI app</div>
+    <div class="big" style="font-weight:700;" id="upi-redir-title">Choose your UPI app</div>
     <div class="upi-amt" id="upi-redir-amount">₹0</div>
     <div class="upi-ref" id="upi-redir-ref"></div>
     <div id="upi-app-chooser" class="upi-app-grid"></div>
