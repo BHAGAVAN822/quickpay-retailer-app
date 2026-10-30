@@ -5400,10 +5400,12 @@ function goTo(screen, opts) {
     document.getElementById("app-shell").classList.remove("active");
     document.getElementById("screen-login-wrap").style.display = "flex";
     document.getElementById("bottom-nav").style.display = "none";
+    if (window.qpInstallHide) window.qpInstallHide();
     return;
   }
   document.getElementById("screen-login-wrap").style.display = "none";
   document.getElementById("bottom-nav").style.display = "";
+  if (window.qpInstallShow) window.qpInstallShow();
   // MD / DT: no recharge screens (owner, 24 Oct 2026) - their Home and Reports are network views
   if (isChannelRole()) {
     const chMap = { dashboard: "nethome", recharge: "nethome", transactions: "nethome", reports: "netreports" };
@@ -13333,8 +13335,14 @@ window.addEventListener("popstate", function () {
   var box = document.getElementById("qp-install");
   var btn = document.getElementById("qi-btn");
   var nav = document.getElementById("bottom-nav");
+  // Not on the login screen: on small phones / with the keyboard open the box
+  // covered Sign In and Forgot password (RT34, 30 Oct 2026). Shown after login.
+  function onLogin() {
+    var w = document.getElementById("screen-login-wrap");
+    return !!(w && getComputedStyle(w).display !== "none");
+  }
   function show() {
-    if (dismissedRecently()) return;
+    if (dismissedRecently() || onLogin()) return;
     box.classList.toggle("above-nav", !!(nav && nav.style.display !== "none" && getComputedStyle(nav).display !== "none"));
     box.hidden = false;
   }
@@ -13343,6 +13351,8 @@ window.addEventListener("popstate", function () {
     if (remember) { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} }
   }
   document.getElementById("qi-close").addEventListener("click", function () { hide(true); });
+  window.qpInstallHide = function () { box.hidden = true; };
+  window.qpInstallShow = function () { if (deferred || isIOS) show(); };
 
   // Android / Chrome / Edge: real one-tap install
   var deferred = null;
