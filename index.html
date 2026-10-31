@@ -5354,18 +5354,19 @@ async function doLogin() {
   try {
     let result = await apiLogin(mobile, password);
     if (result && result.error === "device_reset") {  // this phone's key was lost: start as a new phone
-      setDevKey(""); try { localStorage.removeItem("qp_dev_id"); localStorage.removeItem("qp_lock_cfg"); } catch (e) {}
+      setDevKey(""); try { stDel("qp_dev_id"); localStorage.removeItem("qp_lock_cfg"); } catch (e) {}
       result = await apiLogin(mobile, password);
     }
     if (result && result.status === "success" && result.token) {
       applySession(result, mobile);
+      if (!storageWorks()) showToast(STORAGE_HELP);
       await loadServices();
       routeAfterAuth();
       if (result.must_change_password) openForcedPasswordChange(password);
       afterLoginLock();
     } else if (result && result.error === "device_approval_required") {
-      try { localStorage.setItem("qp_dev_ticket", result.device_ticket); localStorage.setItem("qp_dev_ticket_mobile", mobile);
-            localStorage.setItem("qp_dev_otp", result.otp_available ? "1" : ""); } catch (e) {}
+      try { stSet("qp_dev_ticket", result.device_ticket); stSet("qp_dev_ticket_mobile", mobile);
+            stSet("qp_dev_otp", result.otp_available ? "1" : ""); } catch (e) {}
       document.getElementById("login-password").value = "";
       showPending(result.message);
     } else {
@@ -12397,18 +12398,32 @@ function setShopLocation() {
    A further phone waits for the DT / MD / Admin to approve it.
    ========================================================================= */
 const LOCK = { mode: null, step: "", buf: "", first: "", oldPin: "", busy: false, coldStart: false };
+/* Phone storage with an in-memory fallback (31 Oct 2026): on a phone where
+   Chrome cannot save site data (storage full / site data blocked) every call
+   made a new device_id and lost the approval ticket, so "Check again" went
+   back to Sign in for ever. While the app stays open the values live here. */
+const DEV_MEM = {};
+function stGet(k) { let v = null; try { v = localStorage.getItem(k); } catch (e) {} return v != null ? v : (k in DEV_MEM ? DEV_MEM[k] : null); }
+function stSet(k, v) { DEV_MEM[k] = String(v); try { localStorage.setItem(k, v); } catch (e) {} }
+function stDel(k) { delete DEV_MEM[k]; try { localStorage.removeItem(k); } catch (e) {} }
+function storageWorks() {
+  try { const t = "qp_st_" + Date.now(); localStorage.setItem(t, "1"); const ok = localStorage.getItem(t) === "1"; localStorage.removeItem(t); return ok; }
+  catch (e) { return false; }
+}
+const STORAGE_HELP = "This phone is not saving QuickPay data (phone storage full, or site data blocked in Chrome). "
+  + "Free some phone storage and in Chrome > Settings > Site settings allow site data, then open QuickPay again.";
 function devId() {
-  let id = null; try { id = localStorage.getItem("qp_dev_id"); } catch (e) {}
+  let id = null; try { id = stGet("qp_dev_id"); } catch (e) {}
   if (!id || id.length < 16) {
     const raw = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
       : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
     id = ("qp" + raw).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
-    try { localStorage.setItem("qp_dev_id", id); } catch (e) {}
+    try { stSet("qp_dev_id", id); } catch (e) {}
   }
   return id;
 }
-function devKey() { try { return localStorage.getItem("qp_dev_key") || ""; } catch (e) { return ""; } }
-function setDevKey(k) { try { if (k) localStorage.setItem("qp_dev_key", k); else localStorage.removeItem("qp_dev_key"); } catch (e) {} }
+function devKey() { try { return stGet("qp_dev_key") || ""; } catch (e) { return ""; } }
+function setDevKey(k) { try { if (k) stSet("qp_dev_key", k); else stDel("qp_dev_key"); } catch (e) {} }
 function lockCfg() { try { return JSON.parse(localStorage.getItem("qp_lock_cfg") || "{}") || {}; } catch (e) { return {}; } }
 function saveLockCfg(r) {
   if (!r || r.device_pin_set === undefined) return;
@@ -12668,21 +12683,22 @@ function showPending(msg) {
   document.getElementById("login-form-body").hidden = true;
   const p = document.getElementById("login-pending"); p.hidden = false;
   if (msg) document.getElementById("lp-msg").textContent = msg;
-  let otp = false; try { otp = localStorage.getItem("qp_dev_otp") === "1"; } catch (e) {}
+  let otp = false; try { otp = stGet("qp_dev_otp") === "1"; } catch (e) {}
   document.getElementById("lp-otp").hidden = !otp;
   document.getElementById("lp-otp-entry").hidden = true;
-  document.getElementById("lp-note").textContent = "";
+  document.getElementById("lp-note").textContent = storageWorks() ? ""
+    : STORAGE_HELP + " Until then keep this screen open and tap Check again after approval.";
 }
 function hidePending() {
   document.getElementById("login-pending").hidden = true;
   document.getElementById("login-form-body").hidden = false;
 }
 function cancelPending() {
-  try { localStorage.removeItem("qp_dev_ticket"); localStorage.removeItem("qp_dev_ticket_mobile"); localStorage.removeItem("qp_dev_otp"); } catch (e) {}
+  try { stDel("qp_dev_ticket"); stDel("qp_dev_ticket_mobile"); stDel("qp_dev_otp"); } catch (e) {}
   hidePending();
 }
 async function checkPending() {
-  let t = "", mob = ""; try { t = localStorage.getItem("qp_dev_ticket") || ""; mob = localStorage.getItem("qp_dev_ticket_mobile") || ""; } catch (e) {}
+  let t = "", mob = ""; try { t = stGet("qp_dev_ticket") || ""; mob = stGet("qp_dev_ticket_mobile") || ""; } catch (e) {}
   const note = document.getElementById("lp-note"), btn = document.getElementById("lp-check");
   if (!t) { hidePending(); return; }
   btn.disabled = true; note.textContent = "Checking...";
@@ -12761,7 +12777,7 @@ async function decidePhone(id, action) {
 /* ---------- WhatsApp OTP (security phase 2C) ---------- */
 let pendingOtpRef = "", forgotRef = "";
 async function pendingOtpSend() {
-  let t = ""; try { t = localStorage.getItem("qp_dev_ticket") || ""; } catch (e) {}
+  let t = ""; try { t = stGet("qp_dev_ticket") || ""; } catch (e) {}
   const note = document.getElementById("lp-note"), btn = document.getElementById("lp-otp-send");
   btn.disabled = true; note.textContent = "Sending OTP...";
   try {
@@ -12776,7 +12792,7 @@ async function pendingOtpSend() {
   finally { btn.disabled = false; }
 }
 async function pendingOtpVerify() {
-  let t = "", mob = ""; try { t = localStorage.getItem("qp_dev_ticket") || ""; mob = localStorage.getItem("qp_dev_ticket_mobile") || ""; } catch (e) {}
+  let t = "", mob = ""; try { t = stGet("qp_dev_ticket") || ""; mob = stGet("qp_dev_ticket_mobile") || ""; } catch (e) {}
   const code = document.getElementById("lp-otp-code").value.replace(/\D/g, "");
   const note = document.getElementById("lp-note"), btn = document.getElementById("lp-otp-verify");
   if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
@@ -13271,7 +13287,7 @@ window.addEventListener("popstate", function () {
   document.addEventListener("visibilitychange", onAppFocus);
   window.addEventListener("focus", onAppFocus);
 
-  let ticket = ""; try { ticket = localStorage.getItem("qp_dev_ticket") || ""; } catch (e) {}
+  let ticket = ""; try { ticket = stGet("qp_dev_ticket") || ""; } catch (e) {}
   if (lockActive()) {
     if (state.token && !idleTooLong()) { startSession(); }  // reload / back from the UPI app
     else {
