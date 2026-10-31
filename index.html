@@ -2831,6 +2831,12 @@ body.on-home .wallet-pill{display:none !important;}
 .dth-info-refresh .hint{margin-top:6px;font-size:12px;color:var(--color-text-muted,#64748b);}
 .plans-sheet-body{padding:0 16px 20px;overflow-y:auto;}
 .plans-sheet-body .plans-browser{gap:10px;}
+.rc-amt-suggest{margin-top:8px;border:1px solid var(--color-text-warning);background:var(--color-bg-warning);border-radius:12px;padding:10px 12px;}
+.ras-head{display:flex;gap:6px;align-items:flex-start;font-size:13px;font-weight:700;color:var(--color-text-warning);margin-bottom:8px;}
+.ras-opt{display:flex;align-items:center;gap:10px;background:var(--color-bg-surface);border:1px solid var(--color-border-default);border-radius:10px;padding:8px 10px;margin-top:6px;}
+.ras-amt{font-size:16px;font-weight:800;min-width:52px;}
+.ras-facts{flex:1;font-size:12px;color:var(--color-text-secondary);line-height:1.35;}
+.ras-opt .btn{padding:6px 12px;font-size:12.5px;white-space:nowrap;}
 .rc-plan-match{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--color-text-success);margin-top:6px;}
 
 /* Confirm screen: plan benefits */
@@ -3347,6 +3353,7 @@ body.qp-locked{overflow:hidden;}
                   <input type="number" id="rc-amount" placeholder="0" min="1" step="1" oninput="onRcAmountInput()" onblur="onRcAmountBlur()" inputmode="numeric">
                 </div>
                 <div class="rc-plan-match hidden" id="rc-plan-match"></div>
+                <div class="rc-amt-suggest hidden" id="rc-amt-suggest" role="note"></div>
                 <div class="hint" id="rc-quick-hint">Or pick a quick amount below</div>
                 <div class="field-error" id="rc-amount-error"></div>
                 <div class="qa-pills" id="rc-quick-amounts" aria-label="Quick amounts"></div>
@@ -7304,10 +7311,38 @@ function renderPlanMatch() {
     for (const c of data.categories) { found = c.plans.find((p) => Number(p.amount) === amt); if (found) break; }
   }
   box.classList.toggle("hidden", !found);
+  renderAmountSuggest();
   if (found) {
     box.innerHTML = '<i class="ti ti-circle-check" aria-hidden="true"></i> '
       + escapeHtml([found.validity, found.data, found.calls].filter(Boolean).join(" · ") || (found.description || []).join(" · "));
   }
+}
+
+/* Amounts that mostly fail (Vi 199 ...): suggest better amounts with their
+   plan benefits; the retailer asks the customer and picks (owner, 31 Oct 2026). */
+function renderAmountSuggest() {
+  const box = document.getElementById("rc-amt-suggest");
+  if (!box) return;
+  const map = state.rc.operator ? state.amountSuggest[state.rc.operator] : null;
+  const amt = Number(state.rc.amount) || 0;
+  const rule = map && amt ? map[String(amt)] : null;
+  box.classList.toggle("hidden", !rule);
+  if (!rule) { box.innerHTML = ""; return; }
+  const data = currentPlans();
+  const planOf = (a) => {
+    if (!data) return null;
+    for (const c of data.categories) { const f = c.plans.find((p) => Number(p.amount) === Number(a)); if (f) return f; }
+    return null;
+  };
+  box.innerHTML = '<div class="ras-head"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>'
+    + escapeHtml(rule.text) + '. ग्राहकाला विचारून रक्कम निवडा:</span></div>'
+    + (rule.suggest || []).map((a) => {
+      const p = planOf(a);
+      const facts = p ? [p.validity, p.data, p.calls].filter(Boolean).concat((p.description || []).filter((d) => [p.validity, p.data, p.calls].indexOf(d) < 0)) : [];
+      return '<div class="ras-opt"><div class="ras-amt">₹' + a + '</div><div class="ras-facts">'
+        + (facts.length ? escapeHtml(facts.join(" · ")) : "Plan details not available")
+        + '</div><button type="button" class="btn primary" onclick="setQuickAmount(' + Number(a) + ')">₹' + a + ' निवडा</button></div>';
+    }).join("");
 }
 
 function renderPlansPanel() {
@@ -7567,6 +7602,7 @@ async function checkOperator() {
 /* Quick amounts: the operator's most recharged amounts (last 30 days, from
    GET /api/popular-amounts), most popular first; the fixed list until known. */
 state.popularAmounts = {};
+state.amountSuggest = {};  // operator code -> {"199": {suggest: [203, 209], text}}
 async function loadPopularAmounts(code) {
   if (!code || state.popularAmounts[code] !== undefined) return;
   state.popularAmounts[code] = null;
@@ -7577,9 +7613,10 @@ async function loadPopularAmounts(code) {
     if (res.status === 200) {
       const body = await res.json();
       if (body && body.status === "success" && (body.amounts || []).length) state.popularAmounts[code] = body.amounts;
+      if (body && body.suggestions) state.amountSuggest[code] = body.suggestions;
     }
   } catch (e) { /* keep the fixed list */ }
-  if (state.rc.operator === code) renderQuickAmountPills();
+  if (state.rc.operator === code) { renderQuickAmountPills(); renderAmountSuggest(); }
 }
 
 function renderQuickAmountPills() {
