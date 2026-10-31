@@ -2955,10 +2955,12 @@ body.qp-locked{overflow:hidden;}
 <div id="screen-login-wrap">
   <div class="login-card">
     <div class="login-logo">
-      <div class="qp-mark">QP</div>
+      <div class="qp-mark"><img src="icons/logo.png" alt="QuickPay" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"></div>
       <div class="qp-word">QuickPay</div>
       <div class="qp-sub">Retailer Portal</div>
+      <div class="qp-sub" style="margin-top:2px;opacity:.75;font-size:11px;">A brand of Prasad Cellular</div>
     </div>
+    <div style="text-align:center;margin:0 0 20px;font-size:13px;color:var(--text-secondary);">मदतीसाठी <a href="tel:9822713797" style="color:var(--primary);font-weight:700;text-decoration:none;">📞 9822713797</a></div>
     <div class="login-error" id="login-error" role="alert" aria-live="assertive"></div>
     <div id="login-pending" class="login-pending" hidden>
       <div class="lp-icon" aria-hidden="true"><i class="ti ti-device-mobile-check"></i></div>
@@ -3027,6 +3029,7 @@ body.qp-locked{overflow:hidden;}
         <button type="button" class="ql-fn" onclick="lockKey('back')" aria-label="Delete"><i class="ti ti-backspace"></i></button>
       </div>
       <button type="button" class="ql-link" id="ql-alt" onclick="lockAlt()">Forgot PIN? Log in with password</button>
+      <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--color-text-muted,#94A3B8);">मदतीसाठी <a href="tel:9822713797" style="color:inherit;font-weight:700;text-decoration:none;">📞 9822713797</a></div>
     </div>
     <div id="ql-bio-offer" hidden>
       <div class="ql-mark ql-mark-bio" aria-hidden="true"><i class="ti ti-fingerprint"></i></div>
@@ -3047,7 +3050,7 @@ body.qp-locked{overflow:hidden;}
     <div class="sb-top sidebar-top">
       <div class="sb-logo sidebar-logo">
         <button id="hamburger-btn" class="icon-btn" style="border:none;background:none;color:#fff;margin-right:2px;width:28px;height:28px;padding:0;" onclick="toggleSidebar()" aria-label="Toggle sidebar"><i class="ti ti-menu-2"></i></button>
-        <div class="qp-mark">Q</div>
+        <div class="qp-mark"><img src="icons/logo.png" alt="QuickPay" style="width:100%;height:100%;object-fit:cover;border-radius:inherit"></div>
         <div class="sb-brand-text">
           <div class="qp-word">QuickPay</div>
           <div class="qp-tag" id="qp-console-tag">Retailer Console</div>
@@ -4497,14 +4500,16 @@ body.qp-locked{overflow:hidden;}
             <div class="title">About</div>
             <ul class="settings-about-list">
               <li><span class="k">App name</span><span class="v">QuickPay Retailer Portal</span></li>
+              <li><span class="k">Operated by</span><span class="v">Prasad Cellular</span></li>
+              <li><span class="k">GSTIN</span><span class="v">27AUQPP2268R1ZI</span></li>
               <li><span class="k">Version</span><span class="v" id="settings-about-version">v1.1.0</span></li>
               <li><span class="k">Build date</span><span class="v" id="settings-about-build">30 Jul 2026</span></li>
               <li id="settings-about-role-row"><span class="k">Signed-in role</span><span class="v" id="settings-about-role">—</span></li>
               <li id="settings-about-partner-row"><span class="k">Partner ID</span><span class="v" id="settings-about-partner">—</span></li>
-              <li><span class="k">Privacy Policy</span><span class="v"><a href="#" onclick="event.preventDefault();showToast('Privacy Policy will be available soon');">View</a></span></li>
+              <li><span class="k">Privacy Policy</span><span class="v"><a href="https://quickpay.qpaytest.fun/privacy" target="_blank" rel="noopener">View</a></span></li>
               <li><span class="k">Terms</span><span class="v"><a href="#" onclick="event.preventDefault();showToast('Terms will be available soon');">View</a></span></li>
             </ul>
-            <div class="settings-note">QuickPay Retailer Portal · Figma MCP pixel-perfect release track.</div>
+            <div class="settings-note">QuickPay — a brand of Prasad Cellular · GSTIN 27AUQPP2268R1ZI</div>
           </div>
         </div>
       </div>
@@ -5740,9 +5745,9 @@ function renderQuickActions() {
   const elec = list.find((s) => (s.code || "").toLowerCase() === "electricity");
   const elecLive = !!(elec && elec.route_available !== false);
   tiles.push({ label: (elec && elec.name) || "Electricity", short: "Electricity",
-    sub: elecLive ? "Pay electricity bill" : "Coming soon", soon: !elecLive,
+    sub: "Pay electricity bill", soon: false,
     icon: "ti ti-bolt", tone: "tone-amber",
-    onclick: elec ? "openService('electricity')" : "showToast('Electricity bill payment is coming soon.')" });
+    onclick: "openService('electricity')" });
 
   grid.innerHTML = tiles.slice(0, 4).map((t) => {
     const sub = '<div class="qa-sub">' + escapeHtml(t.sub || "") + "</div>";
