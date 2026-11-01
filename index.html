@@ -7867,9 +7867,9 @@ async function submitRecharge() {
     mobile_number: state.rc.mobile,
     operator_code: state.rc.operator,
     amount: state.rc.amount,
-    // Same key for the lifetime of this recharge-screen visit (see
-    // loadRechargeScreen) - not regenerated here, so a double-fire of
-    // this handler is naturally idempotent server-side.
+    // Same key until the server answers for it (see below) - not
+    // regenerated here, so a double-fire of this handler is naturally
+    // idempotent server-side.
     idempotency_key: state.rc.idempotencyKey,
   };
 
@@ -7879,6 +7879,14 @@ async function submitRecharge() {
       rcSubmitting = false;
       closeRcModal();
       return handleAuthFailure();
+    }
+    // The server answered for this key: the next Proceed (new number, or the
+    // same one again after Back / app lock) is a NEW recharge and needs a new
+    // key (owner, 1 Nov 2026 - recharge 83391's key was re-sent for another
+    // number and its old Success was shown). A lost answer (catch below)
+    // keeps the key so "Try Again" stays a safe retry.
+    if (body && (body.recharge_id != null || body.error_code === "idempotency_key_reused")) {
+      state.rc.idempotencyKey = genIdempotencyKey();
     }
 
     if (!body || body.status === "error") {
