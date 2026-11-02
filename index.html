@@ -1593,6 +1593,8 @@ a:focus:not(:focus-visible),
 .upi-sheet.show{transform:translateY(0);visibility:visible;}
 .upi-sheet-handle{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:42px;height:4px;border-radius:2px;background:var(--color-border-default,#e2e8f0);}
 .upi-sheet-close{position:absolute;top:12px;right:12px;background:none;border:0;font-size:26px;line-height:1;color:var(--color-icon-muted,#94a3b8);cursor:pointer;width:34px;height:34px;z-index:1;}
+#upi-icici-busy[hidden]{display:none;}
+.upi-busy-msg{background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:10px;}
 .upi-sheet-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:400;}
 .upi-sheet-backdrop[hidden]{display:none;}
 /* Branded payment-gateway chips (ICICI orange, HDFC blue) */
@@ -10365,6 +10367,7 @@ function resetUpiForm() {
   document.getElementById("upi-amount").value = "";
   document.getElementById("upi-proceed-btn").disabled = false;
   document.getElementById("upi-proceed-btn").textContent = "Proceed to Pay";
+  hideIciciBusy();
   document.querySelectorAll("#upi-quick-chips .upi-chip").forEach(function (chip) { chip.classList.remove("active"); });
   applyPgChips();
 }
@@ -10518,6 +10521,8 @@ function buildIciciAppLink(app, mobile, amount) {
   if (state.upi.iciciDirect && state.upi.iciciIntent) {
     // Direct Eazypay: use the server-issued refId intent's query as-is.
     q = state.upi.iciciIntent.split("?")[1] || "";
+  } else if (iciciNoFallback()) {
+    return "";   // no MNO intent any more: that money lands at Novity (3 Nov 2026)
   } else {
     // Legacy MNO intent (fallback).
     q = "pa=" + encodeURIComponent(UPI_MERCHANT_VPA)
@@ -10536,9 +10541,15 @@ function buildIciciAppLink(app, mobile, amount) {
 function payWithApp(app) {
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
   if (mob.length !== 10 || !state.upi.amount) { showToast("Please start again."); return; }
-  state.upi.paymentUrl = buildIciciAppLink(app, mob, state.upi.amount);
+  const link = buildIciciAppLink(app, mob, state.upi.amount);
+  if (!link) { showToast("Please tap Proceed to Pay again."); showUpiRedirectStepBack(); return; }
+  state.upi.paymentUrl = link;
   saveUpiSession();
   launchUpiAndWatch();
+}
+function showUpiRedirectStepBack() {
+  hideUpiSteps();
+  document.getElementById("upi-step-amount").style.display = "";
 }
 // Buttons shown after "Proceed to Pay": per-app for ICICI; for HDFC Paytm / PhonePe own send-money links, GPay by copied UPI ID.
 function appBtn(label, color, onclick) {
@@ -10622,6 +10633,7 @@ function dismissUpiBanner() {
 }
 function setUpiPg(pg) {
   state.upi.pg = pg;
+  hideIciciBusy();
   document.querySelectorAll("#upi-pg-chips .upi-chip").forEach(function (chip) {
     chip.classList.toggle("active", chip.getAttribute("data-pg") === pg);
   });
@@ -10653,11 +10665,31 @@ function applyPgChips() {
   });
   if (firstEnabled && !cfg[state.upi.pg]) setUpiPg(firstEnabled);
 }
+// Owner, 2-3 Nov 2026: no silent MNO fallback when the ICICI QR cannot be made
+// (the MNO payment lands at Novity: credited there or stuck). For everyone
+// since 3 Nov 2026, after the test on the owner's own account.
+function iciciNoFallback() { return true; }
+// Test switch, owner's test account only: open the app with ?icici_fail=1 to see the "ICICI busy" message.
+var ICICI_TEST_MOBILES = ["7020026638"];
+function iciciSimFail() {
+  if (ICICI_TEST_MOBILES.indexOf(String(state.mobile || "")) < 0) return false;
+  try {
+    if (/[?&]icici_fail=1/.test(location.search)) sessionStorage.setItem("qp_icici_fail", "1");
+    if (/[?&]icici_fail=0/.test(location.search)) sessionStorage.removeItem("qp_icici_fail");
+    return sessionStorage.getItem("qp_icici_fail") === "1";
+  } catch (e) { return false; }
+}
 async function apiPostIciciInitiate(amount) {
-  const res = await fetch(API_BASE + "/api/upi/icici/initiate", {
-    method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({ amount: amount }),
-  });
+  if (iciciSimFail()) throw new Error("simulated ICICI failure");
+  const ctrl = (iciciNoFallback() && typeof AbortController !== "undefined") ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;   // not 28s on "Starting…"
+  let res;
+  try {
+    res = await fetch(API_BASE + "/api/upi/icici/initiate", {
+      method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ amount: amount }), signal: ctrl ? ctrl.signal : undefined,
+    });
+  } finally { if (timer) clearTimeout(timer); }
   let data = null; try { data = await res.json(); } catch (e) {}
   return { httpStatus: res.status, body: data };
 }
@@ -10693,21 +10725,44 @@ async function proceedUpiPay() {
   if (pg === "icici") {
     const btn = document.getElementById("upi-proceed-btn");
     if (btn) { btn.disabled = true; btn.textContent = "Starting…"; }
-    try {
-      const { httpStatus, body } = await apiPostIciciInitiate(amount);
-      if (httpStatus === 401) return handleAuthFailure();
-      if (body && body.status === "success" && body.intent) {
-        state.upi.iciciDirect = true;
-        state.upi.iciciIntent = body.intent;
-        if (body.merchant_tran_id) state.upi.orderId = body.merchant_tran_id;
-      }
-    } catch (e) {}
+    hideIciciBusy();
+    const tries = iciciNoFallback() ? 2 : 1;   // one quiet retry: most failures last a few seconds
+    for (let i = 0; i < tries && !state.upi.iciciDirect; i++) {
+      try {
+        const { httpStatus, body } = await apiPostIciciInitiate(amount);
+        if (httpStatus === 401) return handleAuthFailure();
+        if (body && body.status === "success" && body.intent) {
+          state.upi.iciciDirect = true;
+          state.upi.iciciIntent = body.intent;
+          if (body.merchant_tran_id) state.upi.orderId = body.merchant_tran_id;
+        }
+      } catch (e) {}
+    }
     if (btn) { btn.disabled = false; btn.textContent = "Proceed to Pay"; }
+    if (!state.upi.iciciDirect && iciciNoFallback()) { showIciciBusy(); return; }
   }
   saveUpiSession();
   // Show the in-app UPI app chooser for both ICICI and HDFC — never auto-open,
   // so the user always gets to pick the app (even with a phone default set).
   showUpiRedirectStep();
+}
+function showIciciBusy() {
+  const box = document.getElementById("upi-icici-busy");
+  if (!box) return;
+  const hdfcOn = !!(state.pgConfig ? state.pgConfig.hdfc : true);
+  box.innerHTML = '<div class="upi-busy-msg"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ICICI is not answering right now. No money was taken. Try again in a moment'
+    + (hdfcOn ? " or pay with HDFC." : ".") + "</div>"
+    + '<button type="button" class="btn primary block" style="min-height:44px;" onclick="proceedUpiPay()">Try again</button>'
+    + (hdfcOn ? '<button type="button" class="btn block" style="margin-top:8px;min-height:44px;" onclick="hideIciciBusy();setUpiPg(\'hdfc\');proceedUpiPay()">Pay with HDFC</button>' : "");
+  box.hidden = false;
+  const pb = document.getElementById("upi-proceed-btn");
+  if (pb) pb.style.display = "none";
+}
+function hideIciciBusy() {
+  const box = document.getElementById("upi-icici-busy");
+  if (box) { box.hidden = true; box.innerHTML = ""; }
+  const pb = document.getElementById("upi-proceed-btn");
+  if (pb) pb.style.display = "";
 }
 async function proceedUpiPayApiStation(amount) {
   const btn = document.getElementById("upi-proceed-btn");
@@ -13550,6 +13605,7 @@ window.addEventListener("popstate", function () {
       </div>
     </div>
     <button class="btn primary block" id="upi-proceed-btn" onclick="proceedUpiPay()" style="min-height:44px;">Proceed to Pay</button>
+    <div id="upi-icici-busy" hidden></div>
   </div>
   <div id="upi-step-redirect" class="upi-redirect" style="display:none;">
     <div class="big" style="font-weight:700;" id="upi-redir-title">Choose your UPI app</div>
