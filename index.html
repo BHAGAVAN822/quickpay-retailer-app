@@ -2937,6 +2937,13 @@ body.qp-locked{overflow:hidden;}
 .bill-pay-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:12px;border-radius:var(--radius-md);background:var(--surface-2, #f4f4f5);}
 .bill-pay-total span{font-size:13.5px;color:var(--text-secondary);}
 .bill-pay-total b{font-size:20px;}
+/* Editable amount to pay (owner, 2 Nov 2026): pre-filled from the bill fetch */
+.bill-pay-total.edit{align-items:center;gap:10px;}
+.bill-pay-total label{font-size:13.5px;color:var(--text-secondary);margin:0;}
+.bill-pay-total .amt-input-wrap{max-width:170px;}
+.bill-pay-total input{height:44px;font-size:20px;font-weight:700;text-align:right;}
+.bill-amt-note{font-size:12.5px;color:#b45309;margin-top:6px;}
+.bill-amt-note[hidden]{display:none;}
 .txn-row.tx-bill td:first-child{box-shadow:inset 3px 0 0 #f59e0b;}
 .tx-card.tx-bill{border-left:3px solid #f59e0b;}
 #bill-error:not(:empty){display:block;margin-top:8px;font-size:13.5px;line-height:1.4;font-weight:600;}
@@ -3475,7 +3482,9 @@ body.qp-locked{overflow:hidden;}
                 <div class="bill-row"><span>Due date</span><b id="bill-due"></b></div>
                 <div class="bill-warn" id="bill-paid-warn" hidden></div>
                 <div class="bill-overdue" id="bill-overdue" hidden>⚠️ Due date उलटली, दंड लागू शकतो</div>
-                <div class="bill-pay-total"><span>Amount to pay</span><b id="bill-pay-amount"></b></div>
+                <div class="bill-pay-total edit"><label for="bill-pay-amount">Amount to pay</label>
+                  <div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="bill-pay-amount" inputmode="decimal" min="1" step="0.01" placeholder="0" oninput="billAmountEdited()"></div></div>
+                <div class="bill-amt-note" id="bill-amt-note" hidden></div>
                 <button type="button" class="btn primary block lg" id="bill-pay-btn" onclick="billPay()">Pay Bill</button>
                 <div class="hint">The amount is taken from your main wallet. If the board is busy, the bill waits in QuickPay's queue and is paid automatically – it is not failed.</div>
               </div>
@@ -13001,11 +13010,32 @@ async function billFetch() {
     document.getElementById("bill-no").textContent = d.bill_no || "-";
     document.getElementById("bill-amt").textContent = formatMoney(d.amount || 0);
     document.getElementById("bill-due").textContent = d.due_date_text || d.due_date || "-";
-    document.getElementById("bill-pay-amount").textContent = formatMoney(d.amount || 0);   // owner: full bill, not editable
+    // owner, 2 Nov 2026: pre-filled from the fetch, but editable (some fetched amounts are wrong)
+    document.getElementById("bill-pay-amount").value = Number(d.amount) > 0 ? String(d.amount) : "";
+    billAmountEdited();
     document.getElementById("bill-overdue").hidden = !(d.due_date && d.due_date < billIso(new Date()));
     document.getElementById("bill-details").hidden = false;
   } catch (e) { billFetchFailed("No internet."); }
   finally { billFetching = false; }
+}
+let billLimits = null;
+function billLoadLimits() {
+  if (billLimits) return;
+  billApi("/api/bill/config", "GET").then(function (c) {
+    if (c && c.status === "success") billLimits = { min: Number(c.min_amount) || 1, max: Number(c.max_amount) || 0 };
+  }).catch(function () {});
+}
+function billPayAmount() {
+  return Math.round(Number(document.getElementById("bill-pay-amount").value || 0) * 100) / 100;
+}
+function billAmountEdited() {
+  const note = document.getElementById("bill-amt-note");
+  const fetched = billFetched ? Number(billFetched.amount || 0) : 0, amt = billPayAmount();
+  billLoadLimits();
+  if (!billFetched || !amt || amt === fetched) { note.hidden = true; return; }
+  note.textContent = fetched > 0 ? "Bill amount is " + formatMoney(fetched) + ". You are paying " + formatMoney(amt) + "."
+                                 : "The board shows no amount. You are paying " + formatMoney(amt) + ".";
+  note.hidden = false;
 }
 /* Bill payment cards (owner, 26 Oct 2026): same check / processing / result cards as recharge. */
 function billConsumerSpaced(n) {
@@ -13018,8 +13048,13 @@ function billMeta(b) {
 function billPay() {
   const err = document.getElementById("bill-error");
   if (!billFetched) { err.textContent = "Fetch the bill first."; return; }
-  const amt = Number(billFetched.amount || 0);
-  if (!(amt > 0)) { err.textContent = "This bill shows no amount due."; return; }
+  const amt = billPayAmount();
+  err.textContent = "";
+  if (!(amt > 0)) { err.textContent = "Enter the amount to pay."; document.getElementById("bill-pay-amount").focus(); return; }
+  if (billLimits && (amt < billLimits.min || (billLimits.max && amt > billLimits.max))) {
+    err.textContent = "Amount must be between " + formatMoney(billLimits.min) + " and " + formatMoney(billLimits.max) + "."; return;
+  }
+  billFetched.payAmount = amt;
   const box = document.getElementById("rc-modal-box");
   const available = Number(state.wallets && state.wallets.main);
   if (state.wallets && state.wallets.main != null && isFinite(available) && available < amt) {
@@ -13049,6 +13084,7 @@ function billPay() {
     + "</div>"
     + '<div class="rc-confirm-details">'
     + modalRow("Customer", b.customer_name || "-")
+    + (Number(b.amount || 0) !== amt ? modalRow("Bill amount", formatMoney(b.amount || 0)) : "")
     + modalRow("Due date", b.due_date_text || b.due_date || "-")
     + (b.bill_date ? modalRow("Bill date", b.bill_date) : "")
     + "</div>"
@@ -13065,7 +13101,7 @@ let billPaying = false;
 async function billSubmit() {
   if (billPaying) return;
   billPaying = true; rcSubmitting = true;
-  const b = billFetched, amt = Number(b.amount || 0);
+  const b = billFetched, amt = Number(b.payAmount || b.amount || 0);
   const box = document.getElementById("rc-modal-box");
   box.className = "modal-box rc-result-card result-card";
   box.innerHTML =
@@ -13081,12 +13117,13 @@ async function billSubmit() {
   try { qpPlayLottie("processing"); } catch (_e) { const sp = box.querySelector(".spinner"); if (sp) sp.style.display = ""; }
   let d = null, netErr = false;
   try {
-    d = await billApi("/api/bill/pay", "POST", { consumer_no: b.consumer_no, bu_code: b.bu_code || "",
+    d = await billApi("/api/bill/pay", "POST", { consumer_no: b.consumer_no, bu_code: b.bu_code || "", amount: amt,
       customer_name: b.customer_name, bill_no: b.bill_no, due_date: b.due_date, bill_date: b.bill_date });
   } catch (e) { netErr = true; }
   billPaying = false; rcSubmitting = false;
   stopProcessingAnimation();
-  renderBillResult(b, amt, d, netErr);
+  // show what the server actually took (an older backend ignores the edited amount)
+  renderBillResult(b, (d && Number(d.amount) > 0) ? Number(d.amount) : amt, d, netErr);
   if (d && d.status === "success") {
     document.getElementById("bill-consumer").value = "";
     billReset();
