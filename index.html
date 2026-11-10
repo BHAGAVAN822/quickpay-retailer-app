@@ -10492,7 +10492,16 @@ var HDFC_MERCHANT_MCC = "4814";
 // (…<mobile>@hdfcbank); tr/tid/tn are a unique, well-formed transaction so UPI
 // apps don't flag it under their risk policy.
 var HDFC_ORDER_PREFIX = "QPW";
-function buildHdfcUpiParams(mobile, amount) {
+// HDFC keeps a fixed tr (QPW<mobile>) as the order no. and takes ONE payment per
+// order no.: the 2nd Paytm/QR payment by the same retailer is refused ("receiver
+// is not accepting payments"). Only Novity's HDFC-registered STQ<mobile> gets a
+// "!<pgTxnId>" suffix from HDFC (payout report: 2009/2009 STQ, 0/9 QPW). So the
+// Paytm link sends a new tr every time (owner, 10 Nov 2026). QuickPay credits by
+// the payee sub-VPA, so the tr only has to be unique and not start with STQ.
+var lastHdfcRef = "";
+function buildHdfcUpiParams(mobile, amount, uniqueRef) {
+  var tr = HDFC_ORDER_PREFIX + mobile + (uniqueRef ? "T" + Math.floor(Date.now() / 1000) : "");
+  lastHdfcRef = tr;
   var padded = ("00000000000000000000" + mobile).slice(-18);
   var pa = "vanddfintech." + padded + "@hdfcbank";
   var txnId = "QP" + Date.now();
@@ -10501,7 +10510,7 @@ function buildHdfcUpiParams(mobile, amount) {
     // Not "STQ": Novity accepts STQ<mobile> into its own wallet whenever the
     // retailer still has a Novity HDFC account (owner, 6 Nov 2026). Novity
     // refuses any other ref, and QuickPay credits it by the payee sub-VPA.
-    + "&tr=" + encodeURIComponent(HDFC_ORDER_PREFIX + mobile)
+    + "&tr=" + encodeURIComponent(tr)
     + "&tid=" + encodeURIComponent(txnId)
     + "&tn=" + encodeURIComponent("QuickPay wallet top-up")
     + "&am=" + encodeURIComponent(String(amount))
@@ -10510,7 +10519,7 @@ function buildHdfcUpiParams(mobile, amount) {
 // Per-app deep link. Paytm needs the native money-transfer link (proven to pass
 // its risk policy); the others use their own schemes / the generic upi: intent.
 function buildHdfcAppLink(app, mobile, amount) {
-  var p = buildHdfcUpiParams(mobile, amount);
+  var p = buildHdfcUpiParams(mobile, amount, app === "paytm");
   if (app === "paytm") return "paytmmp://cash_wallet?" + p + "&featuretype=money_transfer";
   // PhonePe: its own "send money" screen, pre-filled (owner tested 28 Oct 2026:
   // pays, like Paytm's money_transfer; a upi: intent is refused by HDFC).
@@ -10559,6 +10568,7 @@ function payHdfcWith(app) {
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
   if (mob.length !== 10 || !state.upi.amount) { showToast("Please start again."); return; }
   state.upi.paymentUrl = buildHdfcAppLink(app, mob, state.upi.amount);
+  if (app === "paytm" && lastHdfcRef) state.upi.orderId = lastHdfcRef;
   saveUpiSession();
   launchUpiAndWatch();
 }
@@ -10567,7 +10577,20 @@ function payHdfcWith(app) {
 function showHdfcQr() {
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
   if (mob.length !== 10 || !state.upi.amount) { showToast("Please start again."); return; }
-  var url = "upi://pay?" + buildHdfcUpiParams(mob, state.upi.amount) + "&mode=1&qrMedium=06";
+  // Shape "R1" (owner tests 10 Nov 2026 on 7020026638: 4/4 paid in GPay, also on
+  // a retailer whose fixed QPW ref was already used): a NEW tr every time +
+  // mode=1/qrMedium=06 + amount, no tid/tn. With mode=1 HDFC uses the tr alone
+  // as the order no., so a fixed QPW<mobile> paid only once per retailer.
+  var tr = HDFC_ORDER_PREFIX + mob + "T" + Math.floor(Date.now() / 1000);
+  var url = "upi://pay?pa=" + encodeURIComponent("vanddfintech." + ("00000000000000000000" + mob).slice(-18) + "@hdfcbank")
+    + "&pn=" + encodeURIComponent(HDFC_MERCHANT_NAME)
+    + "&tr=" + encodeURIComponent(tr)
+    + "&am=" + encodeURIComponent(Number(state.upi.amount).toFixed(2))
+    + "&cu=INR&mc=" + HDFC_MERCHANT_MCC + "&mode=1&qrMedium=06";
+  lastHdfcRef = tr;
+  state.upi.orderId = tr;
+  var refEl = document.getElementById("upi-redir-ref");
+  if (refEl) refEl.textContent = "Ref: " + tr;
   var box = document.getElementById("hdfc-qr");
   if (!box || typeof QRCode === "undefined") { showToast("Could not show QR. Please use Paytm."); return; }
   box.innerHTML = "";
