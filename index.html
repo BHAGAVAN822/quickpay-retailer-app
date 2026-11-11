@@ -801,6 +801,11 @@ a:focus:not(:focus-visible),
 .rc-form-card{padding:24px;display:flex;flex-direction:column;gap:16px;}
 .rc-form-title{margin:0;font-size:16px;font-weight:600;line-height:24px;color:var(--color-text-primary);}
 .rc-field{margin-bottom:0;display:flex;flex-direction:column;gap:4px;}
+.rc-mobile-row{display:flex;gap:8px;align-items:stretch;}
+.rc-mobile-row input{flex:1;min-width:0;}
+.rc-contact-btn{flex:0 0 44px;min-height:44px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);background:var(--color-bg-surface);color:var(--color-text-brand);font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.rc-contact-btn[hidden]{display:none;}
+.rc-contact-btn:active{background:var(--color-bg-muted);}
 .rc-field label,.rc-field .rc-label{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   font-size:12px;font-weight:500;line-height:16px;letter-spacing:.1px;
@@ -2107,6 +2112,21 @@ body.is-channel .retailer-only{display:none !important;}
 .nr-table td.r,.nr-table th.r{text-align:right;white-space:nowrap;}
 .nr-scroll{overflow-x:auto;}
 .nr-bar{height:6px;border-radius:3px;background:#fdba74;margin-top:4px;}
+#screen-netreports [hidden]{display:none !important;}
+.nr-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.nr-tabs::-webkit-scrollbar{display:none;}
+.nr-tabs .net-tab{flex:0 0 auto;padding:9px 14px;white-space:nowrap;}
+.nr-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}
+.nr-chips button{padding:6px 11px;border-radius:999px;border:1px solid var(--color-border-default,#e2e8f0);background:#fff;font-weight:600;font-size:12px;cursor:pointer;color:var(--text-secondary);}
+.nr-chips button.active{background:#1e293b;color:#fff;border-color:transparent;}
+.nr-sec{font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px;margin:14px 0 4px;}
+.nr-find{display:flex;gap:8px;margin-bottom:10px;}
+.nr-find input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--color-border-default);border-radius:10px;font-size:15px;}
+.nr-st{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;}
+.nr-st.success{background:#dcfce7;color:#15803d;}.nr-st.failed{background:#fee2e2;color:#b91c1c;}
+.nr-st.pending,.nr-st.processing{background:#fef3c7;color:#b45309;}
+.nr-filter-note{font-size:12px;color:var(--text-secondary);margin:-4px 0 8px;}
+.nr-filter-note a{color:var(--color-text-brand);cursor:pointer;font-weight:600;}
 .net-add-btn{margin-bottom:10px;}
 .net-name.link{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;}
 .net-wa-ok,.net-wa-fail{border-radius:10px;padding:9px 12px;font-size:13.5px;margin:6px 0;display:flex;gap:8px;align-items:flex-start;}
@@ -2917,6 +2937,12 @@ body.qp-locked{overflow:hidden;}
 .ql-pad .ql-fn{background:transparent;font-size:26px;}
 .ql-link{background:none;border:0;color:#FDBA74;font-size:14px;font-weight:600;padding:10px;cursor:pointer;margin-top:4px;}
 .ql-link[hidden]{display:none;}
+.ql-accts{width:100%;max-width:380px;background:#fff;border-radius:16px;padding:18px 16px;color:var(--color-text-primary,#0f172a);text-align:left;}
+.ql-accts[hidden]{display:none;}
+.ql-accts h2{font-size:18px;margin:0 0 6px;color:inherit;}
+.ql-accts .ql-link{color:var(--color-text-brand,#c2410c);display:block;margin:8px auto 0;}
+.lf-wiped{font-size:12px;line-height:1.45;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 10px;color:#9a3412;}
+.ql-link[hidden]{display:none;}
 #ql-bio-offer .btn{margin-top:6px;}
 .login-pending{text-align:center;}
 .login-pending[hidden]{display:none;}
@@ -3028,6 +3054,7 @@ body.qp-locked{overflow:hidden;}
     <div id="login-forgot" class="login-forgot" hidden>
       <h3>Forgot password</h3>
       <p class="lf-sub">We send an OTP to your registered number's WhatsApp.</p>
+      <p class="lf-sub lf-wiped"><i class="ti ti-info-circle" aria-hidden="true"></i> Normally QuickPay opens with your app PIN. If it asks for the password again on the same phone, QuickPay's saved data was cleared from this phone - by a cleaner app, "Clear history / Clear data" in Chrome, or full phone storage. Keep Chrome out of the cleaner app and do not clear Chrome's site data.</p>
       <div class="field-group"><label for="lf-mobile">Mobile Number</label>
         <input type="tel" id="lf-mobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number"></div>
       <button type="button" class="btn primary block lg" id="lf-send" onclick="forgotSend()"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send OTP on WhatsApp</button>
@@ -3076,6 +3103,7 @@ body.qp-locked{overflow:hidden;}
         <button type="button" class="ql-fn" onclick="lockKey('back')" aria-label="Delete"><i class="ti ti-backspace"></i></button>
       </div>
       <button type="button" class="ql-link" id="ql-alt" onclick="lockAlt()">Forgot PIN? Log in with password</button>
+      <button type="button" class="ql-link" id="ql-switch" onclick="openSwitchAccount()" hidden><i class="ti ti-switch-horizontal" aria-hidden="true"></i> Switch account</button>
       <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--color-text-muted,#94A3B8);">मदतीसाठी <a href="tel:9822713797" style="color:inherit;font-weight:700;text-decoration:none;">📞 9822713797</a></div>
     </div>
     <div id="ql-bio-offer" hidden>
@@ -3127,6 +3155,7 @@ body.qp-locked{overflow:hidden;}
         <div class="sb-section nav-section">
           <div class="sb-section-label nav-section-label">SUPPORT</div>
           <div class="sb-item" data-nav="support" onclick="goTo('support')"><i class="ti ti-headset"></i><span>Support</span></div>
+          <div class="sb-item" data-nav="switchacct" onclick="openSwitchAccount()"><i class="ti ti-switch-horizontal"></i><span>Switch account</span></div>
           <div class="sb-item" data-nav="settings" onclick="goTo('settings')"><i class="ti ti-settings"></i><span>Settings</span></div>
         </div>
       </nav>
@@ -3167,6 +3196,7 @@ body.qp-locked{overflow:hidden;}
           <div class="profile-menu" id="profile-menu">
             <a href="#" onclick="goToSettingsTab('profile'); return false;"><i class="ti ti-user"></i>Profile</a>
             <a href="#" onclick="goToSettingsTab('security'); return false;"><i class="ti ti-key"></i>Change Password</a>
+            <a href="#" onclick="toggleProfileMenu(); openSwitchAccount(); return false;"><i class="ti ti-switch-horizontal"></i>Switch account</a>
             <div class="div"></div>
             <button onclick="doLogout()"><i class="ti ti-logout"></i>Logout</button>
           </div>
@@ -3372,7 +3402,10 @@ body.qp-locked{overflow:hidden;}
               <h3 class="rc-form-title" id="rc-form-title">Mobile Recharge</h3>
               <div class="rc-field" id="rc-field-mobile">
                 <label><span id="rc-mobile-label">Mobile Number</span><button type="button" class="rc-label-action" id="rc-opcheck-btn" onclick="checkOperator()">Check Operator</button></label>
-                <input type="tel" id="rc-mobile" inputmode="numeric" placeholder="Enter 10-digit mobile number" oninput="onRcMobileInput()" onblur="onRcMobileBlur()" autocomplete="tel">
+                <div class="rc-mobile-row">
+                  <input type="tel" id="rc-mobile" inputmode="numeric" placeholder="Enter 10-digit mobile number" oninput="onRcMobileInput()" onblur="onRcMobileBlur()" autocomplete="tel">
+                  <button type="button" class="rc-contact-btn" id="rc-contact-btn" onclick="pickRcContact()" aria-label="Pick from contacts" title="Pick from contacts" hidden><i class="ti ti-address-book" aria-hidden="true"></i></button>
+                </div>
                 <div class="hint" id="rc-mobile-hint">10-digit Indian mobile number</div>
                 <div class="field-error" id="rc-mobile-error"></div>
                 <div class="rc-detect muted" id="rc-op-detect"><span id="rc-op-detect-label">Select an operator below.</span></div>
@@ -4178,11 +4211,15 @@ body.qp-locked{overflow:hidden;}
           </div>
           <select id="nr-dt" class="nr-dt" onchange="loadNetReports()" hidden><option value="">All distributors</option></select>
           <button type="button" class="btn sm" id="nr-pdf" onclick="downloadNetReportPdf()"><i class="ti ti-file-type-pdf" aria-hidden="true"></i> PDF</button>
+          <button type="button" class="btn sm" id="nr-xlsx" onclick="nrDownload('xlsx')"><i class="ti ti-file-spreadsheet" aria-hidden="true"></i> Excel</button>
         </div>
         <div class="nr-label" id="nr-label"></div>
         <div class="net-kpis nh-kpis" id="nr-kpis"></div>
-        <div class="net-tabs" role="tablist">
+        <div class="net-tabs nr-tabs" role="tablist">
           <button type="button" class="net-tab active" data-nrtab="retailers" onclick="setNrTab('retailers')">Retailers</button>
+          <button type="button" class="net-tab" data-nrtab="transfers" onclick="setNrTab('transfers')">Transfers</button>
+          <button type="button" class="net-tab" data-nrtab="find" onclick="setNrTab('find')">Find recharge</button>
+          <button type="button" class="net-tab" data-nrtab="visit" onclick="setNrTab('visit')">To visit</button>
           <button type="button" class="net-tab" data-nrtab="days" onclick="setNrTab('days')">By day</button>
           <button type="button" class="net-tab" data-nrtab="ops" onclick="setNrTab('ops')">Operators</button>
           <button type="button" class="net-tab channel-md-only" data-nrtab="dts" onclick="setNrTab('dts')" hidden>Distributors</button>
@@ -5430,9 +5467,10 @@ async function doLogin() {
   const btn = document.getElementById("login-btn");
   btn.disabled = true; btn.textContent = "Signing in...";
   try {
+    LOGIN_ACCT = mobile.replace(/\D/g, "");
     let result = await apiLogin(mobile, password);
-    if (result && result.error === "device_reset") {  // this phone's key was lost: start as a new phone
-      setDevKey(""); try { stDel("qp_dev_id"); localStorage.removeItem("qp_lock_cfg"); } catch (e) {}
+    if (result && result.error === "device_reset") {  // this account's key was lost: new id for THIS account only
+      resetAcctIdentity();
       result = await apiLogin(mobile, password);
     }
     if (result && result.status === "success" && result.token) {
@@ -6927,6 +6965,8 @@ function applyRcServiceChrome() {
   if (amtAction) amtAction.textContent = st === "dth" ? "DTH Info" : "Browse Plans";
   const opCheck = document.getElementById("rc-opcheck-btn");
   if (opCheck) opCheck.hidden = st === "dth";
+  const contactBtn = document.getElementById("rc-contact-btn");
+  if (contactBtn) contactBtn.hidden = st === "dth" || !contactPickerSupported();
   const plansTitle = document.getElementById("rc-plans-title");
   if (plansTitle) plansTitle.textContent = st === "dth" ? "Customer Details" : "Plans & Offers";
   const plansSub = document.getElementById("rc-plans-sub");
@@ -7265,6 +7305,44 @@ function validateCustomerNumber() {
   return true;
 }
 function onRcMobileBlur() { validateCustomerNumber(); }
+/* Pick the number from the phone's contacts (Contact Picker API:
+   Android Chrome only; the button stays hidden elsewhere). */
+function contactPickerSupported() {
+  return !!(navigator.contacts && typeof navigator.contacts.select === "function" && "ContactsManager" in window);
+}
+function normalizeIndianMobile(raw) {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
+  else if (d.length === 13 && d.startsWith("091")) d = d.slice(3);
+  else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? d : "";
+}
+function setRcMobileFromContact(num) {
+  const input = document.getElementById("rc-mobile");
+  input.value = num;
+  onRcMobileInput();
+  onRcMobileBlur();
+}
+async function pickRcContact() {
+  if (!contactPickerSupported()) { showToast("Contacts are not available on this phone. Type the number."); return; }
+  let picked;
+  try {
+    picked = await navigator.contacts.select(["name", "tel"], { multiple: false });
+  } catch (e) {
+    showToast("Could not open contacts. Type the number.");
+    return;
+  }
+  const c = picked && picked[0];
+  if (!c) return;
+  const name = (c.name && c.name[0]) || "";
+  const nums = [...new Set((c.tel || []).map(normalizeIndianMobile).filter(Boolean))];
+  if (!nums.length) { showToast("No 10-digit mobile number in " + (name || "this contact") + "."); return; }
+  if (nums.length === 1) { setRcMobileFromContact(nums[0]); return; }
+  netSheet(name || "Choose number", nums.map((n) =>
+    '<div class="net-row" style="cursor:pointer" onclick="closeNetSheet();setRcMobileFromContact(\'' + n + '\')"><div class="net-main"><div class="net-name">'
+    + n.slice(0, 5) + " " + n.slice(5) + '</div></div><i class="ti ti-chevron-right" aria-hidden="true"></i></div>').join(""));
+}
+
 function onRcMobileInput() {
   const v = document.getElementById("rc-mobile").value.replace(/\D/g, "");
   document.getElementById("rc-mobile").value = v;
@@ -11955,6 +12033,7 @@ async function refreshSettingsProfileName() {
     if (httpStatus === 401) { handleAuthFailure(); return; }
     if (body && body.status === "success" && body.wallet && body.wallet.partner_name) {
       state.retailerName = body.wallet.partner_name;
+      rememberAccount(state.mobile, state.role, body.wallet.partner_name);
       renderIdentityAndBalance();
     }
   } catch (_e) { /* keep existing session values */ }
@@ -12537,6 +12616,10 @@ async function loadNetReports(opts) {
     }
     sel.hidden = d.role !== "md" || !d.dts.length;
     document.querySelector("[data-nrtab=dts]").hidden = d.role !== "md" || !d.by_dt.length;
+    nrChrome();
+    if (state.nr.tab === "transfers") { loadNrTransfers(); return; }
+    if (state.nr.tab === "visit") { loadNrVisit(); return; }
+    if (state.nr.tab === "find") { renderNrFind(); return; }
     renderNetReport();
   } catch (e) {
     document.getElementById("nr-body").innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>";
@@ -12545,7 +12628,180 @@ async function loadNetReports(opts) {
 function setNrTab(t) {
   state.nr.tab = t;
   document.querySelectorAll("[data-nrtab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-nrtab") === t));
+  nrChrome();
+  if (t === "transfers") { loadNrTransfers(); return; }
+  if (t === "find") { renderNrFind(); return; }
+  if (t === "visit") { loadNrVisit(); return; }
   renderNetReport();
+}
+/* Show the controls that fit the tab: dates + PDF/Excel for the period
+   reports, own controls for Find recharge and To visit. */
+function nrChrome() {
+  const t = state.nr.tab, own = t === "find" || t === "visit";
+  document.getElementById("nr-presets").hidden = own;
+  document.getElementById("nr-custom").hidden = own || state.nr.preset !== "custom";
+  document.getElementById("nr-pdf").hidden = own;
+  document.getElementById("nr-xlsx").hidden = t === "find";
+  document.getElementById("nr-label").hidden = own;
+  document.getElementById("nr-kpis").hidden = t === "find";
+}
+
+/* ---- Transfers: every rupee given (by hand, Auto Sale, fund requests) ---- */
+state.nr.tkind = "all"; state.nr.treceiver = null;
+const NR_KIND = { manual: "By hand", auto: "Auto Sale", request: "Fund request" };
+function nrTransferQuery() {
+  const [f, t] = nrDates();
+  return "date_from=" + f + "&date_to=" + t + "&kind=" + state.nr.tkind + (state.nr.treceiver ? "&receiver_id=" + state.nr.treceiver.id : "");
+}
+async function loadNrTransfers() {
+  const body = document.getElementById("nr-body");
+  body.innerHTML = '<div class="net-empty">Loading…</div>';
+  try {
+    const d = await netCall("/transfers/report?" + nrTransferQuery());
+    if (state.nr.tab !== "transfers") return;
+    renderNrTransfers(d);
+  } catch (e) { body.innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>"; }
+}
+function setNrTKind(k) { state.nr.tkind = k; loadNrTransfers(); }
+function setNrTReceiver(id, name) { state.nr.treceiver = id ? { id: id, name: name } : null; loadNrTransfers(); }
+function nrWhen(s) {
+  try { return new Date(s.replace(" ", "T")).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return s; }
+}
+function renderNrTransfers(d) {
+  const t = d.totals;
+  setText("nr-label", d.label + (state.nr.treceiver ? " · " + state.nr.treceiver.name : ""));
+  const k = (label, val, sub) => '<div class="net-kpi"><span>' + label + "</span><b>" + val + "</b>" + (sub || "") + "</div>";
+  document.getElementById("nr-kpis").innerHTML =
+    k("Total given", netMoney(t.amount), "<small>" + t.count + " transfers · " + t.receivers + " shops</small>")
+    + k("By hand", netMoney(t.manual)) + k("Auto Sale", netMoney(t.auto))
+    + k("Fund requests", netMoney(t.request), "<small>approved by you</small>")
+    + k("Reversed", netMoney(t.reversed), "<small>not counted</small>");
+  const chips = [["all", "All"], ["manual", "By hand"], ["auto", "Auto Sale"], ["request", "Fund requests"], ["reversed", "Reversed"]]
+    .map(([v, l]) => '<button type="button" class="' + (state.nr.tkind === v ? "active" : "") + '" onclick="setNrTKind(\'' + v + '\')">' + l + "</button>").join("");
+  let html = '<div class="nr-chips">' + chips + "</div>";
+  if (state.nr.treceiver) {
+    html += '<div class="nr-filter-note">Only ' + escapeHtml(state.nr.treceiver.name) + ' · <a onclick="setNrTReceiver(null)">Show all shops</a></div>';
+  }
+  if (!state.nr.treceiver && d.by_receiver.length > 1) {
+    html += '<div class="nr-sec">By shop</div>' + d.by_receiver.map((g) =>
+      '<div class="net-row" style="cursor:pointer" onclick="setNrTReceiver(' + g.id + ', \'' + escapeHtml(g.name).replace(/'/g, "&#39;") + '\')"><div class="net-main"><div class="net-name">'
+      + escapeHtml(g.name) + '</div><div class="net-sub">' + escapeHtml(g.mobile) + " · " + g.count + " transfer" + (g.count === 1 ? "" : "s") + " · last " + escapeHtml(nrWhen(g.last))
+      + '</div></div><div class="net-bal">' + netMoney(g.amount) + "</div>" + netCallBtn(g.mobile, g.name) + "</div>").join("");
+  }
+  html += '<div class="nr-sec">Every transfer</div>';
+  html += d.rows.length ? d.rows.map((r) => {
+    const how = NR_KIND[r.kind] || r.kind;
+    const note = r.reversed ? " · Reversed" : (r.reverse_state === "requested" ? " · Reverse requested" : "");
+    return '<div class="net-row"' + (r.reversed ? ' style="opacity:.55"' : "") + '><div class="net-main"><div class="net-name">' + escapeHtml(r.to)
+      + (r.kind === "auto" ? '<span class="net-tag auto">AUTO</span>' : r.kind === "request" ? '<span class="net-tag">REQUEST</span>' : "")
+      + '</div><div class="net-sub">' + escapeHtml(nrWhen(r.at) + " · " + how + (r.mode ? " (" + r.mode + ")" : "") + note) + '</div></div><div class="net-bal">'
+      + (r.reversed ? "<s>" + netMoney(r.amount) + "</s>" : netMoney(r.amount)) + "</div></div>";
+  }).join("") : '<div class="net-empty">No transfers in this period.</div>';
+  document.getElementById("nr-body").innerHTML = html;
+}
+
+/* ---- Find recharge: by number / reference, own network only ---- */
+state.nr.find = { q: "", status: "", page: 1, rows: [], total: 0 };
+function renderNrFind() {
+  const f = state.nr.find;
+  const chips = [["", "All"], ["success", "Success"], ["failed", "Failed"], ["pending", "Pending"]]
+    .map(([v, l]) => '<button type="button" class="' + (f.status === v ? "active" : "") + '" onclick="setNrFindStatus(\'' + v + '\')">' + l + "</button>").join("");
+  document.getElementById("nr-body").innerHTML =
+    '<form class="nr-find" onsubmit="event.preventDefault();nrFind(1)"><input type="search" id="nr-find-q" inputmode="search" placeholder="Mobile number or transaction ID" value="' + escapeHtml(f.q) + '">'
+    + '<button type="submit" class="btn primary sm"><i class="ti ti-search" aria-hidden="true"></i> Find</button></form>'
+    + '<div class="nr-chips">' + chips + '</div><div id="nr-find-res"></div>';
+  nrFind(1);
+}
+function setNrFindStatus(v) { state.nr.find.status = v; renderNrFind(); }
+async function nrFind(page) {
+  const f = state.nr.find, box = document.getElementById("nr-find-res");
+  const inp = document.getElementById("nr-find-q");
+  if (inp) f.q = inp.value.trim();
+  if (page === 1) box.innerHTML = '<div class="net-empty">Searching…</div>';
+  try {
+    const d = await netCall("/recharges?q=" + encodeURIComponent(f.q) + "&status=" + f.status + "&page=" + page);
+    if (state.nr.tab !== "find") return;
+    f.page = page; f.total = d.total; f.rows = page === 1 ? d.rows : f.rows.concat(d.rows);
+    const note = '<div class="nr-filter-note">' + d.total + " recharge" + (d.total === 1 ? "" : "s") + " · " + escapeHtml(d.label) + (f.q ? "" : " (type a number to look back 30 days)") + "</div>";
+    box.innerHTML = note + (f.rows.length ? f.rows.map(nrRechargeRow).join("") : '<div class="net-empty">No recharge found.</div>')
+      + (f.rows.length < f.total ? '<button type="button" class="btn block sm" style="margin-top:10px" onclick="nrFind(' + (page + 1) + ')">Show more</button>' : "");
+  } catch (e) { box.innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>"; }
+}
+function nrRechargeRow(r) {
+  const label = { success: "Success", failed: "Failed", pending: "Pending", processing: "Processing" }[r.status] || r.status;
+  return '<div class="net-row" style="align-items:flex-start"><div class="net-main"><div class="net-name">' + escapeHtml(r.mobile_number) + " · " + escapeHtml(r.operator)
+    + '</div><div class="net-sub">' + escapeHtml(nrWhen(r.at) + " · " + r.retailer) + "</div>"
+    + (r.transaction_id ? '<div class="net-sub">Txn ID: ' + escapeHtml(r.transaction_id) + "</div>" : "")
+    + (r.operator_reference ? '<div class="net-sub">Operator ref: ' + escapeHtml(r.operator_reference) + "</div>" : "")
+    + (r.reason ? '<div class="net-sub" style="color:#b91c1c">' + escapeHtml(r.reason) + "</div>" : "")
+    + '</div><div style="text-align:right"><div class="net-bal">' + netMoney(r.amount) + '</div><span class="nr-st ' + r.status + '">' + label + "</span></div></div>";
+}
+
+/* ---- To visit: no recharge for N days, or sale dropped by half ---- */
+state.nr.vdays = 7;
+async function loadNrVisit() {
+  const body = document.getElementById("nr-body");
+  body.innerHTML = '<div class="net-empty">Loading…</div>';
+  try {
+    const dt = document.getElementById("nr-dt").value;
+    const d = await netCall("/inactive?days=" + state.nr.vdays + (dt ? "&dt_id=" + dt : ""));
+    if (state.nr.tab !== "visit") return;
+    renderNrVisit(d);
+  } catch (e) { body.innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>"; }
+}
+function setNrVDays(n) { state.nr.vdays = n; loadNrVisit(); }
+function renderNrVisit(d) {
+  const k = (label, val, sub) => '<div class="net-kpi"><span>' + label + "</span><b>" + val + "</b>" + (sub || "") + "</div>";
+  document.getElementById("nr-kpis").innerHTML =
+    k("No recharge", d.inactive.length + " / " + d.retailers, "<small>for " + d.days + "+ days</small>")
+    + k("Sale dropped", String(d.dropping.length), "<small>last 7 days vs 7 before</small>");
+  const chips = [3, 7, 15, 30].map((n) => '<button type="button" class="' + (d.days === n ? "active" : "") + '" onclick="setNrVDays(' + n + ')">' + n + " days</button>").join("");
+  const row = (x, sub) => '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(x.name) + '</div><div class="net-sub">'
+    + escapeHtml(x.mobile + (x.dt ? " · " + x.dt : "")) + '</div><div class="net-sub">' + sub + '</div></div><div class="net-bal' + (x.balance < 500 ? " low" : "") + '">'
+    + netMoney(x.balance) + "</div>" + netCallBtn(x.mobile, x.name) + "</div>";
+  let html = '<div class="nr-chips">' + chips + '</div><div class="nr-sec">No recharge for ' + d.days + "+ days</div>";
+  html += d.inactive.length ? d.inactive.map((x) => row(x, x.days_since == null
+    ? "Never recharged" + (x.joined ? " · joined " + escapeHtml(x.joined) : "")
+    : "Last recharge " + x.days_since + " day" + (x.days_since === 1 ? "" : "s") + " ago")).join("") : '<div class="net-empty">Everyone recharged in the last ' + d.days + " days.</div>";
+  html += '<div class="nr-sec">Sale dropped by half or more</div>';
+  html += d.dropping.length ? d.dropping.map((x) => row(x, "Last 7 days " + netMoney(x.sale_7d) + " · 7 days before " + netMoney(x.sale_prev_7d)
+    + (x.drop_pct != null ? " · down " + x.drop_pct + "%" : ""))).join("") : '<div class="net-empty">No big drops.</div>';
+  document.getElementById("nr-body").innerHTML = html;
+}
+
+/* PDF / Excel for the open tab (Transfers -> transfer report; To visit ->
+   visit list; other tabs -> network report). Shared to WhatsApp etc. when
+   the phone can share files. */
+async function nrDownload(fmt) {
+  const t = state.nr.tab, btn = document.getElementById(fmt === "pdf" ? "nr-pdf" : "nr-xlsx");
+  let url, name;
+  const end = nrDates()[1];
+  if (t === "transfers") { url = "/api/channel/transfers/report?" + nrTransferQuery() + "&format=" + fmt; name = "Fund-transfers-" + end; }
+  else if (t === "visit") {
+    const dt = document.getElementById("nr-dt").value;
+    url = "/api/channel/inactive?days=" + state.nr.vdays + (dt ? "&dt_id=" + dt : "") + "&format=xlsx"; name = "Retailers-to-visit"; fmt = "xlsx";
+  }
+  else if (fmt === "pdf") { url = "/api/channel/report/pdf?" + nrQuery(); name = "QuickPay-network-" + end; }
+  else { url = "/api/channel/report/xlsx?" + nrQuery(); name = "Network-report-" + end; }
+  name += fmt === "pdf" ? ".pdf" : ".xlsx";
+  const type = fmt === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  btn.disabled = true;
+  try {
+    const res = await fetch(API_BASE + url, { headers: authHeaders() });
+    if (res.status !== 200) {
+      const j = await res.json().catch(() => null);
+      throw new Error((j && j.message) || "Could not make the file.");
+    }
+    const blob = await res.blob();
+    const file = new File([blob], name, { type: type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: name }).catch(() => {});
+    } else {
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+  } catch (e) { showToast(e.message, "error"); }
+  finally { btn.disabled = false; }
 }
 function renderNetReport() {
   const d = state.nr.data;
@@ -12583,27 +12839,7 @@ function renderNetReport() {
         + '</td><td class="r' + (x.balance < 500 ? '" style="color:#b91c1c' : "") + '">' + netMoney(x.balance) + "</td></tr>").join(""));
   }
 }
-async function downloadNetReportPdf() {
-  const btn = document.getElementById("nr-pdf");
-  btn.disabled = true;
-  try {
-    const res = await fetch(API_BASE + "/api/channel/report/pdf?" + nrQuery(), { headers: authHeaders() });
-    if (res.status !== 200) {
-      const j = await res.json().catch(() => null);
-      throw new Error((j && j.message) || "Could not make the PDF.");
-    }
-    const blob = await res.blob();
-    const name = "QuickPay-network-" + nrDates()[1] + ".pdf";
-    const file = new File([blob], name, { type: "application/pdf" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: "QuickPay network report" }).catch(() => {});
-    } else {
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }
-  } catch (e) { showToast(e.message, "error"); }
-  finally { btn.disabled = false; }
-}
+async function downloadNetReportPdf() { return nrDownload("pdf"); }
 
 /* ===== KYC documents + details (owner, 24 Oct 2026) =====
    Not required for anything yet (QR works without it); admin reviews it.
@@ -12818,6 +13054,7 @@ function storageWorks() {
 const STORAGE_HELP = "This phone is not saving QuickPay data (phone storage full, or site data blocked in Chrome). "
   + "Free some phone storage and in Chrome > Settings > Site settings allow site data, then open QuickPay again.";
 function devId() {
+  const own = acctDevIdOverride(); if (own) return own;
   let id = null; try { id = stGet("qp_dev_id"); } catch (e) {}
   if (!id || id.length < 16) {
     const raw = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
@@ -12827,13 +13064,100 @@ function devId() {
   }
   return id;
 }
-function devKey() { try { return stGet("qp_dev_key") || ""; } catch (e) { return ""; } }
-function setDevKey(k) { try { if (k) stSet("qp_dev_key", k); else stDel("qp_dev_key"); } catch (e) {} }
-function lockCfg() { try { return JSON.parse(localStorage.getItem("qp_lock_cfg") || "{}") || {}; } catch (e) { return {}; } }
+/* One phone, several accounts (owner, 11 Nov 2026): a DT often runs its own
+   retailer account on the same phone. Each account keeps ITS OWN phone key
+   and lock settings here, so logging in to one never wipes the other (that
+   wipe sent both accounts back to OTP on every switch). The server already
+   tells accounts apart by the key. Same rules as before: a new phone for an
+   account still needs OTP / approval once. */
+let LOGIN_ACCT = "";   // mobile being logged in / verified right now
+let USED_LEGACY_KEY = false;
+function curAcct() {
+  return (LOGIN_ACCT || state.mobile || stGet("qp_mobile") || "").replace(/\D/g, "");
+}
+function devKey() {
+  const m = curAcct();
+  try {
+    const k = m ? stGet("qp_dev_key@" + m) : "";
+    if (k) { USED_LEGACY_KEY = false; return k; }
+    const legacy = stGet("qp_dev_key") || "";   // single key from before this change
+    USED_LEGACY_KEY = !!legacy;
+    return legacy;
+  } catch (e) { return ""; }
+}
+function setDevKey(k) {
+  const m = curAcct();
+  try {
+    if (!m) { if (k) stSet("qp_dev_key", k); else stDel("qp_dev_key"); return; }
+    if (k) stSet("qp_dev_key@" + m, k); else stDel("qp_dev_key@" + m);
+  } catch (e) {}
+}
+function lockCfg() {
+  const m = curAcct();
+  try {
+    const own = m ? localStorage.getItem("qp_lock_cfg@" + m) : null;
+    return JSON.parse(own || (USED_LEGACY_KEY || !m ? localStorage.getItem("qp_lock_cfg") : null) || "{}") || {};
+  } catch (e) { return {}; }
+}
 function saveLockCfg(r) {
   if (!r || r.device_pin_set === undefined) return;
   const c = { pin: !!r.device_pin_set, bio: !!r.device_bio_set, idle: Number(r.idle_minutes) || 5, oldNeeded: !!r.device_pin_old_needed };
-  try { localStorage.setItem("qp_lock_cfg", JSON.stringify(c)); } catch (e) {}
+  const m = curAcct();
+  try { localStorage.setItem(m ? "qp_lock_cfg@" + m : "qp_lock_cfg", JSON.stringify(c)); } catch (e) {}
+}
+/* The legacy key worked for this account: it is this account's - move it. */
+function adoptLegacyKey() {
+  const m = curAcct();
+  if (!m || !USED_LEGACY_KEY) return;
+  try {
+    const legacy = stGet("qp_dev_key");
+    if (legacy && !stGet("qp_dev_key@" + m)) {
+      stSet("qp_dev_key@" + m, legacy);
+      const lc = localStorage.getItem("qp_lock_cfg");
+      if (lc && !localStorage.getItem("qp_lock_cfg@" + m)) localStorage.setItem("qp_lock_cfg@" + m, lc);
+    }
+    stDel("qp_dev_key"); localStorage.removeItem("qp_lock_cfg");
+  } catch (e) {}
+  USED_LEGACY_KEY = false;
+}
+/* Phone id: shared by all accounts; an account whose key got lost gets its
+   own fresh id so the other accounts on this phone keep theirs. */
+function acctDevIdOverride() { const m = curAcct(); try { return m ? stGet("qp_dev_id@" + m) : null; } catch (e) { return null; } }
+function resetAcctIdentity() {
+  const m = curAcct();
+  const raw = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  try {
+    if (m) {
+      stSet("qp_dev_id@" + m, ("qp" + raw).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64));
+      stDel("qp_dev_key@" + m); localStorage.removeItem("qp_lock_cfg@" + m);
+    }
+    if (USED_LEGACY_KEY) { stDel("qp_dev_key"); localStorage.removeItem("qp_lock_cfg"); }
+  } catch (e) {}
+  USED_LEGACY_KEY = false;
+}
+/* Accounts used on this phone (for Switch account). */
+function phoneAccounts() { try { return JSON.parse(localStorage.getItem("qp_accts") || "[]") || []; } catch (e) { return []; } }
+function rememberAccount(mobile, role, name) {
+  if (!mobile) return;
+  const list = phoneAccounts().filter((a) => a.m !== mobile);
+  const old = phoneAccounts().find((a) => a.m === mobile) || {};
+  list.unshift({ m: mobile, role: role || old.role || "", name: name || old.name || "" });
+  try { localStorage.setItem("qp_accts", JSON.stringify(list.slice(0, 6))); } catch (e) {}
+}
+function accountHasLock(m) {
+  try {
+    const c = JSON.parse(localStorage.getItem("qp_lock_cfg@" + m) || "{}") || {};
+    if (stGet("qp_dev_key@" + m)) return !!c.pin;
+    // phone from before this change: the single old key belongs to the last account
+    const legacy = JSON.parse(localStorage.getItem("qp_lock_cfg") || "{}") || {};
+    return !!(stGet("qp_dev_key") && legacy.pin && m === (stGet("qp_mobile") || ""));
+  } catch (e) { return false; }
+}
+/* Ask Chrome not to clear QuickPay's saved data when the phone runs low on
+   storage (manual "clear data" / cleaner apps still clear it). */
+function askPersistentStorage() {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
 }
 function lockActive() { return !!(devKey() && lockCfg().pin); }
 function markActive() { try { localStorage.setItem("qp_last_active", String(Date.now())); } catch (e) {} }
@@ -12872,8 +13196,11 @@ function applySession(r, mobile) {
   localStorage.setItem("qp_partner_id", r.partner_id);
   localStorage.setItem("qp_role", r.role || "");
   if (mobile) localStorage.setItem("qp_mobile", mobile);
-  if (r.device_key) setDevKey(r.device_key);
+  if (r.device_key) setDevKey(r.device_key); else adoptLegacyKey();
   saveLockCfg(r);
+  rememberAccount(state.mobile, r.role);
+  LOGIN_ACCT = "";
+  askPersistentStorage();
   if (r.must_change_password) { try { localStorage.setItem("qp_must_change", "1"); } catch (e) {} }
   markActive();
 }
@@ -12964,6 +13291,8 @@ async function maybeShowSplash() {
 }
 function splashAfterLogin() { maybeShowSplash().catch(function () {}); }
 function startSession() {
+  rememberAccount(state.mobile, state.role);   // sessions from before Switch account existed
+  askPersistentStorage();
   apiGetUpiConfig().catch(function () {});
   refreshNotifUnread();
   setupPush();
@@ -13030,6 +13359,8 @@ function renderLock() {
   const alt = document.getElementById("ql-alt");
   alt.hidden = LOCK.mode === "setup" || LOCK.mode === "reset";
   alt.textContent = LOCK.mode === "change" ? "Cancel" : "Forgot PIN? Log in with password";
+  const sw = document.getElementById("ql-switch");
+  if (sw) sw.hidden = LOCK.mode !== "unlock";
   renderDots();
 }
 function renderDots() {
@@ -13077,6 +13408,7 @@ async function unlockWith(body) {
     const r = await lockApi("/api/app-lock/unlock", body);
     if (r.status === "success" && r.token) {
       applySession(r);
+      if (LOCK.switching) { LOCK.switching = false; markActive(); location.reload(); return; }
       closeLock();
       if (LOCK.coldStart) { LOCK.coldStart = false; splashAfterLogin(); startSession(); }
       else { refreshWalletBalance().catch(function () {}); refreshNotifUnread(); }
@@ -13102,6 +13434,66 @@ async function unlockBio() {
     lockErr("Fingerprint cancelled. Enter your PIN.");
   }
 }
+/* ---------- Switch account (one phone, several accounts) ---------- */
+const ROLE_LABEL = { retailer: "Retailer", distributor: "Distributor", sub_distributor: "Distributor", md: "Master Distributor" };
+function openSwitchAccount() {
+  const cur = curAcct();
+  if (cur) rememberAccount(cur, state.role || localStorage.getItem("qp_role"));
+  const rows = phoneAccounts().map(function (a) {
+    const here = a.m === cur;
+    return '<div class="net-row" style="cursor:pointer" onclick="switchToAccount(\'' + a.m + '\')"><div class="net-main"><div class="net-name">'
+      + escapeHtml(a.name || ("Mobile " + a.m)) + (here ? '<span class="net-tag auto">THIS</span>' : "") + '</div><div class="net-sub">'
+      + escapeHtml((ROLE_LABEL[(a.role || "").toLowerCase()] || "Account") + " · ••••••" + a.m.slice(-4))
+      + (accountHasLock(a.m) ? "" : " · password needed") + '</div></div><i class="ti ti-chevron-right" aria-hidden="true"></i></div>';
+  }).join("");
+  const html = '<div class="hint" style="margin-bottom:6px">Accounts used on this phone. Each opens with its own app PIN or fingerprint.</div>'
+    + rows + '<button type="button" class="btn block" style="margin-top:12px" onclick="addAnotherAccount()"><i class="ti ti-user-plus" aria-hidden="true"></i> Add another account</button>';
+  if (LOCK.mode) {   // on the lock screen: show the list inside it
+    document.getElementById("ql-main").hidden = true;
+    let box = document.getElementById("ql-accts");
+    if (!box) {
+      box = document.createElement("div"); box.id = "ql-accts"; box.className = "ql-accts";
+      document.querySelector("#qp-lock .ql-box").appendChild(box);
+    }
+    box.hidden = false;
+    box.innerHTML = "<h2>Switch account</h2>" + html + '<button type="button" class="ql-link" onclick="closeSwitchOnLock()">Back</button>';
+    return;
+  }
+  netSheet("Switch account", html);
+}
+function closeSwitchOnLock() {
+  const box = document.getElementById("ql-accts"); if (box) box.hidden = true;
+  document.getElementById("ql-main").hidden = false;
+}
+function switchToAccount(m) {
+  if (m === curAcct() && state.token) { closeNetSheet(); return; }
+  closeNetSheet(); closeSwitchOnLock();
+  state.token = null; state.mobile = m; LOGIN_ACCT = "";
+  try {
+    localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id"); localStorage.removeItem("qp_role");
+    localStorage.setItem("qp_mobile", m);
+  } catch (e) {}
+  if (accountHasLock(m)) {
+    if (LOCK.mode) { LOCK.mode = null; }
+    LOCK.switching = true;
+    openLock("unlock");
+    return;
+  }
+  // this account has no PIN on this phone yet: one password login
+  if (LOCK.mode) closeLock();
+  goTo("login");
+  const inp = document.getElementById("login-mobile"); if (inp) inp.value = m;
+}
+function addAnotherAccount() {
+  closeNetSheet(); closeSwitchOnLock();
+  if (LOCK.mode) closeLock();
+  state.token = null;
+  try { localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id"); localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile"); } catch (e) {}
+  state.mobile = null;
+  goTo("login");
+  const inp = document.getElementById("login-mobile"); if (inp) inp.value = "";
+}
+
 function lockToPassword(msg) {
   closeLock();
   state.token = null; localStorage.removeItem("qp_token");
@@ -13191,6 +13583,7 @@ function cancelPending() {
 }
 async function checkPending() {
   let t = "", mob = ""; try { t = stGet("qp_dev_ticket") || ""; mob = stGet("qp_dev_ticket_mobile") || ""; } catch (e) {}
+  LOGIN_ACCT = mob;
   const note = document.getElementById("lp-note"), btn = document.getElementById("lp-check");
   if (!t) { hidePending(); return; }
   btn.disabled = true; note.textContent = "Checking...";
@@ -13269,7 +13662,7 @@ async function decidePhone(id, action) {
 /* ---------- WhatsApp OTP (security phase 2C) ---------- */
 let pendingOtpRef = "", forgotRef = "";
 async function pendingOtpSend() {
-  let t = ""; try { t = stGet("qp_dev_ticket") || ""; } catch (e) {}
+  let t = ""; try { t = stGet("qp_dev_ticket") || ""; LOGIN_ACCT = stGet("qp_dev_ticket_mobile") || ""; } catch (e) {}
   const note = document.getElementById("lp-note"), btn = document.getElementById("lp-otp-send");
   btn.disabled = true; note.textContent = "Sending OTP...";
   try {
@@ -13285,6 +13678,7 @@ async function pendingOtpSend() {
 }
 async function pendingOtpVerify() {
   let t = "", mob = ""; try { t = stGet("qp_dev_ticket") || ""; mob = stGet("qp_dev_ticket_mobile") || ""; } catch (e) {}
+  LOGIN_ACCT = mob;
   const code = document.getElementById("lp-otp-code").value.replace(/\D/g, "");
   const note = document.getElementById("lp-note"), btn = document.getElementById("lp-otp-verify");
   if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
@@ -13319,6 +13713,7 @@ async function forgotSend() {
   const mobile = document.getElementById("lf-mobile").value.replace(/\D/g, "");
   const note = document.getElementById("lf-note"), btn = document.getElementById("lf-send");
   if (!/^[6-9]\d{9}$/.test(mobile)) { note.textContent = "Enter your 10-digit mobile number."; return; }
+  LOGIN_ACCT = mobile;
   btn.disabled = true; note.textContent = "Sending OTP...";
   try {
     const r = await lockApi("/api/app-lock/forgot/send", { mobile: mobile });
@@ -13340,6 +13735,7 @@ async function forgotVerify() {
   if (pw.length < 8) { note.textContent = "Password must be at least 8 characters."; return; }
   if (pw !== pw2) { note.textContent = "The two passwords do not match."; return; }
   btn.disabled = true; note.textContent = "Saving...";
+  LOGIN_ACCT = mobile;
   try {
     const r = await lockApi("/api/app-lock/forgot/verify", { ref: forgotRef, otp: code, new_password: pw });
     if (r.status === "success" && r.token) {
