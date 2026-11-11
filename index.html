@@ -4695,6 +4695,102 @@ let state = {
    ========================================================================= */
 function authHeaders() { return state.token ? { "Authorization": "Bearer " + state.token } : {}; }
 
+/* ===== App activity log (owner, 11 Nov 2026) =====
+   Short notes of what happened on this phone (login / PIN / OTP results, each
+   UPI payment step, recharge results, server not reachable, app errors) go
+   to /api/app-events so admin can see why a retailer could not log in or pay
+   (Configuration > Retailer App > App Activity). Never sent: password, PIN,
+   OTP, tokens, keys, UPI ids. Kept on the phone while offline, sent later;
+   the app never waits for it. */
+const APP_BUILD = "2026-11-11";
+const QPL = { q: [], timer: null, busy: false, last: {}, persisted: false, upiAt: null, upiLeft: null,
+  session: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+try { QPL.q = JSON.parse(localStorage.getItem("qp_evq") || "[]") || []; } catch (e) { QPL.q = []; }
+const QPL_FETCH = window.fetch.bind(window);
+function qplStandalone() {
+  try { return !!((window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone); } catch (e) { return false; }
+}
+function qplSave() { try { localStorage.setItem("qp_evq", JSON.stringify(QPL.q)); } catch (e) {} }
+function qplSoon(ms) { if (QPL.timer) return; QPL.timer = setTimeout(function () { QPL.timer = null; qplFlush(); }, ms); }
+function qpLog(e, level, msg, data, mobile) {
+  try {
+    const now = Date.now(), key = e + "|" + (msg || "");
+    if (QPL.last[key] && now - QPL.last[key] < 3000) return;   // same note twice in 3 s
+    QPL.last[key] = now;
+    const ev = { e: e, l: level || "info", t: now, on: navigator.onLine !== false };
+    if (msg) ev.msg = String(msg).slice(0, 300);
+    if (data) ev.d = data;
+    let m = mobile; if (!m) { try { m = curAcct(); } catch (e2) { m = ""; } }
+    if (m) ev.m = String(m).replace(/\D/g, "").slice(-10);
+    QPL.q.push(ev);
+    if (QPL.q.length > 150) QPL.q = QPL.q.slice(-150);
+    qplSave();
+    qplSoon(level === "error" || level === "warn" ? 2000 : 15000);
+  } catch (err) {}
+}
+function qplFlush() {
+  if (QPL.busy || !QPL.q.length || navigator.onLine === false) return;
+  const batch = QPL.q.slice(0, 50);
+  let acct = "", dev = "", stOk = true, auth = {};
+  try { acct = curAcct(); } catch (e) {}
+  try { dev = devId(); } catch (e) {}
+  try { stOk = storageWorks(); } catch (e) {}
+  try { auth = authHeaders(); } catch (e) {}
+  const body = { session: QPL.session, device_id: dev, app_version: APP_BUILD, ua: navigator.userAgent,
+    installed: qplStandalone(), storage_ok: stOk, persisted: QPL.persisted, mobile: acct, events: batch };
+  QPL.busy = true;
+  QPL_FETCH(API_BASE + "/api/app-events", { method: "POST", keepalive: true,
+    headers: Object.assign({ "Content-Type": "application/json" }, auth), body: JSON.stringify(body) })
+    .then(function (r) { if (r.ok) { QPL.q = QPL.q.slice(batch.length); qplSave(); if (QPL.q.length) qplSoon(1000); } })
+    .catch(function () {})
+    .finally(function () { QPL.busy = false; });
+}
+/* Every call to our server: note failures (no internet, server error, slow). */
+window.fetch = function (input, init) {
+  const url = typeof input === "string" ? input : (input && input.url) || "";
+  if (url.indexOf(API_BASE) !== 0 || url.indexOf("/api/app-events") >= 0) return QPL_FETCH(input, init);
+  const path = url.slice(API_BASE.length).split("?")[0].replace(/\/\d+(?=\/|$)/g, "/:id").slice(0, 80);
+  const t0 = Date.now();
+  return QPL_FETCH(input, init).then(function (res) {
+    const ms = Date.now() - t0;
+    if (res.status >= 500) qpLog("api_error", "error", "Server error " + res.status + " on " + path, { path: path, status: res.status, ms: ms });
+    else if (res.status === 429) qpLog("api_busy", "warn", "Too many requests on " + path, { path: path });
+    else if (res.status === 401 || res.status === 403) qpLog("api_denied", "warn", "Not allowed (" + res.status + ") on " + path, { path: path, status: res.status });
+    else if (ms > 15000) qpLog("api_slow", "warn", "Server took " + Math.round(ms / 1000) + " s on " + path, { path: path, ms: ms });
+    return res;
+  }, function (err) {
+    qpLog("api_fail", "error", (navigator.onLine === false ? "No internet" : "Server not reachable") + " on " + path,
+      { path: path, ms: Date.now() - t0, err: String((err && err.message) || err).slice(0, 120) });
+    throw err;
+  });
+};
+window.addEventListener("error", function (ev) {
+  if (!ev || !ev.message) return;   // image / file load errors carry no message
+  qpLog("js_error", "error", ev.message, { src: String(ev.filename || "").split("/").pop().slice(0, 60), line: ev.lineno, col: ev.colno });
+});
+window.addEventListener("unhandledrejection", function (ev) {
+  const r = ev && ev.reason;
+  qpLog("js_error", "error", "Unhandled: " + String((r && r.message) || r || "").slice(0, 200));
+});
+window.addEventListener("online", function () { qpLog("net_online", "info"); qplSoon(500); });
+window.addEventListener("offline", function () { qpLog("net_offline", "warn", "Phone went offline"); });
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) {
+    if (QPL.upiAt && !QPL.upiLeft) { QPL.upiLeft = Date.now(); qpLog("upi_left", "info", "Left QuickPay for the UPI app"); }
+    qplFlush();
+  } else if (QPL.upiLeft) {
+    const secs = Math.round((Date.now() - QPL.upiLeft) / 1000);
+    QPL.upiLeft = null;
+    qpLog("upi_back", "info", "Back in QuickPay after " + secs + " s", { secs: secs });
+  }
+});
+try { if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (v) { QPL.persisted = !!v; }); } catch (e) {}
+setTimeout(function () {
+  let ok = true; try { ok = storageWorks(); } catch (e) {}
+  qpLog("app_open", ok ? "info" : "warn", ok ? null : "This phone is not saving QuickPay data",
+    { standalone: qplStandalone(), online: navigator.onLine !== false, lang: navigator.language || "" });
+}, 0);
+
 async function apiLogin(mobile, password) {
   const res = await fetch(API_BASE + "/api/login", {
     method: "POST",
@@ -5360,6 +5456,7 @@ let toastBusy = false;
 
 function showToast(message, type, duration) {
   type = type || "info";
+  if (type === "error") qpLog("ui_error", "warn", message == null ? "" : String(message));
   duration = duration == null ? 4000 : duration;
   const msg = message == null ? "" : String(message);
 
@@ -5470,10 +5567,12 @@ async function doLogin() {
     LOGIN_ACCT = mobile.replace(/\D/g, "");
     let result = await apiLogin(mobile, password);
     if (result && result.error === "device_reset") {  // this account's key was lost: new id for THIS account only
+      qpLog("device_reset", "warn", "This phone's key for the account was lost - logging in as a new phone", null, mobile);
       resetAcctIdentity();
       result = await apiLogin(mobile, password);
     }
     if (result && result.status === "success" && result.token) {
+      qpLog("login_ok", "info", null, { role: result.role || "" }, mobile);
       applySession(result, mobile);
       if (!storageWorks()) showToast(STORAGE_HELP);
       await loadServices();
@@ -5481,6 +5580,7 @@ async function doLogin() {
       if (result.must_change_password) openForcedPasswordChange(password);
       afterLoginLock();
     } else if (result && result.error === "device_approval_required") {
+      qpLog("device_new", "warn", "New phone for this account - OTP / approval needed", { otp: !!result.otp_available }, mobile);
       try { stSet("qp_dev_ticket", result.device_ticket); stSet("qp_dev_ticket_mobile", mobile);
             stSet("qp_dev_otp", result.otp_available ? "1" : ""); } catch (e) {}
       document.getElementById("login-password").value = "";
@@ -5488,8 +5588,10 @@ async function doLogin() {
     } else {
       errEl.textContent = (result && (result.message || result.error)) || "Login failed. Please check your credentials.";
       errEl.classList.add("show");
+      qpLog("login_fail", "warn", errEl.textContent, { error: (result && result.error) || "" }, mobile);
     }
   } catch (e) {
+    qpLog("login_fail", "error", "Could not reach the server", null, mobile);
     errEl.textContent = "Unable to connect. Please check your connection and try again.";
     errEl.classList.add("show");
   } finally {
@@ -8068,6 +8170,12 @@ async function submitRecharge() {
 }
 
 function renderRechargeResult(kind, body, opts) {
+  try {
+    const bad = kind === "failed" || kind === "network_error" || kind === "error";
+    qpLog("recharge_" + String(kind || "unknown"), bad ? "warn" : "info", body && (body.message || body.error) || "",
+      { id: body && body.recharge_id, amount: Number(state.rc.amount || 0), service: state.rc.serviceType || "mobile",
+        number4: String(state.rc.mobile || "").slice(-4) });
+  } catch (e) {}
   stopPendingAutoCheck();
   const box = document.getElementById("rc-modal-box");
   const mobile = maskMobile(state.rc.mobile);
@@ -10305,6 +10413,7 @@ function goToUpiTopup() { openUpiSheet(); }
 // source "wallet" = Wallet screen's UPI / QR card: HDFC pays by QR there only
 // (owner, 30 Oct 2026); the dashboard keeps the HDFC app buttons, no QR.
 function openUpiSheet(source) {
+  qpLog("upi_open", "info", null, { source: source || "" });
   const card = document.getElementById("upi-form-card");
   const backdrop = document.getElementById("upi-sheet-backdrop");
   dismissUpiBanner();
@@ -10626,6 +10735,7 @@ function buildHdfcPhonePeLink(mobile, amount) {
 // GPay has no pre-filled "send money" link; a typed-in UPI ID pays (owner
 // tested 28 Oct 2026), so copy it and open GPay.
 function payHdfcGpayCopy() {
+  qpLog("upi_app", "info", "HDFC · gpay (copy UPI ID)", { pg: "hdfc", app: "gpay_copy" });
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
   if (mob.length !== 10 || !state.upi.amount) { showToast("Please start again."); return; }
   var vpa = hdfcRetailerVpa(mob);
@@ -10643,6 +10753,7 @@ function payHdfcGpayCopy() {
   }
 }
 function payHdfcWith(app) {
+  qpLog("upi_app", "info", "HDFC · " + app, { pg: "hdfc", app: app });
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
   if (mob.length !== 10 || !state.upi.amount) { showToast("Please start again."); return; }
   state.upi.paymentUrl = buildHdfcAppLink(app, mob, state.upi.amount);
@@ -10653,6 +10764,7 @@ function payHdfcWith(app) {
 // GPay / PhonePe reject the HDFC sub-VPA via a direct intent, but they DO
 // accept it when the same string is scanned as a QR. So show the QR in-app.
 function showHdfcQr() {
+  qpLog("upi_qr", "info", "HDFC QR shown", { pg: "hdfc" });
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
   if (mob.length !== 10 || !state.upi.amount) { showToast("Please start again."); return; }
   // Shape "R1" (owner tests 10 Nov 2026 on 7020026638: 4/4 paid in GPay, also on
@@ -10735,6 +10847,7 @@ function buildIciciAppLink(app, mobile, amount) {
   return "intent://pay?" + q + "#Intent;scheme=upi;action=android.intent.action.VIEW;package=" + pkg + ";end";
 }
 function payWithApp(app) {
+  qpLog("upi_app", "info", (state.upi.pg || "") + " · " + app, { pg: state.upi.pg || "", app: app });
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
   if (mob.length !== 10 || !state.upi.amount) { showToast("Please start again."); return; }
   const link = buildIciciAppLink(app, mob, state.upi.amount);
@@ -10787,7 +10900,9 @@ function renderUpiAppChooser(pg) {
 // Launch the chosen UPI app and watch for the credit via a slim non-blocking
 // banner (no confusing modal left on the dashboard).
 function launchUpiAndWatch() {
-  if (!state.upi.paymentUrl) { showToast("Payment link missing. Please try again."); return; }
+  if (!state.upi.paymentUrl) { qpLog("upi_fail", "error", "Payment link missing"); showToast("Payment link missing. Please try again."); return; }
+  QPL.upiAt = Date.now(); QPL.upiLeft = null;
+  qpLog("upi_launch", "info", "Opening UPI app", { pg: state.upi.pg || "", amount: Number(state.upi.amount || 0), ref: String(state.upi.orderId || "").slice(0, 40) });
   saveUpiSession();
   var url = state.upi.paymentUrl;
   state.upi.bannerMode = true;
@@ -10805,6 +10920,8 @@ function showUpiBanner() {
   b.hidden = false;
 }
 function updateUpiBannerSuccess(amount) {
+  qpLog("upi_paid", "info", "Payment credited", { amount: Number(amount || 0), secs: QPL.upiAt ? Math.round((Date.now() - QPL.upiAt) / 1000) : null });
+  QPL.upiAt = null;
   var b = document.getElementById("upi-banner");
   var t = document.getElementById("upi-banner-text");
   if (!b) return;
@@ -10815,6 +10932,7 @@ function updateUpiBannerSuccess(amount) {
   state.upi.bannerTimer = setTimeout(dismissUpiBanner, 4000);
 }
 function updateUpiBannerPending() {
+  qpLog("upi_pending", "warn", "No credit yet", { amount: Number(state.upi.amount || 0), secs: QPL.upiAt ? Math.round((Date.now() - QPL.upiAt) / 1000) : null, pg: state.upi.pg || "" });
   var t = document.getElementById("upi-banner-text");
   if (t) t.textContent = "Taking a little longer… balance updates automatically";
   if (state.upi.bannerTimer) clearTimeout(state.upi.bannerTimer);
@@ -13406,6 +13524,8 @@ async function unlockWith(body) {
   LOCK.busy = true; lockErr("");
   try {
     const r = await lockApi("/api/app-lock/unlock", body);
+    qpLog(r.status === "success" ? "pin_ok" : "pin_fail", r.status === "success" ? "info" : "warn",
+      r.status === "success" ? null : (r.message || r.error || "Could not unlock"), { bio: !!body.webauthn, error: r.error || "" });
     if (r.status === "success" && r.token) {
       applySession(r);
       if (LOCK.switching) { LOCK.switching = false; markActive(); location.reload(); return; }
@@ -13495,6 +13615,7 @@ function addAnotherAccount() {
 }
 
 function lockToPassword(msg) {
+  qpLog("pin_to_password", "warn", msg || "Asked for the password instead of the PIN");
   closeLock();
   state.token = null; localStorage.removeItem("qp_token");
   try { sessionStorage.setItem("qp_forgot_pin", "1"); } catch (e) {}
@@ -13667,6 +13788,7 @@ async function pendingOtpSend() {
   btn.disabled = true; note.textContent = "Sending OTP...";
   try {
     const r = await lockApi("/api/app-lock/otp/send", { ticket: t });
+    qpLog(r.ok ? "otp_sent" : "otp_fail", r.ok ? "info" : "warn", r.message || "", null, LOGIN_ACCT);
     note.textContent = r.message || "";
     if (r.ok) {
       pendingOtpRef = r.ref; document.getElementById("lp-otp-entry").hidden = false;
@@ -13685,6 +13807,7 @@ async function pendingOtpVerify() {
   btn.disabled = true; note.textContent = "Checking...";
   try {
     const r = await lockApi("/api/app-lock/otp/verify", { ticket: t, ref: pendingOtpRef, otp: code });
+    qpLog(r.status === "success" ? "otp_ok" : "otp_fail", r.status === "success" ? "info" : "warn", r.message || "", null, mob);
     if (r.status === "success" && r.token) {
       cancelPending();
       applySession(r, mob);
@@ -13717,6 +13840,7 @@ async function forgotSend() {
   btn.disabled = true; note.textContent = "Sending OTP...";
   try {
     const r = await lockApi("/api/app-lock/forgot/send", { mobile: mobile });
+    qpLog(r.ok ? "forgot_otp_sent" : "forgot_otp_fail", r.ok ? "info" : "warn", r.message || "", null, mobile);
     note.textContent = r.message || "";
     if (r.ok) {
       forgotRef = r.ref; document.getElementById("lf-step2").hidden = false;
@@ -13738,6 +13862,8 @@ async function forgotVerify() {
   LOGIN_ACCT = mobile;
   try {
     const r = await lockApi("/api/app-lock/forgot/verify", { ref: forgotRef, otp: code, new_password: pw });
+    qpLog(r.status === "success" ? "forgot_ok" : "forgot_fail", "warn",
+      r.status === "success" ? "Password reset with WhatsApp OTP" : (r.message || "Could not reset"), null, mobile);
     if (r.status === "success" && r.token) {
       try { sessionStorage.setItem("qp_forgot_pin", "1"); } catch (e) {}
       hideForgot();
