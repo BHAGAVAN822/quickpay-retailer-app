@@ -2177,6 +2177,7 @@ body.is-channel .retailer-only{display:none !important;}
 .kyc-nudge-card h3{margin:0 0 4px;font-size:18px;}
 .kyc-nudge-card p{margin:0 0 14px;font-size:14px;color:var(--text-secondary,#475569);}
 .kyc-nudge-list{list-style:none;margin:12px 0 16px;padding:0;font-size:14px;}
+.kyc-nudge-card p.kyc-nudge-offer{background:#fef3c7;color:#92400e;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13.5px;}
 .kyc-nudge-list li{padding:5px 0;display:flex;justify-content:space-between;gap:8px;}
 .kyc-nudge-list li.done{color:#15803d;}
 .kyc-nudge-list li.todo{color:#b91c1c;font-weight:600;}
@@ -13054,6 +13055,7 @@ function showKycNudge(k) {
   box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
   box.innerHTML = '<div class="kyc-nudge-card"><h3>Complete your KYC</h3>'
     + "<p>Your KYC is only <b>" + k.score + "%</b> complete. It takes 5 minutes.</p>"
+    + '<p class="kyc-nudge-offer">🎁 Get <b>extra margin</b> once your KYC is approved.</p>'
     + '<div class="kyc-score-bar"><span style="width:' + k.score + '%"></span></div>'
     + '<ul class="kyc-nudge-list">' + parts + "</ul>"
     + '<div class="kyc-nudge-actions"><button type="button" class="btn" onclick="closeKycNudge()">Later</button>'
