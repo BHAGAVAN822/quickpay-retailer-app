@@ -4485,6 +4485,7 @@ body.qp-locked{overflow:hidden;}
                     <option value="fssai">FSSAI licence</option>
                     <option value="trade_license">Trade licence</option>
                     <option value="other_gov">Other government licence</option>
+                    <option value="cancelled_cheque">Cancelled cheque (shop's current account)</option>
                   </select>
                 </div>
                 <label class="kyc-declare"><input type="checkbox" id="kyc-f-declare"> I confirm these documents are mine and the details are correct.</label>
@@ -12998,7 +12999,7 @@ async function downloadNetReportPdf() { return nrDownload("pdf"); }
    Photos are shrunk on the phone (max 1600 px JPEG) before upload. */
 const KYC_DOCS = [
   ["pan_image", "PAN card"], ["aadhaar_front", "Aadhaar – front"], ["aadhaar_back", "Aadhaar – back"],
-  ["shop_photo", "Shop photo (with board)"], ["address_proof", "Business proof (GST / Shop Act / Udyam / licence)"],
+  ["shop_photo", "Shop photo (with board)"], ["address_proof", "Business proof (GST / Shop Act / Udyam / licence / cancelled cheque)"],
 ];
 const KYC_FIELDS = { "kyc-f-name": "full_name", "kyc-f-dob": "dob", "kyc-f-a4": "aadhaar_last4", "kyc-f-shop": "shop_name",
   "kyc-f-addr": "shop_address", "kyc-f-city": "city", "kyc-f-pin": "pincode", "kyc-f-ptype": "address_proof_type" };
@@ -13166,6 +13167,11 @@ async function uploadKycDoc(doc, input) {
     }
     state.kyc = await kycCall("/document", body);
     renderKyc();
+    if (state.kyc.ai_rejected) { // the AI check deleted it at once: say why
+      showFieldError("kyc-form-error", "Photo not accepted: " + (state.kyc.ai_rejected.reason || "please upload the right document") + ".");
+      showToast("Photo not accepted - see the reason and upload again.", "error", 6000);
+      return;
+    }
     const filled = state.kyc.ai_filled || [];
     showToast(filled.length ? "Filled from photo: " + filled.join(", ") + ". Please check." : "Uploaded.", "success", filled.length ? 6000 : 3000);
   } catch (e) {
