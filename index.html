@@ -2165,6 +2165,27 @@ body.is-channel .retailer-only{display:none !important;}
 .kyc-doc .ok{color:#15803d;font-size:12px;font-weight:600;}
 .kyc-doc .redo{color:#b91c1c;font-size:12px;font-weight:700;}
 .kyc-doc .no{color:var(--text-secondary);font-size:12px;}
+.kyc-doc .redo-note{display:block;color:#b91c1c;font-size:12px;font-weight:400;margin-top:2px;}
+.kyc-score{margin:4px 0 12px;}
+.verified-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:999px;padding:3px 10px;vertical-align:middle;white-space:nowrap;}
+.verified-chip i{font-size:14px;}
+.dash-verified{margin-top:-4px;}
+.net-tag.kyc{background:#f1f5f9;color:#475569;}
+.kyc-nudge{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px;}
+@media (min-width:640px){.kyc-nudge{align-items:center;}}
+.kyc-nudge-card{width:100%;max-width:420px;background:var(--color-bg-surface,#fff);color:var(--color-text-primary,#0f172a);border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);}
+.kyc-nudge-card h3{margin:0 0 4px;font-size:18px;}
+.kyc-nudge-card p{margin:0 0 14px;font-size:14px;color:var(--text-secondary,#475569);}
+.kyc-nudge-list{list-style:none;margin:12px 0 16px;padding:0;font-size:14px;}
+.kyc-nudge-list li{padding:5px 0;display:flex;justify-content:space-between;gap:8px;}
+.kyc-nudge-list li.done{color:#15803d;}
+.kyc-nudge-list li.todo{color:#b91c1c;font-weight:600;}
+.kyc-nudge-actions{display:flex;gap:8px;}
+.kyc-nudge-actions .btn{flex:1 1 0;}
+.net-tag.kyc.ok{background:#dcfce7;color:#15803d;}
+.kyc-score-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px;color:var(--color-text-primary);}
+.kyc-score-bar{height:8px;border-radius:999px;background:var(--color-bg-muted,#f1f5f9);overflow:hidden;}
+.kyc-score-bar > span{display:block;height:100%;background:#16a34a;border-radius:999px;transition:width .3s;}
 #kyc-form{margin-top:12px;}
 #kyc-form select{width:100%;padding:12px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);background:#fff;}
 .kyc-declare{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:12px 0 8px;color:var(--color-text-primary);}
@@ -3219,6 +3240,7 @@ body.qp-locked{overflow:hidden;}
         <div class="dash-hero-row">
           <div class="dash-greeting-col">
             <h2 id="dash-greeting">Good morning</h2>
+            <div class="dash-verified" id="dash-verified" hidden><span class="verified-chip">Verified shop ✓</span></div>
             <div class="dash-subline">
             <div class="sub" id="dash-date">Loading today's summary…</div>
             <div class="dash-updated">
@@ -4433,6 +4455,10 @@ body.qp-locked{overflow:hidden;}
                 <div class="kyc-label">Documents</div>
                 <span class="kyc-badge" id="kyc-state-badge">…</span>
               </div>
+              <div class="kyc-score" id="kyc-score" hidden>
+                <div class="kyc-score-top"><span>KYC complete</span><span id="kyc-score-pct">0%</span></div>
+                <div class="kyc-score-bar"><span id="kyc-score-fill" style="width:0%"></span></div>
+              </div>
               <div class="kyc-reject" id="kyc-reject" hidden></div>
               <div id="kyc-doc-rows"></div>
               <div id="kyc-form">
@@ -4450,15 +4476,15 @@ body.qp-locked{overflow:hidden;}
                   <div class="settings-field"><label for="kyc-f-city">City / village</label><input id="kyc-f-city"></div>
                   <div class="settings-field"><label for="kyc-f-pin">Pincode</label><input id="kyc-f-pin" inputmode="numeric" maxlength="6"></div>
                 </div>
-                <div class="settings-field"><label for="kyc-f-ptype">Address proof type</label>
+                <div class="settings-field"><label for="kyc-f-ptype">Business proof type</label>
                   <select id="kyc-f-ptype">
                     <option value="">Select</option>
-                    <option value="electricity_bill">Electricity bill</option>
-                    <option value="rent_agreement">Rent agreement</option>
+                    <option value="gst">GST certificate</option>
                     <option value="shop_act">Shop Act / Gumasta licence</option>
                     <option value="udyam">Udyam certificate</option>
-                    <option value="gst">GST certificate</option>
-                    <option value="other">Other</option>
+                    <option value="fssai">FSSAI licence</option>
+                    <option value="trade_license">Trade licence</option>
+                    <option value="other_gov">Other government licence</option>
                   </select>
                 </div>
                 <label class="kyc-declare"><input type="checkbox" id="kyc-f-declare"> I confirm these documents are mine and the details are correct.</label>
@@ -6735,6 +6761,7 @@ function dashQuickRecharge(ev) {
 }
 
 async function loadDashboard() {
+  loadVerifiedBadge();
   const now = new Date();
   const hr = now.getHours();
   const greetWord = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
@@ -12293,11 +12320,13 @@ function renderNetPeople() {
   box.innerHTML = list.map((p) => {
     const dt = p.role !== "retailer" ? '<span class="net-tag">DT</span>' : "";
     const auto = p.auto && p.auto.active ? '<span class="net-tag auto' + (state.net.summary && state.net.summary.auto_paused ? " off" : "") + '">AUTO ₹' + p.auto.amount + "</span>" : "";
+    const kyc = p.role === "retailer" && typeof p.kyc_score === "number"
+      ? '<span class="net-tag kyc' + (p.kyc === "approved" ? " ok" : "") + '">' + (p.kyc === "approved" ? "KYC ✓ " : "KYC ") + p.kyc_score + "%</span>" : "";
     const sub = [p.upline ? "via " + p.upline : "", p.today_recharges ? "Today " + netMoney(p.today_sale) + " · " + p.today_recharges : "No sale today"]
       .filter(Boolean).join(" · ");
     const nameCls = p.role === "retailer" ? 'net-name link" onclick="openNetRetailer(' + p.id + ')' : "net-name";
     const tel = netTelOk(p.mobile) ? '<a class="net-tel" href="tel:+91' + p.mobile + '">' + p.mobile + "</a>" : escapeHtml(p.mobile || "");
-    return '<div class="net-row"><div class="net-main"><div class="' + nameCls + '">' + escapeHtml(p.name) + dt + auto + '</div><div class="net-sub">' + [tel, escapeHtml(sub)].filter(Boolean).join(" · ") + "</div></div>"
+    return '<div class="net-row"><div class="net-main"><div class="' + nameCls + '">' + escapeHtml(p.name) + dt + auto + kyc + '</div><div class="net-sub">' + [tel, escapeHtml(sub)].filter(Boolean).join(" · ") + "</div></div>"
       + '<div class="net-bal' + (p.low ? " low" : "") + '">' + netMoney(p.balance) + "</div>"
       + netCallBtn(p.mobile, p.name) + '<button type="button" class="btn sm primary" onclick="openNetSend(' + p.id + ')">Send</button></div>';
   }).join("");
@@ -12520,12 +12549,17 @@ function openNetAddRetailer() {
   };
 }
 
+const NET_KYC_LABEL = { approved: "Approved", submitted: "Waiting for review", rejected: "Needs correction", draft: "Not submitted", none: "Not started" };
+function netKycText(p) {
+  const st = NET_KYC_LABEL[p.kyc || "none"] || p.kyc || "-";
+  return typeof p.kyc_score === "number" ? st + " · " + p.kyc_score + "%" : st;
+}
 function openNetRetailer(pid) {
   const p = state.net.people.find((x) => x.id === pid);
   if (!p) return;
   netSheet(p.name,
     '<div class="net-cred"><div><span>Mobile / login</span><b>' + escapeHtml(p.mobile) + "</b></div><div><span>Balance</span><span>" + netMoney(p.balance)
-    + "</span></div><div><span>Today</span><span>" + netMoney(p.today_sale) + " · " + p.today_recharges + "</span></div><div><span>KYC</span><span>" + escapeHtml(p.kyc || "-") + "</span></div></div>"
+    + "</span></div><div><span>Today</span><span>" + netMoney(p.today_sale) + " · " + p.today_recharges + "</span></div><div><span>KYC</span><span>" + escapeHtml(netKycText(p)) + "</span></div></div>"
     + (netTelOk(p.mobile) ? '<div class="net-contact"><a class="call" href="tel:+91' + p.mobile + '"><i class="ti ti-phone"></i> Call</a>'
       + '<a class="wa" href="https://wa.me/91' + p.mobile + '" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a></div>' : "")
     + '<button type="button" class="btn primary block" onclick="openNetSend(' + pid + ')">Send balance</button>'
@@ -12964,7 +12998,7 @@ async function downloadNetReportPdf() { return nrDownload("pdf"); }
    Photos are shrunk on the phone (max 1600 px JPEG) before upload. */
 const KYC_DOCS = [
   ["pan_image", "PAN card"], ["aadhaar_front", "Aadhaar – front"], ["aadhaar_back", "Aadhaar – back"],
-  ["shop_photo", "Shop photo (with board)"], ["address_proof", "Address proof"],
+  ["shop_photo", "Shop photo (with board)"], ["address_proof", "Business proof (GST / Shop Act / Udyam / licence)"],
 ];
 const KYC_FIELDS = { "kyc-f-name": "full_name", "kyc-f-dob": "dob", "kyc-f-a4": "aadhaar_last4", "kyc-f-shop": "shop_name",
   "kyc-f-addr": "shop_address", "kyc-f-city": "city", "kyc-f-pin": "pincode", "kyc-f-ptype": "address_proof_type" };
@@ -12982,22 +13016,82 @@ async function loadKyc() {
   try { state.kyc = await kycCall(""); renderKyc(); } catch (e) { /* card stays as is */ }
 }
 
+/* "Verified shop ✓" (owner, 13 Nov 2026): shown to a retailer whose KYC the admin approved. */
+function renderVerifiedBadge() {
+  const ok = !isChannelRole() && !!(state.kyc && state.kyc.state === "approved");
+  const el = document.getElementById("dash-verified");
+  if (el) el.hidden = !ok;
+}
+async function loadVerifiedBadge() {
+  // once per logged-in account (one phone can switch accounts)
+  const who = String(state.partnerId || state.mobile || "");
+  if (isChannelRole() || state.kycBadgeFor === who) { renderVerifiedBadge(); return; }
+  state.kycBadgeFor = who;
+  state.kyc = null;
+  try { state.kyc = await kycCall(""); } catch (e) { /* no badge */ }
+  renderVerifiedBadge();
+  maybeShowKycNudge();
+}
+
+/* KYC reminder (owner, 13 Nov 2026): a retailer whose KYC is below 60% sees this once a day. */
+const KYC_NUDGE_BELOW = 60;
+function maybeShowKycNudge() {
+  const k = state.kyc;
+  if (isChannelRole() || !k || typeof k.score !== "number" || k.score >= KYC_NUDGE_BELOW) return;
+  if (k.state === "submitted" || k.state === "approved") return;
+  const key = "qp_kyc_nudge_" + (state.partnerId || state.mobile || "");
+  const today = new Date().toLocaleDateString("en-CA");
+  try { if (localStorage.getItem(key) === today) return; localStorage.setItem(key, today); } catch (e) { /* show anyway */ }
+  setTimeout(() => showKycNudge(k), 2500);
+}
+function showKycNudge(k) {
+  if (document.getElementById("kyc-nudge")) return;
+  const parts = (k.score_parts || []).map((p) =>
+    '<li class="' + (p.done ? "done" : "todo") + '"><span>' + (p.done ? "✓ " : "• ") + escapeHtml(p.label) + "</span><span>" + p.points + "%</span></li>").join("");
+  const box = document.createElement("div");
+  box.className = "kyc-nudge"; box.id = "kyc-nudge";
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+  box.innerHTML = '<div class="kyc-nudge-card"><h3>Complete your KYC</h3>'
+    + "<p>Your KYC is only <b>" + k.score + "%</b> complete. It takes 5 minutes.</p>"
+    + '<div class="kyc-score-bar"><span style="width:' + k.score + '%"></span></div>'
+    + '<ul class="kyc-nudge-list">' + parts + "</ul>"
+    + '<div class="kyc-nudge-actions"><button type="button" class="btn" onclick="closeKycNudge()">Later</button>'
+    + '<button type="button" class="btn primary" onclick="closeKycNudge();goToSettingsTab(\'profile\');'
+    + 'setTimeout(()=>{const c=document.getElementById(\'settings-kyc-card\');if(c)c.scrollIntoView({behavior:\'smooth\'});},400)">Complete KYC</button></div></div>';
+  box.addEventListener("click", (ev) => { if (ev.target === box) closeKycNudge(); });
+  document.body.appendChild(box);
+  qpLog && qpLog("kyc_nudge", "info", "KYC " + k.score + "%");
+}
+function closeKycNudge() { const el = document.getElementById("kyc-nudge"); if (el) el.remove(); }
+
 function renderKyc() {
   const k = state.kyc;
   if (!k) return;
+  renderVerifiedBadge();
   const badge = document.getElementById("kyc-state-badge");
   badge.textContent = k.state === "approved" ? "Approved ✓" : k.state_label;
   badge.className = "kyc-badge " + k.state;
   const rej = document.getElementById("kyc-reject");
   rej.hidden = k.state !== "rejected";
   rej.textContent = k.reject_reason ? "Please fix: " + k.reject_reason : "";
+  // KYC % (13 Nov 2026): Aadhaar, PAN, shop location, shop photo, business proof - 20 each
+  const sc = document.getElementById("kyc-score");
+  sc.hidden = typeof k.score !== "number";
+  if (typeof k.score === "number") {
+    document.getElementById("kyc-score-pct").textContent = k.score + "%";
+    document.getElementById("kyc-score-fill").style.width = Math.max(0, Math.min(100, k.score)) + "%";
+  }
+  const redoDocs = k.redo_docs || [], redoNotes = k.redo_notes || {};
   document.getElementById("kyc-doc-rows").innerHTML = KYC_DOCS.map(([doc, label]) => {
-    const has = k.documents[doc], redo = k.redo[doc];
+    const has = k.documents[doc], redo = Array.isArray(k.redo_docs) ? redoDocs.indexOf(doc) >= 0 : k.redo[doc];
+    const note = redoNotes[doc] ? '<span class="redo-note">' + escapeHtml(redoNotes[doc]) + "</span>" : "";
     const tag = redo ? '<span class="redo">Upload again</span>' : has ? '<span class="ok">✓ Uploaded</span>' : '<span class="no">Not uploaded</span>';
     const accept = doc === "address_proof" ? "image/*,application/pdf" : "image/*";
-    const btn = k.editable ? '<label class="btn sm">' + (has ? "Change" : "Upload")
-      + '<input type="file" accept="' + accept + '" hidden onchange="uploadKycDoc(\'' + doc + '\', this)"></label>' : "";
-    return '<div class="kyc-doc"><span class="kyc-doc-name">' + escapeHtml(label) + "</span>" + tag + btn + "</div>";
+    // Shop photo: camera only, taken now at the shop (owner, 13 Nov 2026); other documents may come from the gallery
+    const cam = doc === "shop_photo";
+    const btn = k.editable ? '<label class="btn sm">' + (cam ? (has ? "Retake" : "Take photo") : (has ? "Change" : "Upload"))
+      + '<input type="file" accept="' + accept + '"' + (cam ? ' capture="environment"' : "") + ' hidden onchange="uploadKycDoc(\'' + doc + '\', this)"></label>' : "";
+    return '<div class="kyc-doc"><span class="kyc-doc-name">' + escapeHtml(label) + note + "</span>" + tag + btn + "</div>";
   }).join("");
   const d = k.details;
   Object.entries(KYC_FIELDS).forEach(([id, key]) => {
@@ -13041,15 +13135,36 @@ function kycShrink(file) {
   });
 }
 
+/* GPS at the moment the shop photo is taken (null when location is off / blocked). */
+function kycPhotoGps() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0) }),
+      () => resolve(null), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  });
+}
+
 async function uploadKycDoc(doc, input) {
   const file = input.files && input.files[0];
   input.value = "";
   if (!file) return;
   hideFieldError("kyc-form-error");
+  const isShop = doc === "shop_photo";
+  if (isShop && file.lastModified && Date.now() - file.lastModified > 30 * 60 * 1000) {
+    showFieldError("kyc-form-error", "Please take a new photo of your shop now, standing in front of it.");
+    return;
+  }
   showToast(state.kyc && state.kyc.ai_enabled ? "Uploading and reading the photo…" : "Uploading…", "info", 4000);
   try {
     const data = await kycShrink(file);
-    state.kyc = await kycCall("/document", { doc: doc, data: data });
+    const body = { doc: doc, data: data };
+    if (isShop) {
+      const gps = await kycPhotoGps();
+      body.photo_meta = Object.assign({ camera: true, taken_at: file.lastModified || Date.now() }, gps || {});
+      if (!gps) showToast("Location is off - turn on location for the shop photo check.", "info", 5000);
+    }
+    state.kyc = await kycCall("/document", body);
     renderKyc();
     const filled = state.kyc.ai_filled || [];
     showToast(filled.length ? "Filled from photo: " + filled.join(", ") + ". Please check." : "Uploaded.", "success", filled.length ? 6000 : 3000);
@@ -13132,6 +13247,7 @@ function setShopLocation() {
         state.shopLocation = body;
         renderShopLocation(body);
         showToast("Shop location saved.", "success");
+        loadKyc(); // the server fills the shop address from this location
         return;
       }
       showFieldError("kyc-loc-error", (body && body.message) || "Could not save. Try again.");
