@@ -14039,7 +14039,7 @@ async function otpLoginSend() {
       btn.classList.remove("primary");
       document.getElementById("lo-otp").value = "";
       document.getElementById("lo-otp").focus();
-    } else if (r.off) {
+    } else if (r.off || r.httpStatus === 404) {   // OTP login switched off / WhatsApp down / old server
       setLoginMode("password", false);
       const er = document.getElementById("login-error"); er.textContent = r.message || "Log in with your password."; er.classList.add("show");
     } else note.textContent = r.message || "Could not send the OTP. Try again.";
