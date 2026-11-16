@@ -3000,6 +3000,24 @@ body.qp-locked{overflow:hidden;}
 .login-forgot .lf-sub{font-size:13.5px;color:var(--text-secondary);text-align:center;margin:0 0 16px;}
 .login-forgot .lp-note{font-size:13px;color:var(--text-secondary);min-height:18px;margin-top:10px;text-align:center;}
 .login-forgot-link{display:block;margin:10px auto 0;}
+/* Login with WhatsApp OTP + Show password + password checklist (owner, 16 Nov 2026) */
+.lo-mode[hidden]{display:none;}
+.lo-mode .lp-note{font-size:13.5px;color:var(--text-secondary);min-height:18px;margin-top:10px;text-align:center;}
+.lo-to{font-size:14px;color:var(--text-secondary);text-align:center;margin:12px 0 10px;}
+.lo-switch,.login-card .login-forgot-link{display:block;margin:14px auto 0;font-size:15px;color:#c2410c !important;text-decoration:underline;}
+#lo-otp{font-size:24px;letter-spacing:.35em;text-align:center;}
+.pw-wrap{position:relative;display:block;}
+.pw-wrap input{padding-right:84px !important;width:100%;}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;gap:4px;
+  border:0;background:#f1f5f9;color:#0f172a;border-radius:8px;padding:7px 10px;font-size:13.5px;font-weight:700;cursor:pointer;}
+.pw-eye i{font-size:17px;}
+.pw-rules{list-style:none;margin:-6px 0 14px;padding:0;font-size:14px;line-height:1.7;}
+.pw-rules li{color:#64748b;}
+.pw-rules li::before{content:"○";display:inline-block;width:20px;font-weight:700;}
+.pw-rules li.ok{color:#15803d;font-weight:600;}
+.pw-rules li.ok::before{content:"✓";}
+.pw-rules li.bad{color:#b91c1c;font-weight:600;}
+.btn.pw-wait{opacity:.55;}
 
 /* ===== Electricity bill (owner, 26 Oct 2026) ===== */
 .bill-board{padding:12px 14px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);font-weight:600;background:var(--color-bg-muted,#f8fafc);}
@@ -3080,7 +3098,7 @@ body.qp-locked{overflow:hidden;}
     <div id="login-forgot" class="login-forgot" hidden>
       <h3>Forgot password</h3>
       <p class="lf-sub">We send an OTP to your registered number's WhatsApp.</p>
-      <p class="lf-sub lf-wiped"><i class="ti ti-info-circle" aria-hidden="true"></i> Normally QuickPay opens with your app PIN. If it asks for the password again on the same phone, QuickPay's saved data was cleared from this phone - by a cleaner app, "Clear history / Clear data" in Chrome, or full phone storage. Keep Chrome out of the cleaner app and do not clear Chrome's site data.</p>
+      <p class="lf-sub lf-wiped"><i class="ti ti-info-circle" aria-hidden="true"></i> Tip: QuickPay opens with your 4-digit PIN. If it asks to log in again, a cleaner app or "Clear data" in Chrome removed QuickPay's data.</p>
       <div class="field-group"><label for="lf-mobile">Mobile Number</label>
         <input type="tel" id="lf-mobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number"></div>
       <button type="button" class="btn primary block lg" id="lf-send" onclick="forgotSend()"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send OTP on WhatsApp</button>
@@ -3088,9 +3106,10 @@ body.qp-locked{overflow:hidden;}
         <div class="field-group"><label for="lf-otp">OTP</label>
           <input type="text" id="lf-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP"></div>
         <div class="field-group"><label for="lf-pw">New password</label>
-          <input type="password" id="lf-pw" autocomplete="new-password" placeholder="At least 8 letters + numbers"></div>
+          <input type="password" id="lf-pw" autocomplete="new-password" placeholder="Example: ramesh12"></div>
         <div class="field-group"><label for="lf-pw2">Confirm new password</label>
-          <input type="password" id="lf-pw2" autocomplete="new-password"></div>
+          <input type="password" id="lf-pw2" autocomplete="new-password" placeholder="Type the same password again"></div>
+        <ul class="pw-rules" id="lf-rules"></ul>
         <button type="button" class="btn primary block lg" id="lf-save" onclick="forgotVerify()">Set password &amp; log in</button>
       </div>
       <div class="lp-note" id="lf-note" aria-live="polite"></div>
@@ -3101,12 +3120,28 @@ body.qp-locked{overflow:hidden;}
       <label for="login-mobile">Mobile Number</label>
       <input type="tel" id="login-mobile" name="mobile" placeholder="10-digit mobile number" maxlength="10" inputmode="numeric" autocomplete="username" aria-required="true">
     </div>
+    <!-- Login with WhatsApp OTP, no password (owner, 16 Nov 2026) -->
+    <div id="login-otp-mode" class="lo-mode">
+      <button type="button" class="btn primary block lg" id="lo-send" onclick="otpLoginSend()"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Get OTP on WhatsApp</button>
+      <div id="lo-step2" hidden>
+        <p class="lo-to" id="lo-to"></p>
+        <p class="lf-sub lf-wiped"><i class="ti ti-shield-lock" aria-hidden="true"></i> Do not tell this OTP to anyone. QuickPay never calls you to ask for it.</p>
+        <div class="field-group"><label for="lo-otp">OTP from WhatsApp</label>
+          <input type="text" id="lo-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------"></div>
+        <button type="button" class="btn primary block lg" id="lo-verify" onclick="otpLoginVerify()">Log in</button>
+      </div>
+      <div class="lp-note" id="lo-note" aria-live="polite"></div>
+      <button type="button" class="ql-link lp-back lo-switch" onclick="setLoginMode('password', true)">Log in with password instead</button>
+    </div>
+    <div id="login-pw-mode" class="lo-mode" hidden>
     <div class="field-group" style="margin-bottom:22px;">
       <label for="login-password">Password</label>
       <input type="password" id="login-password" name="password" placeholder="Password" autocomplete="current-password" aria-required="true">
     </div>
     <button class="btn primary block lg" id="login-btn" onclick="doLogin()">Sign In</button>
     <button type="button" class="ql-link lp-back login-forgot-link" onclick="showForgot()">Forgot password?</button>
+    <button type="button" class="ql-link lp-back lo-switch" onclick="setLoginMode('otp', true)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Log in with WhatsApp OTP</button>
+    </div>
     </div>
   </div>
 </div>
@@ -3128,7 +3163,7 @@ body.qp-locked{overflow:hidden;}
         <button type="button" onclick="lockKey('0')">0</button>
         <button type="button" class="ql-fn" onclick="lockKey('back')" aria-label="Delete"><i class="ti ti-backspace"></i></button>
       </div>
-      <button type="button" class="ql-link" id="ql-alt" onclick="lockAlt()">Forgot PIN? Log in with password</button>
+      <button type="button" class="ql-link" id="ql-alt" onclick="lockAlt()">Forgot PIN? Log in again</button>
       <button type="button" class="ql-link" id="ql-switch" onclick="openSwitchAccount()" hidden><i class="ti ti-switch-horizontal" aria-hidden="true"></i> Switch account</button>
       <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--color-text-muted,#94A3B8);">मदतीसाठी <a href="tel:9822713797" style="color:inherit;font-weight:700;text-decoration:none;">📞 9822713797</a></div>
     </div>
@@ -4527,11 +4562,12 @@ body.qp-locked{overflow:hidden;}
                   <input type="password" id="settings-pw-confirm" autocomplete="new-password" aria-label="Confirm password">
                 </div>
               </div>
+              <ul class="pw-rules" id="settings-pw-rules"></ul>
               <div class="settings-actions">
                 <button type="button" class="btn primary" id="settings-pw-submit" onclick="submitSettingsPassword()" style="min-height:44px;">Update Password</button>
                 <button type="button" class="btn" onclick="toggleSettingsPasswordForm(false)" style="min-height:44px;">Cancel</button>
               </div>
-              <div class="settings-note" id="settings-pw-note">Minimum 8 characters. Must be different from your current password.</div>
+              <div class="settings-note" id="settings-pw-note">Must be different from your current password.</div>
             </div>
             <div class="settings-warn">Never share password, OTP or authentication codes.</div>
           </div>
@@ -5652,6 +5688,7 @@ function goTo(screen, opts) {
     document.getElementById("screen-login-wrap").style.display = "flex";
     document.getElementById("bottom-nav").style.display = "none";
     if (window.qpInstallHide) window.qpInstallHide();
+    if (typeof initLoginMode === "function") initLoginMode();
     return;
   }
   document.getElementById("screen-login-wrap").style.display = "none";
@@ -12093,12 +12130,8 @@ async function submitSettingsPassword() {
     setNote("Please fill in all three fields.", true);
     return;
   }
-  if (next.length < SETTINGS_PW_MIN_LENGTH) {
-    setNote("New password must be at least " + SETTINGS_PW_MIN_LENGTH + " characters.", true);
-    return;
-  }
-  if (next !== confirm) {
-    setNote("New password and confirmation do not match.", true);
+  if (!pwRulesPass("settings-pw-new", "settings-pw-confirm", "settings-pw-rules", "settings")) {
+    setNote("Complete the red points above.", true);
     return;
   }
   if (next === current) {
@@ -12619,8 +12652,11 @@ function openForcedPasswordChange(tempPassword) {
       + '<div class="settings-field" id="pw-force-old-wrap"><label>Temporary password</label><input id="pw-force-old" type="password" autocomplete="current-password"></div>'
       + '<div class="settings-field"><label>New password</label><input id="pw-force-new" type="password" autocomplete="new-password"></div>'
       + '<div class="settings-field"><label>Confirm new password</label><input id="pw-force-new2" type="password" autocomplete="new-password"></div>'
+      + '<ul class="pw-rules" id="pw-force-rules"></ul>'
       + '<div class="field-error" id="pw-force-err"></div><button type="button" class="btn primary block" id="pw-force-btn">Save password</button></div></div>';
     document.body.appendChild(el);
+    pwEye("pw-force-old", false); pwEye("pw-force-new", true); pwEye("pw-force-new2", true);
+    pwRulesWatch("pw-force-new", "pw-force-new2", "pw-force-rules", "pw-force-btn", "pw-force-err");
   }
   el.removeAttribute("hidden"); el.classList.add("show");
   document.getElementById("pw-force-old-wrap").hidden = !!tempPassword;
@@ -12628,8 +12664,7 @@ function openForcedPasswordChange(tempPassword) {
     const oldPw = tempPassword || document.getElementById("pw-force-old").value;
     const n1 = document.getElementById("pw-force-new").value, n2 = document.getElementById("pw-force-new2").value;
     hideFieldError("pw-force-err");
-    if (n1.length < 8) return showFieldError("pw-force-err", "Use at least 8 characters.");
-    if (n1 !== n2) return showFieldError("pw-force-err", "The two passwords do not match.");
+    if (!pwRulesPass("pw-force-new", "pw-force-new2", "pw-force-rules", "forced")) return showFieldError("pw-force-err", "Complete the red points above.");
     ev.target.disabled = true;
     try {
       const r = (await apiChangePassword(oldPw, n1)).body;
@@ -13569,7 +13604,7 @@ async function adoptPhone() {
       setDevKey(r.device_key); saveLockCfg(r); markActive();
       if (!r.device_pin_set) openLock("setup");
     } else if (r.error === "login_required") {
-      showToast("Please log in with your password once on this phone.");
+      showToast("Please log in once on this phone.");
       handleAuthFailure();
     }
   } catch (e) {}
@@ -13608,7 +13643,7 @@ function renderLock() {
   document.getElementById("ql-bio").style.visibility = LOCK.mode === "unlock" && lockCfg().bio ? "visible" : "hidden";
   const alt = document.getElementById("ql-alt");
   alt.hidden = LOCK.mode === "setup" || LOCK.mode === "reset";
-  alt.textContent = LOCK.mode === "change" ? "Cancel" : "Forgot PIN? Log in with password";
+  alt.textContent = LOCK.mode === "change" ? "Cancel" : "Forgot PIN? Log in again";
   const sw = document.getElementById("ql-switch");
   if (sw) sw.hidden = LOCK.mode !== "unlock";
   renderDots();
@@ -13964,6 +13999,137 @@ function hideForgot() {
   document.getElementById("login-forgot").hidden = true;
   document.getElementById("login-form-body").hidden = false;
 }
+
+/* ---------- Login with WhatsApp OTP (owner, 16 Nov 2026) ----------
+   Main way in: mobile -> OTP on the account's WhatsApp -> logged in, no
+   password. The phone becomes trusted, then opens with the 4-digit app PIN.
+   The password login stays as "Log in with password instead" (and is used
+   automatically when the server says OTP login is off / WhatsApp is down). */
+let otpLoginRef = null;
+function setLoginMode(mode, remember) {
+  const otp = mode !== "password";
+  document.getElementById("login-otp-mode").hidden = !otp;
+  document.getElementById("login-pw-mode").hidden = otp;
+  document.getElementById("login-error").classList.remove("show");
+  if (remember) { try { localStorage.setItem("qp_login_mode", otp ? "otp" : "password"); } catch (e) {} }
+  if (otp) { document.getElementById("lo-step2").hidden = true; document.getElementById("lo-note").textContent = "";
+    const sb = document.getElementById("lo-send"); sb.classList.add("primary");
+    sb.innerHTML = '<i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Get OTP on WhatsApp'; }
+}
+function initLoginMode() {
+  let m = "otp"; try { m = localStorage.getItem("qp_login_mode") || "otp"; } catch (e) {}
+  setLoginMode(m, false);
+}
+async function otpLoginSend() {
+  const mobile = document.getElementById("login-mobile").value.replace(/\D/g, "");
+  const note = document.getElementById("lo-note"), btn = document.getElementById("lo-send");
+  document.getElementById("login-error").classList.remove("show");
+  if (!/^[6-9]\d{9}$/.test(mobile)) { note.textContent = "Enter your 10-digit mobile number."; document.getElementById("login-mobile").focus(); return; }
+  LOGIN_ACCT = mobile;
+  btn.disabled = true; note.textContent = "Sending OTP...";
+  try {
+    const r = await lockApi("/api/app-lock/otp-login/send", { mobile: mobile });
+    qpLog(r.ok ? "otp_login_sent" : "otp_login_send_fail", r.ok ? "info" : "warn", r.message || "", null, mobile);
+    if (r.ok) {
+      otpLoginRef = r.ref;
+      document.getElementById("lo-step2").hidden = false;
+      document.getElementById("lo-to").textContent = "OTP sent to the WhatsApp of " + (r.to || mobile) + ". It works for 5 minutes.";
+      note.textContent = "No OTP in 1 minute? Check the number, then tap \"Send OTP again\".";
+      btn.innerHTML = '<i class="ti ti-refresh" aria-hidden="true"></i> Send OTP again';
+      btn.classList.remove("primary");
+      document.getElementById("lo-otp").value = "";
+      document.getElementById("lo-otp").focus();
+    } else if (r.off) {
+      setLoginMode("password", false);
+      const er = document.getElementById("login-error"); er.textContent = r.message || "Log in with your password."; er.classList.add("show");
+    } else note.textContent = r.message || "Could not send the OTP. Try again.";
+  } catch (e) { note.textContent = "No internet. Try again."; }
+  finally { btn.disabled = false; }
+}
+async function otpLoginVerify() {
+  const mobile = document.getElementById("login-mobile").value.replace(/\D/g, "");
+  const code = document.getElementById("lo-otp").value.replace(/\D/g, "");
+  const note = document.getElementById("lo-note"), btn = document.getElementById("lo-verify");
+  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
+  btn.disabled = true; btn.textContent = "Logging in..."; note.textContent = "";
+  LOGIN_ACCT = mobile;
+  try {
+    const r = await lockApi("/api/app-lock/otp-login/verify", { ref: otpLoginRef, otp: code });
+    qpLog(r.status === "success" ? "otp_login_ok" : "otp_login_fail", r.status === "success" ? "info" : "warn",
+      r.status === "success" ? "Logged in with WhatsApp OTP" : (r.message || "Could not log in"), null, mobile);
+    if (r.status === "success" && r.token) {
+      try { sessionStorage.setItem("qp_forgot_pin", "1"); } catch (e) {}
+      document.getElementById("lo-otp").value = ""; otpLoginRef = null;
+      setLoginMode("otp", false);
+      applySession(r, mobile);
+      if (!storageWorks()) showToast(STORAGE_HELP);
+      await loadServices();
+      routeAfterAuth();
+      afterLoginLock();
+      return;
+    }
+    note.textContent = r.message || "Could not log in. Try again.";
+  } catch (e) { note.textContent = "No internet. Try again."; }
+  finally { btn.disabled = false; btn.textContent = "Log in"; }
+}
+
+/* ---------- Show password + live checklist (owner, 16 Nov 2026) ----------
+   Retailers could not see what they typed in "New / Confirm password" and
+   got stuck; the checklist shows the server's rule (8+ characters, a letter
+   and a number) and whether both boxes match, as they type. */
+function pwEye(id, startVisible) {
+  const inp = document.getElementById(id);
+  if (!inp || inp.dataset.eye) return;
+  inp.dataset.eye = "1";
+  const wrap = document.createElement("span"); wrap.className = "pw-wrap";
+  inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+  const b = document.createElement("button"); b.type = "button"; b.className = "pw-eye";
+  const paint = () => { const shown = inp.type === "text";
+    b.innerHTML = '<i class="ti ' + (shown ? "ti-eye-off" : "ti-eye") + '" aria-hidden="true"></i>' + (shown ? "Hide" : "Show");
+    b.setAttribute("aria-label", shown ? "Hide password" : "Show password"); };
+  b.onclick = () => { inp.type = inp.type === "password" ? "text" : "password"; paint(); inp.focus(); };
+  inp.type = startVisible ? "text" : "password";
+  inp.setAttribute("autocapitalize", "none"); inp.setAttribute("autocorrect", "off"); inp.setAttribute("spellcheck", "false");
+  wrap.appendChild(b); paint();
+}
+function pwRuleList(pw, pw2) {
+  return [
+    ["len", "At least 8 letters / numbers", pw.length >= 8],
+    ["letter", "Has a letter (a-z)", /[A-Za-z]/.test(pw)],
+    ["digit", "Has a number (0-9)", /\d/.test(pw)],
+    ["same", "Both boxes are the same", pw.length > 0 && pw === pw2],
+  ];
+}
+function pwRulesPaint(newId, confirmId, listId, strict) {
+  const a = document.getElementById(newId), b = document.getElementById(confirmId), ul = document.getElementById(listId);
+  if (!a || !b || !ul) return [];
+  const rules = pwRuleList(a.value || "", b.value || "");
+  ul.innerHTML = rules.map((r) => '<li class="' + (r[2] ? "ok" : (strict ? "bad" : "")) + '">' + r[1] + "</li>").join("");
+  return rules.filter((r) => !r[2]).map((r) => r[0]);
+}
+function pwRulesWatch(newId, confirmId, listId, btnId, noteId) {
+  const upd = () => { const miss = pwRulesPaint(newId, confirmId, listId, false);
+    const btn = document.getElementById(btnId); if (btn) btn.classList.toggle("pw-wait", miss.length > 0);
+    const note = noteId && document.getElementById(noteId);
+    if (note && !miss.length && /red points/.test(note.textContent)) note.textContent = ""; };
+  [newId, confirmId].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener("input", upd); });
+  upd();
+}
+function pwRulesPass(newId, confirmId, listId, where, mobile) {
+  const miss = pwRulesPaint(newId, confirmId, listId, true);
+  if (miss.length) qpLog("pw_rules_block", "warn", "New password not ready: " + miss.join(", "), { where: where }, mobile || null);
+  return miss.length === 0;
+}
+function initPasswordHelpers() {
+  pwEye("login-password", false);
+  pwEye("lf-pw", true); pwEye("lf-pw2", true);
+  pwEye("settings-pw-current", false); pwEye("settings-pw-new", true); pwEye("settings-pw-confirm", true);
+  pwRulesWatch("lf-pw", "lf-pw2", "lf-rules", "lf-save", "lf-note");
+  pwRulesWatch("settings-pw-new", "settings-pw-confirm", "settings-pw-rules", "settings-pw-submit", "settings-pw-note");
+  initLoginMode();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initPasswordHelpers);
+else initPasswordHelpers();
 async function forgotSend() {
   const mobile = document.getElementById("lf-mobile").value.replace(/\D/g, "");
   const note = document.getElementById("lf-note"), btn = document.getElementById("lf-send");
@@ -13988,8 +14154,7 @@ async function forgotVerify() {
   const pw = document.getElementById("lf-pw").value, pw2 = document.getElementById("lf-pw2").value;
   const note = document.getElementById("lf-note"), btn = document.getElementById("lf-save");
   if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
-  if (pw.length < 8) { note.textContent = "Password must be at least 8 characters."; return; }
-  if (pw !== pw2) { note.textContent = "The two passwords do not match."; return; }
+  if (!pwRulesPass("lf-pw", "lf-pw2", "lf-rules", "forgot", mobile)) { note.textContent = "Complete the red points above."; return; }
   btn.disabled = true; note.textContent = "Saving...";
   LOGIN_ACCT = mobile;
   try {
