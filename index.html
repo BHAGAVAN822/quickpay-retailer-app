@@ -4319,6 +4319,9 @@ body.qp-locked{overflow:hidden;}
           <button type="button" class="btn primary" id="support-new-ticket-btn" onclick="toggleSupportTicketForm(true)" aria-label="New ticket">
             <i class="ti ti-plus"></i> New Ticket
           </button>
+          <button type="button" class="btn hc-entry" onclick="openHelpChat()" aria-label="Chat with QuickPay">
+            <i class="ti ti-message-circle"></i> Chat
+          </button>
         </div>
 
         <div class="support-coming-soon" id="support-coming-soon" aria-live="polite">
@@ -14818,5 +14821,185 @@ window.addEventListener("popstate", function () {
   <span id="upi-banner-text">Confirming your payment…</span>
   <button id="upi-banner-x" onclick="dismissUpiBanner()" aria-label="Dismiss">&times;</button>
 </div>
+<!-- ===== Help chat: QuickPay Sahayak (owner, 17 Nov 2026) =====
+     Same AI + rules as the WhatsApp agent. Server: GET/POST /api/app/help-chat.
+     Shown only to retailer logins while the AI agent is ON (server says enabled). -->
+<style>
+#hc-fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:250;display:none;
+  align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border-radius:24px;border:0;cursor:pointer;
+  background:var(--primary);color:#fff;font:600 15px/1 var(--font-sans,system-ui);box-shadow:0 6px 18px rgba(15,23,42,.25);}
+#hc-fab i{font-size:22px;}
+body.hc-on #app-shell.active ~ #hc-fab{display:flex;}
+body:not(.hc-on) .hc-entry{display:none !important;}
+body.is-apiuser #hc-fab,body.is-channel #hc-fab,body.hc-open #hc-fab{display:none !important;}
+@media (min-width:900px){#hc-fab{bottom:24px;}}
+#hc-panel{position:fixed;inset:0;z-index:850;display:flex;flex-direction:column;background:var(--bg,#f6f7fb);}
+#hc-panel[hidden]{display:none;}
+@media (min-width:900px){#hc-panel{inset:auto 24px 24px auto;width:400px;height:min(640px,calc(100vh - 48px));
+  border-radius:16px;overflow:hidden;box-shadow:0 18px 48px rgba(15,23,42,.3);}}
+.hc-head{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;background:var(--primary);color:#fff;
+  padding-top:calc(12px + env(safe-area-inset-top,0px));}
+.hc-head .hc-ava{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:20px;}
+.hc-head .hc-t{flex:1;min-width:0;}
+.hc-head .hc-t b{display:block;font-size:16px;}
+.hc-head .hc-t span{font-size:12.5px;opacity:.9;}
+.hc-head button{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:22px;cursor:pointer;}
+.hc-list{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px;}
+.hc-msg{max-width:82%;padding:9px 12px;border-radius:14px;font-size:15px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;
+  box-shadow:0 1px 2px rgba(15,23,42,.08);}
+.hc-msg.qp{align-self:flex-start;background:var(--card,#fff);color:inherit;border-bottom-left-radius:4px;}
+.hc-msg.me{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:4px;}
+.hc-msg .hc-by{display:block;font-size:11.5px;font-weight:700;opacity:.7;margin-bottom:2px;}
+.hc-msg .hc-at{display:block;font-size:11px;opacity:.6;margin-top:3px;text-align:right;}
+.hc-typing{align-self:flex-start;color:var(--text-muted,#64748b);font-size:13.5px;padding:4px 8px;}
+.hc-chips{display:flex;gap:8px;overflow-x:auto;padding:0 12px 8px;}
+.hc-chips button{flex:0 0 auto;border:1px solid var(--primary);background:var(--card,#fff);color:var(--primary);
+  border-radius:16px;padding:7px 12px;font:600 13px/1 var(--font-sans,system-ui);cursor:pointer;}
+.hc-foot{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card,#fff);
+  border-top:1px solid rgba(15,23,42,.08);}
+.hc-foot textarea{flex:1;resize:none;min-height:44px;max-height:120px;padding:11px 12px;border-radius:12px;
+  border:1px solid rgba(15,23,42,.18);font:15px/1.35 var(--font-sans,system-ui);background:transparent;color:inherit;}
+.hc-foot button{width:48px;height:48px;border:0;border-radius:50%;background:var(--primary);color:#fff;font-size:20px;cursor:pointer;flex:0 0 auto;}
+.hc-foot button:disabled{opacity:.5;}
+.hc-note{font-size:11.5px;color:var(--text-muted,#64748b);text-align:center;padding:0 12px 6px;}
+</style>
+<button type="button" id="hc-fab" onclick="openHelpChat()" aria-label="Chat with QuickPay"><i class="ti ti-message-circle" aria-hidden="true"></i>Help</button>
+<div id="hc-panel" hidden role="dialog" aria-modal="true" aria-labelledby="hc-title" class="notranslate" translate="no">
+  <div class="hc-head">
+    <div class="hc-ava" aria-hidden="true"><i class="ti ti-robot"></i></div>
+    <div class="hc-t"><b id="hc-title">QuickPay Sahayak</b><span>Ask in Marathi, Hindi or English</span></div>
+    <button type="button" onclick="closeHelpChat()" aria-label="Close chat">&times;</button>
+  </div>
+  <div class="hc-list" id="hc-list" aria-live="polite"></div>
+  <div class="hc-chips" id="hc-chips">
+    <button type="button" onclick="helpChatQuick('How do I add money?')">Add money</button>
+    <button type="button" onclick="helpChatQuick('How do I do a mobile recharge?')">Recharge</button>
+    <button type="button" onclick="helpChatQuick('How do I pay an electricity bill?')">Electricity bill</button>
+    <button type="button" onclick="helpChatQuick('What is my balance?')">My balance</button>
+  </div>
+  <div class="hc-note">Automatic answers. Never share your OTP, PIN or password.</div>
+  <div class="hc-foot">
+    <textarea id="hc-input" rows="1" maxlength="1000" placeholder="Type your question…" aria-label="Your question"
+      onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendHelpChat();}"></textarea>
+    <button type="button" id="hc-send" onclick="sendHelpChat()" aria-label="Send"><i class="ti ti-send" aria-hidden="true"></i></button>
+  </div>
+</div>
+<script>
+(function () {
+  const HC = { token: null, enabled: false, turns: [], lastId: 0, timer: null, busy: false };
+  const HC_WELCOME = "Namaskar! I am QuickPay Sahayak. Ask me about Add Money, recharge, bills or your account, in Marathi, Hindi or English. For money or complaint issues our team will call you.";
+  function hcUrl(after) { return API_BASE + "/api/app/help-chat" + (after ? "?after=" + after : ""); }
+  function hcEligible() {
+    return !!state.token && !isApiUser() && !isChannelRole();
+  }
+  async function hcCheck() {
+    if (!hcEligible()) { document.body.classList.remove("hc-on"); return; }
+    if (HC.token === state.token) return;
+    HC.token = state.token; HC.turns = []; HC.lastId = 0;
+    try {
+      const res = await fetch(hcUrl(0), { headers: authHeaders() });
+      const data = res.ok ? await res.json() : {};
+      HC.enabled = !!data.enabled;
+      hcAdd(data.turns || []);
+    } catch (e) { HC.enabled = false; }
+    document.body.classList.toggle("hc-on", HC.enabled);
+  }
+  function hcAdd(turns) {
+    (turns || []).forEach(function (t) {
+      if (t.id && t.id <= HC.lastId) return;
+      HC.turns.push(t);
+      if (t.id) HC.lastId = Math.max(HC.lastId, t.id);
+    });
+  }
+  function hcTime(s) {
+    if (!s) return "";
+    const d = new Date(s.replace(" ", "T") + "Z");
+    return isNaN(d) ? "" : d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  }
+  function hcRender(typing) {
+    const list = document.getElementById("hc-list");
+    let html = '<div class="hc-msg qp"><span class="hc-by">QuickPay Sahayak</span>' + escapeHtml(HC_WELCOME) + "</div>";
+    HC.turns.forEach(function (t) {
+      const me = t.from === "me";
+      const by = me ? "" : '<span class="hc-by">' + (t.by === "owner" ? "QuickPay team" : "QuickPay Sahayak") + "</span>";
+      html += '<div class="hc-msg ' + (me ? "me" : "qp") + '">' + by + escapeHtml(t.text || "") +
+        '<span class="hc-at">' + hcTime(t.at) + "</span></div>";
+    });
+    if (typing) html += '<div class="hc-typing">QuickPay Sahayak is typing…</div>';
+    list.innerHTML = html;
+    list.scrollTop = list.scrollHeight;
+    document.getElementById("hc-chips").style.display = HC.turns.length ? "none" : "";
+  }
+  async function hcPoll() {
+    if (HC.busy || document.getElementById("hc-panel").hidden) return;
+    try {
+      const res = await fetch(hcUrl(HC.lastId), { headers: authHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      const before = HC.turns.length;
+      hcAdd(data.turns || []);
+      if (HC.turns.length !== before) hcRender(false);
+    } catch (e) { /* offline: try again next tick */ }
+  }
+  window.openHelpChat = function () {
+    document.getElementById("hc-panel").hidden = false;
+    document.body.classList.add("hc-open");
+    hcRender(false);
+    hcPoll();
+    clearInterval(HC.timer);
+    HC.timer = setInterval(hcPoll, 15000);
+    setTimeout(function () { const i = document.getElementById("hc-input"); if (i && window.innerWidth >= 900) i.focus(); }, 50);
+    if (typeof qpLog === "function") { try { qpLog("help_chat_open"); } catch (e) {} }
+  };
+  window.closeHelpChat = function () {
+    document.getElementById("hc-panel").hidden = true;
+    document.body.classList.remove("hc-open");
+    clearInterval(HC.timer);
+  };
+  window.helpChatQuick = function (text) {
+    document.getElementById("hc-input").value = text;
+    sendHelpChat();
+  };
+  window.sendHelpChat = async function () {
+    const input = document.getElementById("hc-input"), btn = document.getElementById("hc-send");
+    const text = (input.value || "").trim();
+    if (!text || HC.busy) return;
+    HC.busy = true; btn.disabled = true; input.value = "";
+    HC.turns.push({ id: 0, from: "me", by: "retailer", text: text, at: "" });
+    hcRender(true);
+    try {
+      const res = await fetch(hcUrl(0), { method: "POST", body: JSON.stringify({ text: text }),
+        headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()) });
+      const data = await res.json().catch(function () { return {}; });
+      HC.turns = HC.turns.filter(function (t) { return t.id !== 0; });
+      if (res.ok && data.enabled !== false) {
+        hcAdd(data.turns || []);
+      } else {
+        HC.turns.push({ id: 0, from: "me", by: "retailer", text: text, at: "" });
+        HC.turns.push({ id: 0, from: "qp", by: "ai", text: data.message || "Could not answer right now. Please try again or call 9822713797.", at: "" });
+        input.value = "";
+      }
+    } catch (e) {
+      HC.turns = HC.turns.filter(function (t) { return t.id !== 0; });
+      HC.turns.push({ id: 0, from: "me", by: "retailer", text: text, at: "" });
+      HC.turns.push({ id: 0, from: "qp", by: "ai", text: "No internet connection. Please try again.", at: "" });
+    }
+    HC.busy = false; btn.disabled = false;
+    hcRender(false);
+  };
+  // re-check after every screen change (login, logout, account switch)
+  const hcGoTo = window.goTo;
+  if (typeof hcGoTo === "function") {
+    window.goTo = function () {
+      const r = hcGoTo.apply(this, arguments);
+      try { if (arguments[0] === "login") { HC.token = null; window.closeHelpChat(); } hcCheck(); } catch (e) {}
+      return r;
+    };
+  }
+  window.hcCheck = hcCheck;
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) hcPoll(); });
+  setTimeout(hcCheck, 1500);
+})();
+</script>
 </body>
 </html>
