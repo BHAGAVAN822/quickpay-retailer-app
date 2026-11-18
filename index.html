@@ -13489,8 +13489,36 @@ function applySession(r, mobile) {
   rememberAccount(state.mobile, r.role);
   LOGIN_ACCT = "";
   askPersistentStorage();
-  if (r.must_change_password) { try { localStorage.setItem("qp_must_change", "1"); } catch (e) {} }
+  // the server is the truth: clear an old "must change" mark it no longer asks for (owner, 18 Nov 2026 - RT48 stuck)
+  try {
+    if (r.must_change_password) localStorage.setItem("qp_must_change", "1");
+    else if (r.must_change_password === false) localStorage.removeItem("qp_must_change");
+  } catch (e) {}
+  maybeWarnPhoneWipes(r);
   markActive();
+}
+/* A cleaner app / "clear data" keeps wiping QuickPay on this phone (owner, 18 Nov 2026):
+   3+ new-phone set-ups in 7 days -> tell the retailer once a day how to stop it. */
+function maybeWarnPhoneWipes(r) {
+  if (!r || !(Number(r.phone_resets_7d) >= 3)) return;
+  const day = new Date().toISOString().slice(0, 10);
+  try { if (localStorage.getItem("qp_wipe_warned") === day) return; localStorage.setItem("qp_wipe_warned", day); } catch (e) {}
+  qpLog("phone_wipe_warn", "warn", "QuickPay data was wiped on this phone " + r.phone_resets_7d + " times in 7 days");
+  let el = document.getElementById("wipe-warn");
+  if (!el) {
+    el = document.createElement("div"); el.id = "wipe-warn"; el.className = "op-sheet-backdrop show";
+    el.innerHTML = '<div class="op-sheet" role="dialog" aria-modal="true"><div class="op-sheet-head"><h3>Your phone keeps deleting QuickPay</h3></div><div class="net-sheet-body">'
+      + '<p class="hint">You had to log in as a new phone <b>' + Number(r.phone_resets_7d) + ' times</b> this week. Something on this phone is clearing QuickPay\'s saved login.</p>'
+      + '<ol class="hint" style="padding-left:18px;margin:8px 0">'
+      + '<li>In any <b>cleaner / booster / Phone Master</b> app, add <b>QuickPay</b> and <b>Chrome</b> to the ignore (whitelist) list, or turn off auto-clean.</li>'
+      + '<li>Do not tap <b>Clear data / Clear storage</b> for QuickPay or Chrome.</li>'
+      + '<li>Keep some free space on the phone.</li></ol>'
+      + '<p class="hint">Then you will open QuickPay with your PIN or fingerprint, without OTP every time.</p>'
+      + '<button type="button" class="btn primary block" id="wipe-warn-ok">OK, understood</button></div></div>';
+    document.body.appendChild(el);
+  }
+  el.removeAttribute("hidden"); el.classList.add("show");
+  document.getElementById("wipe-warn-ok").onclick = function () { el.classList.remove("show"); el.setAttribute("hidden", ""); };
 }
 /* ---------- Festival splash (owner, 6 Nov 2026) ----------
    Admin: Configuration > Retailer App > Festival Splash. Right after login /
@@ -13711,7 +13739,10 @@ async function unlockWith(body) {
   } finally { LOCK.busy = false; renderDots(); }
 }
 async function unlockBio() {
-  if (LOCK.busy || LOCK.mode !== "unlock") return;
+  // one fingerprint check at a time: a 2nd one replaced the 1st one's challenge ->
+  // "Fingerprint not accepted (wrong or expired challenge)" (owner, 18 Nov 2026: 62 in 8 days)
+  if (LOCK.busy || LOCK.bioBusy || LOCK.mode !== "unlock") return;
+  LOCK.bioBusy = true;
   try {
     const c = await lockApi("/api/app-lock/challenge", {});
     if (c.status !== "success") { lockErr(c.message || "Enter your PIN."); return; }
@@ -13722,7 +13753,7 @@ async function unlockBio() {
       authenticatorData: bufToB64u(a.response.authenticatorData), signature: bufToB64u(a.response.signature) } });
   } catch (e) {
     lockErr("Fingerprint cancelled. Enter your PIN.");
-  }
+  } finally { LOCK.bioBusy = false; }
 }
 /* ---------- Switch account (one phone, several accounts) ---------- */
 const ROLE_LABEL = { retailer: "Retailer", distributor: "Distributor", sub_distributor: "Distributor", md: "Master Distributor" };
