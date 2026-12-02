@@ -2090,7 +2090,7 @@ body.is-apiuser .chart-empty .btn{display:none !important;}
 .net-contact .wa{background:#fff;color:#15803d;border:1px solid #16a34a;}
 .net-tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eef2ff;color:#4338ca;margin-left:6px;vertical-align:middle;}
 .net-empty{padding:18px 4px;text-align:center;color:var(--text-secondary);font-size:13px;}
-.net-sheet-body{padding:4px 20px 22px;}
+.net-sheet-body{padding:4px 20px 22px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0;}
 .net-sheet-body .settings-field input{letter-spacing:.5px;}
 .net-pin input{font-size:22px;letter-spacing:10px;text-align:center;}
 .nh-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;}
@@ -2164,6 +2164,11 @@ body.is-apiuser .chart-empty .btn{display:none !important;}
 .kyc-badge.approved{background:#dcfce7;color:#15803d;}
 .kyc-badge.rejected{background:#fee2e2;color:#b91c1c;}
 .kyc-reject{background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px;}
+.kyc-src{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center;}
+.kyc-src-card{background:var(--color-bg-card,#fff);width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));}
+.kyc-src-title{font-size:13px;color:var(--text-secondary,#64748b);margin-bottom:8px;}
+.kyc-src-opt{display:block;width:100%;text-align:left;padding:14px 8px;font-size:16px;background:none;border:0;border-bottom:1px solid var(--color-border-default,#e2e8f0);color:var(--color-text-primary,#0f172a);}
+.kyc-src-cancel{display:block;width:100%;padding:14px 8px;font-size:15px;background:none;border:0;color:var(--text-secondary,#64748b);}
 .kyc-doc{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--color-border-default,#e2e8f0);}
 .kyc-doc .kyc-doc-name{flex:1 1 auto;font-size:14px;color:var(--color-text-primary);}
 .kyc-doc .ok{color:#15803d;font-size:12px;font-weight:600;}
@@ -3271,10 +3276,13 @@ body.qp-locked{overflow:hidden;}
       <div class="screen" id="screen-dashboard">
         <div class="dash-alert danger" id="dash-low-balance" style="display:none;" role="status">
           <div class="dash-alert-body">
-            <div class="dash-alert-title">Low wallet balance</div>
-            <div class="dash-alert-msg" id="dash-low-balance-msg">Your available balance is below the alert threshold. Add money to continue recharges smoothly.</div>
+            <div class="dash-alert-title">बॅलन्स कमी आहे</div>
+            <div class="dash-alert-msg" id="dash-low-balance-msg">तुमचा बॅलन्स कमी आहे. पैसे टाका किंवा distributor कडून मागवा.</div>
           </div>
-          <button type="button" class="btn sm" onclick="goToUpiTopup()">Add Money</button>
+          <div class="dash-alert-btns">
+            <button type="button" class="btn sm" onclick="lowBalanceAsk('add')">Add Money</button>
+            <button type="button" class="btn sm" onclick="lowBalanceAsk('fund')">Distributor कडून मागवा</button>
+          </div>
         </div>
 
         <div class="dash-hero-row">
@@ -4220,6 +4228,13 @@ body.qp-locked{overflow:hidden;}
         <div class="nh-head">
           <div><h2 id="nh-greet">Hello</h2><div class="sub" id="nh-date"></div></div>
           <button type="button" class="dash-refresh-btn" onclick="loadNetHome()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button>
+        </div>
+        <div class="dash-alert warning" id="nh-wa-alert" style="display:none;" role="status">
+          <div class="dash-alert-body">
+            <div class="dash-alert-title">Fund Request अलर्ट WhatsApp वर हवेत?</div>
+            <div class="dash-alert-msg">खालचे बटण दाबून WhatsApp मध्ये "अलर्ट चालू" पाठवा. पुढचे २४ तास तुमच्या retailers च्या Fund Requests तिथे येतील. रोज एकदा पाठवावे लागेल.</div>
+          </div>
+          <div class="dash-alert-btns"><button type="button" class="btn sm" onclick="waAlertHi()">WhatsApp वर "अलर्ट चालू" पाठवा</button></div>
         </div>
         <div class="card net-panel nh-phones-card" id="nh-phones-card" hidden>
           <h3 class="nh-h"><i class="ti ti-device-mobile-question" aria-hidden="true"></i> New phone requests</h3>
@@ -5915,6 +5930,18 @@ function toggleDashBalanceVisibility() {
   renderDashSubWallets(true);
 }
 
+// Owner, 21 Nov 2026: the low-balance strip is in Marathi and both buttons start the
+// AI chat in Marathi (AI explains Add Money / sends the Fund Request to the distributor).
+// If the chat is not available, fall back to the old screens.
+function lowBalanceAsk(kind) {
+  try { qpLog("lowbal_ask", "info", kind); } catch (e) {}
+  var chatOn = document.body.classList.contains("hc-on") && typeof window.openHelpChat === "function";
+  if (!chatOn) { if (kind === "fund") { goTo("wallet"); try { toggleFundForm(); } catch (e) {} } else { goToUpiTopup(); } return; }
+  window.openHelpChat();
+  window.helpChatQuick(kind === "fund"
+    ? "मला माझ्या distributor कडून बॅलन्स मागवायचा आहे."
+    : "माझा बॅलन्स कमी आहे. मला पैसे कसे टाकायचे ते सांगा.");
+}
 function updateLowBalanceAlert() {
   const alert = document.getElementById("dash-low-balance");
   const card = document.querySelector("#screen-dashboard .dash-wallet");
@@ -5937,11 +5964,11 @@ function updateLowBalanceAlert() {
   }
   // The top alert strip is reserved for the red level so it never cries wolf.
   if (alert) {
-    if (level === "low") {
+    // A pending Fund Request already has its own blue strip: no second red strip (owner, 21 Nov).
+    if (level === "low" && !state.fundPending) {
       alert.style.display = "flex";
       setText("dash-low-balance-msg",
-        "Available balance is " + formatMoney(bal) + " (below ₹" + t.low.toLocaleString("en-IN")
-        + "). Add money now so recharges do not fail.");
+        "तुमचा बॅलन्स " + formatMoney(bal) + " आहे. रिचार्ज अडकू नयेत म्हणून पैसे टाका किंवा distributor कडून मागवा.");
     } else {
       alert.style.display = "none";
     }
@@ -6705,6 +6732,8 @@ async function loadDashFundStrip() {
     const { httpStatus, body } = await apiGetFundRequests({ status: "pending", page: 1, page_size: 100 });
     if (httpStatus !== 200 || !body || body.status !== "success") { strip.classList.add("hidden"); return; }
     const list = body.requests || [];
+    state.fundPending = list.length > 0;
+    try { updateLowBalanceAlert(); } catch (e) {}
     if (!list.length) { strip.classList.add("hidden"); return; }
     const sum = list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
     setText("dash-fund-title", list.length === 1
@@ -12681,7 +12710,26 @@ function openForcedPasswordChange(tempPassword) {
 
 /* ===== MD / DT Home + Network Reports (owner, 24 Oct 2026) ===== */
 state.nh = { days: 7, data: null };
+// Owner, 21 Nov 2026: a distributor's "अलर्ट चालू" to the QuickPay WhatsApp number opens his 24h window, so the
+// server can send him new Fund Request alerts as plain texts. Shown again 20 hours after he pressed it.
+var QP_WA_NUMBER = "918275100478";
+// Owner, 21 Nov 2026: shown again every morning - hidden only on the day he already pressed it.
+function waAlertToday() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+function waAlertDue() {
+  try { return localStorage.getItem("qp_wa_alert_day") !== waAlertToday(); } catch (e) { return true; }
+}
+function showWaAlertCard() {
+  var el = document.getElementById("nh-wa-alert");
+  if (el) el.style.display = (isChannelRole() && waAlertDue()) ? "flex" : "none";
+}
+function waAlertHi() {
+  try { qpLog("wa_alert_hi", "info", "distributor opens WhatsApp"); } catch (e) {}
+  try { localStorage.setItem("qp_wa_alert_day", waAlertToday()); } catch (e) {}
+  showWaAlertCard();
+  window.open("https://wa.me/" + QP_WA_NUMBER + "?text=" + encodeURIComponent("अलर्ट चालू"), "_blank");
+}
 async function loadNetHome(days) {
+  showWaAlertCard();
   if (!isChannelRole()) { goTo("dashboard"); return; }
   loadPhoneRequests();
   if (days) state.nh.days = days;
@@ -13138,8 +13186,11 @@ function renderKyc() {
     const accept = doc === "address_proof" ? "image/*,application/pdf" : "image/*";
     // Shop photo: camera only, taken now at the shop (owner, 13 Nov 2026); other documents may come from the gallery
     const cam = doc === "shop_photo";
-    const btn = k.editable ? '<label class="btn sm">' + (cam ? (has ? "Retake" : "Take photo") : (has ? "Change" : "Upload"))
-      + '<input type="file" accept="' + accept + '"' + (cam ? ' capture="environment"' : "") + ' hidden onchange="uploadKycDoc(\'' + doc + '\', this)"></label>' : "";
+    // other documents: one button -> small sheet "Take photo / Choose from gallery" (owner, 21 Nov 2026)
+    const btn = k.editable ? (cam
+      ? '<label class="btn sm">' + (has ? "Retake" : "Take photo")
+        + '<input type="file" accept="' + accept + '" capture="environment" hidden onchange="uploadKycDoc(\'' + doc + '\', this)"></label>'
+      : '<button type="button" class="btn sm" onclick="kycChooseSource(\'' + doc + '\')">' + (has ? "Change" : "Upload") + "</button>") : "";
     return '<div class="kyc-doc"><span class="kyc-doc-name">' + escapeHtml(label) + note + "</span>" + tag + btn + "</div>";
   }).join("");
   const d = k.details;
@@ -13157,6 +13208,35 @@ function renderKyc() {
   btn.hidden = !k.editable;
   btn.textContent = k.state === "rejected" ? "Submit again" : "Submit KYC";
   document.querySelector("#kyc-form .kyc-declare").hidden = !k.editable;
+}
+
+/* Choose how to add a KYC document: camera (always JPG) or gallery. One small sheet, no extra buttons on the card. */
+function kycChooseSource(doc) {
+  if (document.getElementById("kyc-src")) return;
+  const label = (KYC_DOCS.find((d) => d[0] === doc) || [doc, doc])[1];
+  const accept = doc === "address_proof" ? "image/*,application/pdf" : "image/*";
+  const box = document.createElement("div");
+  box.className = "kyc-src"; box.id = "kyc-src";
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+  box.innerHTML = '<div class="kyc-src-card"><div class="kyc-src-title">' + escapeHtml(label) + "</div>"
+    + '<button type="button" class="kyc-src-opt" data-src="camera">📷 Take photo</button>'
+    + '<button type="button" class="kyc-src-opt" data-src="gallery">🖼 Choose from gallery</button>'
+    + '<button type="button" class="kyc-src-cancel" data-src="cancel">Cancel</button></div>';
+  const close = () => { const el = document.getElementById("kyc-src"); if (el) el.remove(); };
+  box.addEventListener("click", (ev) => {
+    const src = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-src");
+    if (ev.target === box || src === "cancel") return close();
+    if (!src) return;
+    close();
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.accept = accept; inp.hidden = true;
+    if (src === "camera") inp.setAttribute("capture", "environment");
+    inp.onchange = () => { try { uploadKycDoc(doc, inp); } finally { setTimeout(() => inp.remove(), 1000); } };
+    document.body.appendChild(inp);
+    qpLog("kyc_upload_source", "info", doc + " " + src);
+    inp.click();
+  });
+  document.body.appendChild(box);
 }
 
 function kycShrink(file) {
@@ -13179,7 +13259,18 @@ function kycShrink(file) {
       URL.revokeObjectURL(url);
       resolve(c.toDataURL("image/jpeg", 0.82).split(",")[1]);
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("This is not a photo. Use JPG/PNG.")); };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      // HEIC/HEIF photos (new phones): the phone browser cannot open them, the server converts them to JPG (21 Nov 2026)
+      const isHeic = /hei[cf]/i.test(file.type || "") || /\.hei[cf]$/i.test(file.name || "");
+      if (isHeic && file.size <= 6 * 1024 * 1024) {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(",")[1]);
+        r.onerror = () => reject(new Error("Could not read the file."));
+        return r.readAsDataURL(file);
+      }
+      reject(new Error("This is not a photo. Use JPG/PNG."));
+    };
     img.src = url;
   });
 }
@@ -13197,7 +13288,10 @@ function kycPhotoGps() {
 async function uploadKycDoc(doc, input) {
   const file = input.files && input.files[0];
   input.value = "";
-  if (!file) return;
+  // KYC upload log (owner, 21 Nov 2026): every step goes to App Activity so a failed upload can be seen
+  if (!file) { qpLog("kyc_upload_nofile", "warn", doc + ": no file came back from the phone picker"); return; }
+  const fInfo = { doc: doc, type: file.type || "", size: file.size, name: String(file.name || "").slice(-30) };
+  qpLog("kyc_upload_start", "info", doc + " " + (file.type || "?") + " " + Math.round(file.size / 1024) + " KB", fInfo);
   hideFieldError("kyc-form-error");
   const isShop = doc === "shop_photo";
   if (isShop && file.lastModified && Date.now() - file.lastModified > 30 * 60 * 1000) {
@@ -13206,7 +13300,9 @@ async function uploadKycDoc(doc, input) {
   }
   showToast(state.kyc && state.kyc.ai_enabled ? "Uploading and reading the photo…" : "Uploading…", "info", 4000);
   try {
-    const data = await kycShrink(file);
+    let data;
+    try { data = await kycShrink(file); } catch (e1) { qpLog("kyc_upload_error", "error", doc + " shrink: " + (e1 && e1.message), fInfo); throw e1; }
+    if (!data || data.length < 100) { qpLog("kyc_upload_error", "error", doc + ": photo became empty after shrinking", fInfo); throw new Error("Could not read this photo. Please take a new photo and try again."); }
     const body = { doc: doc, data: data };
     if (isShop) {
       const gps = await kycPhotoGps();
@@ -13218,11 +13314,14 @@ async function uploadKycDoc(doc, input) {
     if (state.kyc.ai_rejected) { // the AI check deleted it at once: say why
       showFieldError("kyc-form-error", "Photo not accepted: " + (state.kyc.ai_rejected.reason || "please upload the right document") + ".");
       showToast("Photo not accepted - see the reason and upload again.", "error", 6000);
+      qpLog("kyc_upload_rejected", "warn", doc + ": " + (state.kyc.ai_rejected.reason || ""), fInfo);
       return;
     }
+    qpLog("kyc_upload_ok", "info", doc + " saved", fInfo);
     const filled = state.kyc.ai_filled || [];
     showToast(filled.length ? "Filled from photo: " + filled.join(", ") + ". Please check." : "Uploaded.", "success", filled.length ? 6000 : 3000);
   } catch (e) {
+    qpLog("kyc_upload_error", "error", doc + ": " + (e && e.message), fInfo);
     showFieldError("kyc-form-error", e.message);
   }
 }
@@ -14893,6 +14992,11 @@ body.is-apiuser #hc-fab,body.is-channel #hc-fab,body.hc-open #hc-fab{display:non
 .hc-foot button{width:48px;height:48px;border:0;border-radius:50%;background:var(--primary);color:#fff;font-size:20px;cursor:pointer;flex:0 0 auto;}
 .hc-foot button:disabled{opacity:.5;}
 .hc-note{font-size:11.5px;color:var(--text-muted,#64748b);text-align:center;padding:0 12px 6px;}
+.dash-alert:has(.dash-alert-btns){flex-wrap:wrap;}
+.dash-alert:has(.dash-alert-btns) .dash-alert-body{flex:1 1 100%;}
+.dash-alert-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1 1 100%;}
+.dash-alert-btns .btn{flex:1 1 auto;white-space:normal;line-height:1.2;padding:6px 10px;font-size:13px;}
+.dash-alert:has(.dash-alert-btns){padding:10px 14px;gap:8px;margin-bottom:12px;}
 </style>
 <button type="button" id="hc-fab" onclick="openHelpChat()" aria-label="Chat with QuickPay"><i class="ti ti-message-circle" aria-hidden="true"></i>Help</button>
 <div id="hc-panel" hidden role="dialog" aria-modal="true" aria-labelledby="hc-title" class="notranslate" translate="no">
@@ -14965,6 +15069,8 @@ body.is-apiuser #hc-fab,body.is-channel #hc-fab,body.hc-open #hc-fab{display:non
     if (HC.busy || document.getElementById("hc-panel").hidden) return;
     try {
       const res = await fetch(hcUrl(HC.lastId), { headers: authHeaders() });
+      // login expired (401/403): stop asking every 15 s; the chat reopens after the next login
+      if (res.status === 401 || res.status === 403) { clearInterval(HC.timer); HC.timer = null; return; }
       if (!res.ok) return;
       const data = await res.json();
       const before = HC.turns.length;
