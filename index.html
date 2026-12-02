@@ -4485,6 +4485,8 @@ body.qp-locked{overflow:hidden;}
           <div class="card settings-card" id="settings-lock-card" hidden>
             <div class="title">App lock</div>
             <div class="hint">On this phone QuickPay opens with your app PIN or fingerprint, and locks itself when left idle.</div>
+            <div class="sl-row" id="sl-ios-row" hidden><div><div class="sl-k">Install on iPhone</div><div class="sl-v">Put QuickPay on your home screen</div></div>
+              <button type="button" class="btn sm" onclick="qpIosGuide(true)">How to</button></div>
             <div class="sl-row"><div><div class="sl-k">App PIN</div><div class="sl-v" id="sl-pin">-</div></div>
               <button type="button" class="btn sm" id="sl-pin-btn" onclick="lockPinBtn()">Change PIN</button></div>
             <div class="sl-row" id="sl-bio-row" hidden><div><div class="sl-k">Fingerprint / face lock</div><div class="sl-v" id="sl-bio">-</div></div>
@@ -14795,6 +14797,29 @@ window.addEventListener("popstate", function () {
 #qp-install .qi-sub i{font-size:15px;vertical-align:-2px;color:var(--color-icon-brand);}
 #qp-install .qi-btn{background:var(--color-bg-brand);color:#fff;border:0;border-radius:10px;padding:10px 14px;
   font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;min-height:40px;}
+.qig-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:400;display:flex;align-items:flex-end;justify-content:center;}
+.qig-backdrop[hidden]{display:none;}
+.qig-sheet{background:#fff;width:100%;max-width:460px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;
+  padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));}
+.qig-head{display:flex;gap:12px;align-items:center;margin-bottom:14px;}
+.qig-head img{width:52px;height:52px;border-radius:12px;flex-shrink:0;}
+.qig-head h3{margin:0;font-size:18px;color:#0f172a;}
+.qig-sub{font-size:13px;color:#475569;margin-top:2px;line-height:1.4;}
+.qig-step{display:flex;gap:12px;padding:12px 0;border-top:1px solid #e2e8f0;}
+.qig-num{width:32px;height:32px;border-radius:50%;background:#c2410c;color:#fff;font-weight:800;font-size:16px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.qig-body{flex:1;min-width:0;}
+.qig-t{font-size:16px;font-weight:700;color:#0f172a;}
+.qig-d{font-size:14px;color:#334155;line-height:1.45;margin-top:3px;}
+.qig-pic{margin-top:8px;display:flex;gap:8px;align-items:center;}
+.qig-row{display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;
+  font-size:15px;color:#0f172a;font-weight:600;width:100%;max-width:280px;box-shadow:0 0 0 3px #fed7aa;}
+.qig-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;
+  border-radius:10px;padding:9px 12px;font-size:13.5px;color:#64748b;width:100%;max-width:300px;}
+.qig-topbar b{color:#0f172a;font-size:13px;}
+.qig-addbtn{color:#2563eb;font-weight:800;font-size:15px;border-radius:8px;padding:2px 8px;box-shadow:0 0 0 3px #fed7aa;}
+.qig-help{text-align:center;font-size:13.5px;color:#475569;margin:14px 0 10px;}
+.qig-help a{color:#c2410c;font-weight:700;text-decoration:none;}
 #qp-install .qi-close{background:none;border:0;color:var(--color-icon-muted);font-size:20px;cursor:pointer;
   width:32px;height:32px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
 </style>
@@ -14857,16 +14882,80 @@ window.addEventListener("popstate", function () {
   });
   window.addEventListener("appinstalled", function () { hide(false); });
 
-  // iPhone / iPad Safari: no install button exists, so show the Share -> Add to Home Screen steps
+  // iPhone / iPad: Apple has no install button for websites. Show a 3-step
+  // picture guide (owner, 2 Dec 2026), different for Safari and Chrome / Edge.
   var ua = navigator.userAgent;
   var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (isIOS) {
-    document.getElementById("qi-sub").innerHTML =
-      'Tap <i class="ti ti-share-2" aria-hidden="true"></i> <b>Share</b>, then <b>Add to Home Screen</b>.';
-    btn.textContent = "Got it";
-    setTimeout(show, 1500);
+    var row = document.getElementById("sl-ios-row"); if (row) row.hidden = false;
+    // after login (never over the login screen) open the picture guide; again after 3 days
+    window.qpInstallShow = function () { if (!onLogin()) qpIosGuide(false); };
+    setTimeout(window.qpInstallShow, 1500);
   }
+  window.qpIosIsBrowser = isIOS;
 })();
+
+/* ---------- iPhone install guide (owner, 2 Dec 2026) ---------- */
+function qpIosBrowser() {
+  var ua = navigator.userAgent || "";
+  if (/CriOS/.test(ua)) return "chrome";
+  if (/EdgiOS/.test(ua)) return "edge";
+  if (/FxiOS|OPiOS|GSA\//.test(ua) || /FBAN|FBAV|Instagram|WhatsApp/.test(ua)) return "other";
+  return "safari";
+}
+function qpIosVersion() {
+  var m = (navigator.userAgent || "").match(/OS (\d+)_/); return m ? Number(m[1]) : 0;
+}
+var QP_IOS_SVG = {
+  share: '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#eff6ff" stroke="#93c5fd"/><path d="M20 8v15M14.5 13.5 20 8l5.5 5.5" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18h-2.5v13.5h17V18H26" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round"/></svg>',
+  dots: '<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="#eff6ff" stroke="#93c5fd"/><circle cx="12" cy="20" r="2.6" fill="#2563eb"/><circle cx="20" cy="20" r="2.6" fill="#2563eb"/><circle cx="28" cy="20" r="2.6" fill="#2563eb"/></svg>',
+  add: '<div class="qig-row"><svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><rect x="3" y="3" width="22" height="22" rx="6" fill="none" stroke="#0f172a" stroke-width="2"/><path d="M14 9v10M9 14h10" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/></svg><span>Add to Home Screen</span></div>',
+  addBtn: '<div class="qig-topbar"><span>Cancel</span><b>Add to Home Screen</b><span class="qig-addbtn">Add</span></div>'
+};
+function qpIosSteps(browser) {
+  var v = qpIosVersion();
+  if (browser === "other") {
+    return [["Open QuickPay in Safari", "This app cannot install QuickPay. Tap Copy link below, open <b>Safari</b>, paste the link and open it. Then come back to these steps.", ""]];
+  }
+  var s1;
+  if (browser === "chrome") s1 = ["Tap the Share button", "In Chrome it is at the <b>top right</b>, next to the website address.", QP_IOS_SVG.share];
+  else if (browser === "edge") s1 = ["Tap the Share button", "In Edge tap <b>&middot;&middot;&middot;</b> at the bottom, then <b>Share</b>.", QP_IOS_SVG.dots + QP_IOS_SVG.share];
+  else if (v >= 26) s1 = ["Tap &middot;&middot;&middot; then Share", "In Safari tap <b>&middot;&middot;&middot;</b> at the bottom right, then the <b>Share</b> button.", QP_IOS_SVG.dots + QP_IOS_SVG.share];
+  else s1 = ["Tap the Share button", "In Safari it is in the <b>middle of the bottom bar</b> (a square with an arrow).", QP_IOS_SVG.share];
+  return [s1,
+    ["Tap \"Add to Home Screen\"", "Scroll the list down a little if you do not see it.", QP_IOS_SVG.add],
+    ["Tap \"Add\" at the top right", "The QuickPay icon comes on your home screen. Always open QuickPay from that icon.", QP_IOS_SVG.addBtn]];
+}
+function qpIosGuide(force) {
+  if (!window.qpIosIsBrowser) return;
+  var KEY = "qp_ios_guide_seen_at";
+  if (!force) { try { if (Date.now() - Number(localStorage.getItem(KEY) || 0) < 3 * 864e5) return; } catch (e) {} }
+  try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+  var b = qpIosBrowser(), steps = qpIosSteps(b);
+  var el = document.getElementById("qp-ios-guide");
+  if (!el) { el = document.createElement("div"); el.id = "qp-ios-guide"; el.className = "qig-backdrop"; document.body.appendChild(el); }
+  var html = '<div class="qig-sheet" role="dialog" aria-modal="true" aria-labelledby="qig-title">'
+    + '<div class="qig-head"><img src="icons/apple-touch-icon.png" alt=""><div><h3 id="qig-title">Install QuickPay on iPhone</h3>'
+    + '<div class="qig-sub">Then it opens like an app, with Face ID, and stays logged in.</div></div></div>';
+  steps.forEach(function (st, i) {
+    html += '<div class="qig-step"><div class="qig-num">' + (steps.length > 1 ? i + 1 : "!") + '</div><div class="qig-body">'
+      + '<div class="qig-t">' + st[0] + '</div><div class="qig-d">' + st[1] + '</div>'
+      + (st[2] ? '<div class="qig-pic">' + st[2] + '</div>' : "") + '</div></div>';
+  });
+  if (b === "other") html += '<button type="button" class="btn primary block lg" id="qig-copy">Copy link</button>';
+  html += '<div class="qig-help">Need help? Call <a href="tel:9822713797">9822713797</a></div>'
+    + '<button type="button" class="btn block lg" id="qig-close">' + (b === "other" ? "Close" : "OK, I will do it") + '</button></div>';
+  el.innerHTML = html; el.hidden = false;
+  if (typeof qpLog === "function") qpLog("ios_guide_open", "info", b + " iOS " + qpIosVersion());
+  document.getElementById("qig-close").onclick = function () { el.hidden = true; };
+  el.onclick = function (ev) { if (ev.target === el) el.hidden = true; };
+  var cp = document.getElementById("qig-copy");
+  if (cp) cp.onclick = function () {
+    var link = location.origin + location.pathname;
+    try { navigator.clipboard.writeText(link).then(function () { cp.textContent = "Link copied - now open Safari"; }); }
+    catch (e) { cp.textContent = link; }
+  };
+}
 </script>
 <!-- ===== UPI top-up bottom sheet (opens over any screen: home / wallet) ===== -->
 <div id="upi-sheet-backdrop" class="upi-sheet-backdrop" onclick="closeUpiSheet()" hidden></div>
