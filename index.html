@@ -4790,7 +4790,7 @@ function authHeaders() { return state.token ? { "Authorization": "Bearer " + sta
    (Configuration > Retailer App > App Activity). Never sent: password, PIN,
    OTP, tokens, keys, UPI ids. Kept on the phone while offline, sent later;
    the app never waits for it. */
-const APP_BUILD = "2026-11-11";
+const APP_BUILD = "2026-12-03";
 const QPL = { q: [], timer: null, busy: false, last: {}, persisted: false, upiAt: null, upiLeft: null,
   session: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
 try { QPL.q = JSON.parse(localStorage.getItem("qp_evq") || "[]") || []; } catch (e) { QPL.q = []; }
@@ -8248,9 +8248,18 @@ async function submitRecharge() {
       state.rc.idempotencyKey = genIdempotencyKey();
     }
 
-    if (!body || body.status === "error") {
+    if (!body) {
       rcSubmitting = false;
-      renderRechargeResult("network_error", body);
+      renderRechargeResult("network_error", null);
+      return;
+    }
+    // The server answered but did not start the recharge (low balance,
+    // duplicate, maintenance...). Show its reason, not "Connection Error"
+    // (owner 3 Dec 2026: 9527248372 saw Connection Error 10 times while
+    // the real reason was money on hold).
+    if (body.status === "error") {
+      rcSubmitting = false;
+      renderRechargeResult("rejected", body);
       return;
     }
     // Wallet is authoritative from the server after every recharge - never
@@ -8277,7 +8286,7 @@ async function submitRecharge() {
 
 function renderRechargeResult(kind, body, opts) {
   try {
-    const bad = kind === "failed" || kind === "network_error" || kind === "error";
+    const bad = kind === "failed" || kind === "network_error" || kind === "error" || kind === "rejected";
     qpLog("recharge_" + String(kind || "unknown"), bad ? "warn" : "info", body && (body.message || body.error) || "",
       { id: body && body.recharge_id, amount: Number(state.rc.amount || 0), service: state.rc.serviceType || "mobile",
         number4: String(state.rc.mobile || "").slice(-4) });
@@ -8303,6 +8312,41 @@ function renderRechargeResult(kind, body, opts) {
       + '<div class="rc-result-sub">Please check your connection.</div>'
       + '<div class="rc-result-note danger">Your wallet was not changed by this attempt. You can try again safely.</div>'
       + '<div class="modal-actions"><button type="button" class="btn primary block" onclick="submitRecharge()">Try Again</button></div>';
+    return;
+  }
+
+  if (kind === "rejected") {
+    stopProcessingAnimation();
+    const raw = String(body.message || body.error || "").trim();
+    const low = /insufficient/i.test(raw);
+    const dup = /duplicate recharge/i.test(raw);
+    const later = /maintenance|rate limit|try again after/i.test(raw);
+    let title = "Recharge Not Done";
+    let reason = raw.replace(/^Failed to reserve wallet amount:\s*/i, "")
+      .replace(/^Insufficient main balance\.\s*/i, "");
+    if (low) title = "Low Balance";
+    else if (dup) title = "Already Submitted";
+    else if (later) title = "Please Try Later";
+    if (!reason) reason = "The recharge was not started. Please try again.";
+    let actions;
+    if (low) {
+      actions = '<button type="button" class="btn primary result-action-btn" onclick="closeRcModal();openUpiSheet();">Add Money</button>'
+        + '<button type="button" class="btn result-action-btn" onclick="prepareRechargeAgain()">Close</button>';
+    } else if (dup) {
+      actions = '<button type="button" class="btn primary result-action-btn" onclick="closeRcModal();goTo(\'transactions\');">View Transactions</button>'
+        + '<button type="button" class="btn result-action-btn" onclick="prepareRechargeAgain()">Close</button>';
+    } else {
+      actions = '<button type="button" class="btn primary result-action-btn" onclick="prepareRechargeAgain()">OK</button>';
+    }
+    box.className = "modal-box rc-result-card result-card";
+    box.innerHTML =
+      '<div class="rc-result-icon warn"><i class="ti ti-alert-triangle"></i></div>'
+      + '<div class="rc-status-badge pending">Recharge Not Started</div>'
+      + '<div class="result-title" id="rc-modal-title">' + title + "</div>"
+      + '<div class="rc-result-meta">' + opMeta + " · " + amount + "</div>"
+      + '<div class="rc-result-note warning">' + escapeHtml(reason) + "</div>"
+      + '<div class="rc-result-sub">No money was deducted from your wallet.</div>'
+      + '<div class="modal-actions">' + actions + "</div>";
     return;
   }
 
