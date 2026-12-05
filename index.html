@@ -2120,6 +2120,27 @@ body.is-apiuser .chart-empty .btn{display:none !important;}
 .nr-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
 .nr-tabs::-webkit-scrollbar{display:none;}
 .nr-tabs .net-tab{flex:0 0 auto;padding:9px 14px;white-space:nowrap;}
+.sc-head{display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:12px;margin:6px 0 10px;background:#f1f5f9;color:#0f172a;}
+.sc-head.sc-gold{background:#fef3c7;}
+.sc-head.sc-silver{background:#e0f2fe;}
+.sc-month{font-size:12px;color:var(--text-secondary);}
+.sc-grade{font-size:22px;font-weight:700;}
+.sc-pts{font-size:26px;font-weight:700;text-align:right;}
+.sc-pts small{display:block;font-size:11px;font-weight:500;color:var(--text-secondary);}
+.sc-hint{font-size:13px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px dashed #cbd5e1;margin-bottom:6px;}
+.sc-metric{padding:10px 0;border-bottom:1px solid #f1f5f9;}
+.sc-row{display:flex;justify-content:space-between;align-items:baseline;}
+.sc-label{font-weight:600;font-size:14px;}
+.sc-val{font-size:16px;font-variant-numeric:tabular-nums;}
+.sc-bar{height:6px;border-radius:3px;background:#e2e8f0;margin:6px 0 4px;overflow:hidden;}
+.sc-bar i{display:block;height:100%;border-radius:3px;background:#94a3b8;}
+.sc-bar i.sc-gold,.sc-val.sc-gold{background:#d97706;}
+.sc-val.sc-gold{background:none;color:#b45309;}
+.sc-bar i.sc-silver{background:#0284c7;}
+.sc-val.sc-silver{color:#0369a1;}
+.sc-bar i.sc-low{background:#dc2626;}
+.sc-val.sc-low{color:#b91c1c;}
+.sc-target{font-size:11px;}
 .nr-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;}
 .nr-chips button{padding:6px 11px;border-radius:999px;border:1px solid var(--color-border-default,#e2e8f0);background:#fff;font-weight:600;font-size:12px;cursor:pointer;color:var(--text-secondary);}
 .nr-chips button.active{background:#1e293b;color:#fff;border-color:transparent;}
@@ -4294,6 +4315,7 @@ body.qp-locked{overflow:hidden;}
         <div class="net-kpis nh-kpis" id="nr-kpis"></div>
         <div class="net-tabs nr-tabs" role="tablist">
           <button type="button" class="net-tab active" data-nrtab="retailers" onclick="setNrTab('retailers')">Retailers</button>
+          <button type="button" class="net-tab" data-nrtab="score" onclick="setNrTab('score')">Scorecard</button>
           <button type="button" class="net-tab" data-nrtab="transfers" onclick="setNrTab('transfers')">Transfers</button>
           <button type="button" class="net-tab" data-nrtab="find" onclick="setNrTab('find')">Find recharge</button>
           <button type="button" class="net-tab" data-nrtab="visit" onclick="setNrTab('visit')">To visit</button>
@@ -12926,18 +12948,19 @@ function setNrTab(t) {
   if (t === "transfers") { loadNrTransfers(); return; }
   if (t === "find") { renderNrFind(); return; }
   if (t === "visit") { loadNrVisit(); return; }
+  if (t === "score") { loadNrScore(); return; }
   renderNetReport();
 }
 /* Show the controls that fit the tab: dates + PDF/Excel for the period
    reports, own controls for Find recharge and To visit. */
 function nrChrome() {
-  const t = state.nr.tab, own = t === "find" || t === "visit";
+  const t = state.nr.tab, own = t === "find" || t === "visit" || t === "score";
   document.getElementById("nr-presets").hidden = own;
   document.getElementById("nr-custom").hidden = own || state.nr.preset !== "custom";
   document.getElementById("nr-pdf").hidden = own;
-  document.getElementById("nr-xlsx").hidden = t === "find";
+  document.getElementById("nr-xlsx").hidden = t === "find" || t === "score";
   document.getElementById("nr-label").hidden = own;
-  document.getElementById("nr-kpis").hidden = t === "find";
+  document.getElementById("nr-kpis").hidden = t === "find" || t === "score";
 }
 
 /* ---- Transfers: every rupee given (by hand, Auto Sale, fund requests) ---- */
@@ -13031,6 +13054,56 @@ function nrRechargeRow(r) {
     + '</div><div style="text-align:right"><div class="net-bal">' + netMoney(r.amount) + '</div><span class="nr-st ' + r.status + '">' + label + "</span></div></div>";
 }
 
+/* ---- Scorecard (owner 4 Dec 2026): how well this DT serves its retailers, month by month.
+   Stage 1 = information only; no commission change. GET /api/channel/scorecard ---- */
+state.nr.smonth = "";
+function nrMonthStart(back) {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - back);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01";
+}
+async function loadNrScore() {
+  const body = document.getElementById("nr-body");
+  body.innerHTML = '<div class="net-empty">Loading…</div>';
+  try {
+    const want = state.nr.smonth;
+    const d = await netCall("/scorecard" + (want ? "?month=" + want : ""));
+    if (state.nr.tab !== "score" || state.nr.smonth !== want) return;
+    renderNrScore(d);
+  } catch (e) { body.innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>"; }
+}
+function setNrSMonth(m) { state.nr.smonth = m; loadNrScore(); }
+function nrOpenWinback() { state.nr.vdays = 60; document.getElementById("nr-dt").value = ""; setNrTab("visit"); }
+function renderNrScore(d) {
+  const last = nrMonthStart(1);
+  const chips = [["", "This month"], [last, "Last month"]]
+    .map(([v, l]) => '<button type="button" class="' + (state.nr.smonth === v ? "active" : "") + '" onclick="setNrSMonth(\'' + v + '\')">' + l + "</button>").join("");
+  const stars = { gold: "★★★", silver: "★★", basic: "★" }[d.grade] || "";
+  let html = '<div class="nr-chips">' + chips + "</div>";
+  html += '<div class="sc-head sc-' + d.grade + '"><div><div class="sc-month">' + escapeHtml(d.month_label)
+    + (d.month_to_date ? " · till today" : "") + '</div><div class="sc-grade">' + escapeHtml(d.grade_label) + ' <span aria-hidden="true">' + stars + "</span></div></div>"
+    + '<div class="sc-pts">' + d.points + "<small>/6 points</small></div></div>";
+  if (d.hint) html += '<div class="sc-hint"><i class="ti ti-target-arrow" aria-hidden="true"></i> ' + escapeHtml(d.hint) + "</div>";
+  html += '<div class="nr-sec">Your numbers</div>';
+  html += d.metrics.map((m) => {
+    const lvl = m.not_counted ? "na" : m.value >= m.gold ? "gold" : m.value >= m.silver ? "silver" : "low";
+    const width = Math.max(2, Math.min(100, m.gold ? (m.value / m.gold) * 100 : 0));
+    const val = m.not_counted ? "—" : (Math.round(m.value * 10) / 10) + "%";
+    const target = m.not_counted ? "Not counted this month (fewer than 3 new retailers)" : "Silver " + m.silver + "% · Gold " + m.gold + "%";
+    return '<div class="sc-metric"><div class="sc-row"><span class="sc-label">' + escapeHtml(m.label) + '</span><b class="sc-val sc-' + lvl + '">' + val + "</b></div>"
+      + (m.not_counted ? "" : '<div class="sc-bar"><i class="sc-' + lvl + '" style="width:' + width.toFixed(0) + '%"></i></div>')
+      + '<div class="net-sub">' + escapeHtml(m.detail) + '</div><div class="net-sub sc-target">' + escapeHtml(target) + "</div></div>";
+  }).join("");
+  html += '<div class="nr-sec">Retailers to win back</div>' + (d.month_to_date
+    ? '<div class="net-row" style="cursor:pointer" onclick="nrOpenWinback()"><div class="net-main"><div class="net-name">' + d.winback + " of " + d.retailers
+      + ' retailers</div><div class="net-sub">No recharge in the last 60 days. Tap to see the list and call them.</div></div><i class="ti ti-chevron-right" aria-hidden="true"></i></div>'
+    : '<div class="net-row"><div class="net-main"><div class="net-name">' + d.winback + " of " + d.retailers
+      + ' retailers</div><div class="net-sub">Had no recharge for 60 days at the end of ' + escapeHtml(d.month_label) + ".</div></div></div>");
+  html += '<div class="nr-sec">Business in ' + escapeHtml(d.month_label) + '</div><div class="net-row"><div class="net-main"><div class="net-name">Retailer recharges</div></div><div class="net-bal">' + netMoney(d.recharge_amount) + "</div></div>"
+    + '<div class="net-row"><div class="net-main"><div class="net-name">Your commission</div></div><div class="net-bal">' + netMoney(d.commission) + "</div></div>";
+  html += '<div class="net-sub" style="margin-top:10px">Updated every time you open this tab. Gold needs 5-6 points and at least ' + d.metrics[2].gold + "% of your retailers' balance given by you.</div>";
+  document.getElementById("nr-body").innerHTML = html;
+}
+
 /* ---- To visit: no recharge for N days, or sale dropped by half ---- */
 state.nr.vdays = 7;
 async function loadNrVisit() {
@@ -13049,7 +13122,7 @@ function renderNrVisit(d) {
   document.getElementById("nr-kpis").innerHTML =
     k("No recharge", d.inactive.length + " / " + d.retailers, "<small>for " + d.days + "+ days</small>")
     + k("Sale dropped", String(d.dropping.length), "<small>last 7 days vs 7 before</small>");
-  const chips = [3, 7, 15, 30].map((n) => '<button type="button" class="' + (d.days === n ? "active" : "") + '" onclick="setNrVDays(' + n + ')">' + n + " days</button>").join("");
+  const chips = [3, 7, 15, 30, 60].map((n) => '<button type="button" class="' + (d.days === n ? "active" : "") + '" onclick="setNrVDays(' + n + ')">' + n + " days</button>").join("");
   const row = (x, sub) => '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(x.name) + '</div><div class="net-sub">'
     + escapeHtml(x.mobile + (x.dt ? " · " + x.dt : "")) + '</div><div class="net-sub">' + sub + '</div></div><div class="net-bal' + (x.balance < 500 ? " low" : "") + '">'
     + netMoney(x.balance) + "</div>" + netCallBtn(x.mobile, x.name) + "</div>";
