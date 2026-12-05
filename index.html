@@ -3008,6 +3008,18 @@ body.qp-locked{overflow:hidden;}
 .sl-k{font-size:13px;color:var(--text-secondary);}
 .sl-v{font-size:15px;font-weight:600;color:var(--text-primary);}
 .nh-phones-card{margin-bottom:14px;border-left:4px solid var(--color-bg-brand);}
+.nh-tasks-card{margin-bottom:14px;}
+.nh-tasks-card .nh-h{justify-content:space-between;}
+.tk-count{font-size:13px;font-weight:600;color:var(--text-secondary);}
+.tk-bar{height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden;}
+.tk-bar i{display:block;height:100%;background:#16a34a;border-radius:3px;}
+.tk-row{border-bottom:1px solid #f1f5f9;}
+.tk-row .net-row{border-bottom:0;gap:8px;}
+.tk-row.tk-done{opacity:.6;}
+.tk-st{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;margin-top:4px;}
+.tk-st.done{background:#dcfce7;color:#166534;}
+.tk-st.rep{background:#e0f2fe;color:#075985;}
+.tk-out{padding:0 0 10px;flex-wrap:wrap;}
 .nh-phones-card .nh-h{justify-content:flex-start;gap:6px;}
 .phreq{padding:10px 0;border-top:1px solid var(--color-border-default);}
 .phreq:first-child{border-top:0;}
@@ -4256,6 +4268,10 @@ body.qp-locked{overflow:hidden;}
             <div class="dash-alert-msg">खालचे बटण दाबून WhatsApp मध्ये "अलर्ट चालू" पाठवा. पुढचे २४ तास तुमच्या retailers च्या Fund Requests तिथे येतील. रोज एकदा पाठवावे लागेल.</div>
           </div>
           <div class="dash-alert-btns"><button type="button" class="btn sm" onclick="waAlertHi()">WhatsApp वर "अलर्ट चालू" पाठवा</button></div>
+        </div>
+        <div class="card net-panel nh-tasks-card" id="nh-tasks-card" hidden>
+          <h3 class="nh-h"><span><i class="ti ti-checklist" aria-hidden="true"></i> Today's tasks</span><span class="tk-count" id="nh-tasks-count"></span></h3>
+          <div id="nh-tasks"></div>
         </div>
         <div class="card net-panel nh-phones-card" id="nh-phones-card" hidden>
           <h3 class="nh-h"><i class="ti ti-device-mobile-question" aria-hidden="true"></i> New phone requests</h3>
@@ -12800,6 +12816,7 @@ async function loadNetHome(days) {
   showWaAlertCard();
   if (!isChannelRole()) { goTo("dashboard"); return; }
   loadPhoneRequests();
+  loadDtTasks();
   if (days) state.nh.days = days;
   document.querySelectorAll(".nh-trend").forEach((b) => b.classList.toggle("active", Number(b.getAttribute("data-days")) === state.nh.days));
   const now = new Date(), hr = now.getHours();
@@ -12818,6 +12835,58 @@ async function loadNetHome(days) {
   } catch (e) {
     document.getElementById("nh-kpis").innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>";
   }
+}
+
+/* ---- Today's tasks (owner 5 Dec 2026, stage A): made every morning from data.
+   Call is logged; "Done" only when the result really happened (recharge, balance, KYC, request answered). ---- */
+state.tk = { data: null, open: null, all: false };
+async function loadDtTasks() {
+  const card = document.getElementById("nh-tasks-card");
+  if ((state.role || "").toLowerCase() !== "distributor") { card.hidden = true; return; }
+  try {
+    const d = await netCall("/tasks");
+    state.tk.data = d;
+    card.hidden = !d.total;
+    renderDtTasks(d);
+  } catch (e) { card.hidden = true; }
+}
+function renderDtTasks(d) {
+  const finished = d.done + d.reported;
+  setText("nh-tasks-count", finished + " / " + d.total);
+  const pct = d.total ? Math.round((d.done / d.total) * 100) : 0;
+  let html = '<div class="tk-bar" title="Done"><i style="width:' + pct + '%"></i></div>'
+    + '<div class="net-sub" style="margin:4px 0 8px">' + d.done + " done · " + d.reported + " reported · " + d.open + " left. A task turns <b>Done</b> when the retailer really recharges, gets balance or sends KYC.</div>";
+  const shown = state.tk.all ? d.tasks : d.tasks.slice(0, 5);
+  html += shown.map((t) => {
+    const badge = t.state === "done" ? '<span class="tk-st done">✓ ' + escapeHtml(t.done_how || "Done") + "</span>"
+      : t.state === "reported" ? '<span class="tk-st rep">' + escapeHtml(t.outcome_label) + "</span>" : "";
+    const tel = netTelOk(t.mobile) ? '<a class="net-call" href="tel:+91' + t.mobile + '" aria-label="Call ' + escapeHtml(t.name).replace(/"/g, "&quot;") + '" onclick="dtTaskCall(' + t.id + ')"><i class="ti ti-phone"></i></a>' : "";
+    const open = state.tk.open === t.id;
+    const chips = open ? '<div class="nr-chips tk-out">' + d.outcomes.map((o) => '<button type="button" class="' + (t.outcome === o.key ? "active" : "")
+      + '" onclick="dtTaskOutcome(' + t.id + ", '" + o.key + "')\">" + escapeHtml(o.label) + "</button>").join("") + "</div>" : "";
+    return '<div class="tk-row' + (t.state === "done" ? " tk-done" : "") + '"><div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(t.name)
+      + ' <span class="net-tag">' + escapeHtml(t.kind_label) + '</span></div><div class="net-sub">' + escapeHtml(t.info)
+      + (t.calls ? " · called " + t.calls + "×" : "") + "</div>" + badge + "</div>"
+      + (t.state === "done" ? "" : tel + '<button type="button" class="btn sm" onclick="dtTaskToggle(' + t.id + ')">Result</button>')
+      + "</div>" + chips + "</div>";
+  }).join("");
+  if (d.tasks.length > 5) html += '<button type="button" class="btn block sm" style="margin-top:8px" onclick="state.tk.all=!state.tk.all;renderDtTasks(state.tk.data)">'
+    + (state.tk.all ? "Show less" : "Show all " + d.tasks.length + " tasks") + "</button>";
+  document.getElementById("nh-tasks").innerHTML = html;
+}
+function dtTaskToggle(id) { state.tk.open = state.tk.open === id ? null : id; if (state.tk.data) renderDtTasks(state.tk.data); }
+function dtTaskCall(id) {
+  netCall("/tasks/" + id + "/call", {}).catch(() => {});
+  state.tk.open = id;
+  setTimeout(() => { if (state.tk.data) renderDtTasks(state.tk.data); }, 300);
+}
+async function dtTaskOutcome(id, key) {
+  try {
+    const r = await netCall("/tasks/" + id + "/outcome", { outcome: key });
+    showToast(r.state === "done" ? "Done ✓ " + (r.done_how || "") : "Saved");
+    state.tk.open = null;
+    loadDtTasks();
+  } catch (e) { showToast(e.message, "error"); }
 }
 
 function renderNetHome(d) {
