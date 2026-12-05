@@ -12802,9 +12802,11 @@ function waAlertToday() { var d = new Date(); return d.getFullYear() + "-" + (d.
 function waAlertDue() {
   try { return localStorage.getItem("qp_wa_alert_day") !== waAlertToday(); } catch (e) { return true; }
 }
+// Owner, 5 Dec 2026: "WHATSAPP ALERT CHALU HE SADHYA KADHUN TAKA" - card hidden for now; set true to bring back.
+var WA_ALERT_CARD_ON = false;
 function showWaAlertCard() {
   var el = document.getElementById("nh-wa-alert");
-  if (el) el.style.display = (isChannelRole() && waAlertDue()) ? "flex" : "none";
+  if (el) el.style.display = (WA_ALERT_CARD_ON && isChannelRole() && waAlertDue()) ? "flex" : "none";
 }
 function waAlertHi() {
   try { qpLog("wa_alert_hi", "info", "distributor opens WhatsApp"); } catch (e) {}
