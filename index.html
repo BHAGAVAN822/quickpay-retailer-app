@@ -10765,17 +10765,6 @@ async function submitFundRequest() {
     if (!utr) return showToast("Please enter the UTR / reference number.");
   }
 
-  // Owner 9 Dec 2026: Admin stays a choice, but a request to Admin while the
-  // retailer has a distributor is confirmed first (stops accidental Admin requests).
-  const recips = (state.fundReq && state.fundReq.recipients) || [];
-  const chosen = recips.find(function (r) { return r.id === recipientId; });
-  const dist = recips.find(function (r) { return r.type === "distributor"; });
-  if (chosen && chosen.type === "admin" && dist) {
-    const ok = confirm("Send this request to QuickPay Admin?\n\nYour distributor is " + dist.name
-      + ". Requests normally go to your distributor.\n\nTap OK only if you really want Admin. Tap Cancel to change.");
-    if (!ok) { try { qpLog("fundreq_admin_cancel", "info", String(amount)); } catch (e) {} return; }
-  }
-
   const defaultLabel = isCredit ? "Send Credit Request" : "Submit Fund Request";
   const btn = document.getElementById("fund-submit-btn");
   btn.disabled = true; btn.textContent = "Submitting...";
@@ -12956,13 +12945,30 @@ function netApprove(rid) {
   };
 }
 
+/* Owner 9 Dec 2026: DT reject uses standard reasons the retailer understands. */
+const NET_REJECT_REASONS = [
+  "I sent the balance directly",
+  "Payment not received",
+  "Duplicate request",
+  "Credit limit reached / old balance due",
+  "Wrong amount - send a new request",
+  "Other",
+];
 function netReject(rid) {
   netSheet("Reject request",
-    '<div class="settings-field"><label>Reason (the retailer sees it)</label><input id="net-rj-reason"></div>'
+    '<div class="settings-field"><label>Reason (the retailer sees it)</label><select id="net-rj-pick">'
+    + '<option value="">Choose a reason</option>'
+    + NET_REJECT_REASONS.map((t) => '<option>' + escapeHtml(t) + "</option>").join("") + "</select></div>"
+    + '<div class="settings-field"><label>Note (optional, required for Other)</label><input id="net-rj-reason" maxlength="200"></div>'
     + '<div class="field-error" id="net-rj-err"></div><button type="button" class="btn primary block" id="net-rj-btn">Reject</button>');
   document.getElementById("net-rj-btn").onclick = async () => {
+    const pick = document.getElementById("net-rj-pick").value;
+    const note = (document.getElementById("net-rj-reason").value || "").trim();
+    if (!pick) { showFieldError("net-rj-err", "Choose a reason."); return; }
+    if (pick === "Other" && !note) { showFieldError("net-rj-err", "Write the reason in Note."); return; }
+    const reason = pick === "Other" ? note : (note ? pick + " - " + note : pick);
     try {
-      await netCall("/fund-requests/" + rid + "/reject", { reason: document.getElementById("net-rj-reason").value });
+      await netCall("/fund-requests/" + rid + "/reject", { reason: reason });
       state.net.requests = state.net.requests.filter((x) => x.id !== rid);
       state.net.summary.pending_requests = Math.max(0, state.net.summary.pending_requests - 1);
       closeNetSheet(); renderNetKpis(); renderNetRequests(); showToast("Rejected.", "success");
