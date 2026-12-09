@@ -1903,22 +1903,52 @@ a:focus:not(:focus-visible),
   display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;flex-wrap:wrap;
 }
 .support-section-head h3{margin:0;font-size:15px;font-weight:700;}
-/* Support = help + My complaints (owner 9 Dec 2026) */
-.sqp-help{display:flex;flex-direction:column;gap:10px;padding:14px 16px;margin-bottom:16px;}
-.sqp-help-title{font-size:15px;font-weight:700;color:var(--color-text-primary);}
-.sqp-help-actions{display:flex;flex-wrap:wrap;gap:8px;}
-.sqp-help-actions .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;}
-.sqp-hint{font-size:12.5px;color:var(--color-text-secondary);line-height:1.45;}
+/* Support = help + My complaints (owner 9 Dec 2026, v2: search, mobile first, detail sheet) */
+.sqp-help{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:14px;border:1px solid var(--color-border-default);border-radius:12px;background:var(--color-surface,#fff);}
+.sqp-help > i{font-size:20px;color:var(--primary);}
+.sqp-help-text{flex:1;min-width:0;font-size:13px;color:var(--color-text-secondary);line-height:1.4;}
+.sqp-help-text b{color:var(--color-text-primary);}
+.sqp-call{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--color-border-default);font-weight:600;font-size:13px;color:var(--color-text-primary);text-decoration:none;white-space:nowrap;}
+.sqp-search{position:relative;margin:8px 0 10px;}
+.sqp-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94A3B8;font-size:18px;}
+.sqp-search input{width:100%;min-height:46px;padding:0 12px 0 38px;border:1px solid var(--color-border-default);border-radius:12px;font:inherit;font-size:15px;background:var(--color-surface,#fff);color:var(--color-text-primary);box-sizing:border-box;}
+.sqp-search input:focus{outline:2px solid var(--primary);outline-offset:0;border-color:transparent;}
+.sqp-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;}
+.sqp-chip{flex-shrink:0;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--color-border-default);background:var(--color-surface,#fff);font:inherit;font-size:12.5px;font-weight:600;color:var(--color-text-secondary);cursor:pointer;}
+.sqp-chip.active{background:var(--primary);border-color:var(--primary);color:#fff;}
 .sqp-list{display:flex;flex-direction:column;gap:8px;}
-.sqp-row{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:var(--color-surface,#fff);border:1px solid var(--color-border-default);border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit;}
+.sqp-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--color-surface,#fff);border:1px solid var(--color-border-default);border-radius:12px;padding:12px 12px 12px 14px;cursor:pointer;font:inherit;color:inherit;}
 .sqp-row:hover{border-color:var(--primary);}
-.sqp-row-body{flex:1;min-width:0;}
-.sqp-row-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:700;color:var(--color-text-primary);}
-.sqp-row-top .cmp-chip{margin-left:0;}
-.sqp-row-sub{font-size:12px;color:var(--color-text-secondary);margin-top:2px;}
-.sqp-row-reason{font-size:12.5px;color:var(--color-text-primary);margin-top:4px;line-height:1.45;word-break:break-word;}
-.sqp-empty{padding:18px 14px;text-align:center;font-size:13px;color:var(--color-text-secondary);border:1px dashed var(--color-border-default);border-radius:12px;}
+.sqp-row-main{flex:1;min-width:0;}
+.sqp-mobile{font-size:17px;font-weight:700;letter-spacing:.01em;color:var(--color-text-primary);font-variant-numeric:tabular-nums;}
+.sqp-mobile mark,.sqp-row-meta mark{background:#FEF08A;color:inherit;border-radius:3px;padding:0 1px;}
+.sqp-row-sub{font-size:13px;color:var(--color-text-primary);margin-top:2px;}
+.sqp-row-meta{font-size:11.5px;color:var(--color-text-secondary);margin-top:3px;}
+.sqp-row-end{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+.sqp-row-end .cmp-chip{margin-left:0;}
+.sqp-row-end > i{color:#94A3B8;font-size:18px;}
+.sqp-empty{padding:18px 14px;text-align:center;font-size:13px;color:var(--color-text-secondary);border:1px dashed var(--color-border-default);border-radius:12px;line-height:1.5;}
+.sqp-more{display:block;margin:12px auto 0;min-height:40px;}
 .sqp-head-sub{font-size:12px;color:var(--color-text-secondary);font-weight:500;margin-left:6px;}
+.sqp-d-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.sqp-d-mobile{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-text-primary);}
+.sqp-d-sub{font-size:13px;color:var(--color-text-secondary);margin-top:2px;}
+.sqp-steps{list-style:none;margin:14px 0 6px;padding:0;}
+.sqp-step{position:relative;padding:0 0 14px 26px;}
+.sqp-step:before{content:"";position:absolute;left:6px;top:16px;bottom:0;width:2px;background:var(--color-border-default);}
+.sqp-step:last-child:before{display:none;}
+.sqp-dot{position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;background:#CBD5E1;box-sizing:border-box;}
+.sqp-step.done .sqp-dot{background:#16A34A;}
+.sqp-step.now .sqp-dot{background:#fff;border:3px solid #F59E0B;}
+.sqp-step.closed .sqp-dot{background:#64748B;}
+.sqp-step-title{font-size:13.5px;font-weight:600;color:var(--color-text-primary);}
+.sqp-step.todo .sqp-step-title{color:#94A3B8;font-weight:500;}
+.sqp-step-sub{font-size:12px;color:var(--color-text-secondary);margin-top:1px;line-height:1.45;word-break:break-word;}
+.sqp-kv{border-top:1px solid var(--color-border-default);margin-top:6px;}
+.sqp-kv-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--color-border-default);font-size:13px;}
+.sqp-kv-row span:first-child{color:var(--color-text-secondary);flex-shrink:0;}
+.sqp-kv-row span:last-child{text-align:right;font-weight:600;color:var(--color-text-primary);word-break:break-word;}
+.sqp-copy{border:0;background:none;color:var(--primary);font:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:0 0 0 6px;}
 
 .support-table-card{padding:0;overflow:hidden;margin-bottom:14px;}
 .support-table{width:100%;border-collapse:collapse;}
@@ -12135,66 +12165,192 @@ function setSupportComingSoonMode(on, contacts) {
   }).join("");
 }
 
-/* ===== Support screen (owner 9 Dec 2026) =====
-   The old ticket/FAQ screen probed /api/support/* which the server never
-   had, so it always showed "Coming soon". Now: Chat + Call + My complaints
-   (GET /api/recharge/complaints, own complaints of the last 30 days). */
+/* ===== Support screen (owner 9 Dec 2026, v2) =====
+   Retailers look a complaint up by the CUSTOMER MOBILE or the complaint
+   number, so the list is mobile-first with a search box and status chips;
+   tapping a complaint opens a sheet with the complaint's steps
+   (registered -> checking with the operator -> refunded / closed) and the
+   details. Chat lives in the floating Help button only (no duplicates).
+   Data: GET /api/recharge/complaints?days=30|90 (own complaints only). */
 const SUPPORT_PHONE = "9822713797";
-async function loadSupportQp() {
+const sqp = { items: [], days: 30, filter: "all", q: "" };
+function sqpDigits(v) { return String(v || "").replace(/\D/g, ""); }
+function sqpStatus(c) { return c.status === "success" ? "success" : c.status === "failed" ? "failed" : "pending"; }
+function sqpLabel(st) { return st === "success" ? "Refunded" : st === "failed" ? "Closed" : "Open"; }
+function sqpMark(text, q) {
+  const safe = escapeHtml(text);
+  if (!q) return safe;
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return safe;
+  return escapeHtml(text.slice(0, i)) + "<mark>" + escapeHtml(text.slice(i, i + q.length)) + "</mark>" + escapeHtml(text.slice(i + q.length));
+}
+function sqpMarkMobile(mobile, qd) {
+  // highlight digits inside the spaced number ("75172 81951")
+  const spaced = formatMobileSpaced(mobile || "");
+  if (!qd) return escapeHtml(spaced);
+  const raw = sqpDigits(mobile);
+  const at = raw.indexOf(qd);
+  if (at < 0) return escapeHtml(spaced);
+  let out = "", d = 0;
+  for (const ch of spaced) {
+    const isDigit = /\d/.test(ch);
+    const inHit = isDigit && d >= at && d < at + qd.length;
+    out += inHit ? "<mark>" + escapeHtml(ch) + "</mark>" : escapeHtml(ch);
+    if (isDigit) d++;
+  }
+  return out.replace(/<\/mark><mark>/g, "").replace(/<\/mark>(\s)<mark>/g, "$1");
+}
+async function loadSupportQp(days) {
+  sqp.days = days === 90 ? 90 : 30;
   const soon = document.getElementById("support-coming-soon");
   if (soon) soon.classList.remove("show");
   const full = document.getElementById("support-full-ui");
   if (full) full.style.display = "none";
-  const nb = document.getElementById("support-new-ticket-btn");
-  if (nb) nb.style.display = "none";
+  document.querySelectorAll("#screen-support .support-page-intro .btn").forEach((b) => { b.style.display = "none"; });
   const host = document.getElementById("support-qp");
   if (!host) return;
   const chatOn = document.body.classList.contains("hc-on") && typeof window.openHelpChat === "function";
-  host.innerHTML = '<div class="card sqp-help">'
-    + '<div class="sqp-help-title">Need help?</div>'
-    + '<div class="sqp-help-actions">'
-    + (chatOn ? '<button type="button" class="btn primary" onclick="openHelpChat()"><i class="ti ti-message-circle" aria-hidden="true"></i> Chat with QuickPay</button>' : "")
-    + '<a class="btn" href="tel:' + SUPPORT_PHONE + '"><i class="ti ti-phone" aria-hidden="true"></i> Call ' + SUPPORT_PHONE + "</a>"
-    + "</div>"
-    + '<div class="sqp-hint">Recharge problem? Open the recharge in <a href="#" onclick="goTo(\'transactions\');return false;">Transactions</a> and tap <b>Raise Complaint</b> (within 72 hours of a successful recharge). The result shows below and on your Dashboard.</div>'
-    + "</div>"
-    + '<div class="support-section-head"><h3>My complaints<span class="sqp-head-sub">Last 30 days</span></h3></div>'
-    + '<div class="sqp-list" id="sqp-list"><div style="padding:8px 0;">' + Array(3).fill('<div class="skel skel-line" style="width:92%;"></div>').join("") + "</div></div>";
+  host.innerHTML = '<div class="sqp-help"><i class="ti ti-headset" aria-hidden="true"></i>'
+    + '<div class="sqp-help-text">' + (chatOn ? "Need help? Tap <b>Help</b> to chat, or call us." : "Need help? Call us.") + "</div>"
+    + '<a class="sqp-call" href="tel:' + SUPPORT_PHONE + '"><i class="ti ti-phone" aria-hidden="true"></i> ' + SUPPORT_PHONE + "</a></div>"
+    + '<div class="support-section-head"><h3>My complaints<span class="sqp-head-sub" id="sqp-days">Last ' + sqp.days + " days</span></h3></div>"
+    + '<div class="sqp-search"><i class="ti ti-search" aria-hidden="true"></i>'
+    + '<input type="search" id="sqp-search" inputmode="search" autocomplete="off" placeholder="Customer mobile or complaint no." aria-label="Search complaints by customer mobile or complaint number" value="' + escapeHtml(sqp.q) + '" oninput="sqp.q=this.value.trim();renderSupportComplaints()"></div>'
+    + '<div class="sqp-chips" id="sqp-chips" role="group" aria-label="Filter complaints"></div>'
+    + '<div class="sqp-list" id="sqp-list"><div style="padding:8px 0;">' + Array(3).fill('<div class="skel skel-line" style="width:92%;"></div>').join("") + "</div></div>"
+    + '<div id="sqp-more"></div>';
   const list = document.getElementById("sqp-list");
   try {
-    const res = await fetch(API_BASE + "/api/recharge/complaints?days=30", { headers: { ...authHeaders() } });
+    const res = await fetch(API_BASE + "/api/recharge/complaints?days=" + sqp.days, { headers: { ...authHeaders() } });
     if (res.status === 401) return handleAuthFailure();
     const body = await res.json().catch(() => null);
     if (!res.ok || !body || body.status !== "success") throw new Error("bad");
-    renderSupportComplaints(body.complaints || []);
+    sqp.items = body.complaints || [];
+    renderSupportComplaints();
   } catch (e) {
-    if (list) list.innerHTML = '<div class="sqp-empty">Could not load your complaints. ' + retryBtn("loadSupportQp()") + "</div>";
+    if (list) list.innerHTML = '<div class="sqp-empty">Could not load your complaints. ' + retryBtn("loadSupportQp(" + sqp.days + ")") + "</div>";
   }
 }
-function renderSupportComplaints(items) {
+function setSupportFilter(f) { sqp.filter = f; renderSupportComplaints(); }
+function renderSupportComplaints() {
   const list = document.getElementById("sqp-list");
   if (!list) return;
+  const items = sqp.items || [];
   state.supportComplaints = items;
+  const q = sqp.q || "";
+  const qd = sqpDigits(q);
+  const matchesQ = (c) => {
+    if (!q) return true;
+    if (qd.length >= 3 && (sqpDigits(c.mobile_number).indexOf(qd) >= 0 || sqpDigits(c.id).slice(2).indexOf(qd) >= 0)) return true;
+    return String(c.id || "").toLowerCase().indexOf(q.toLowerCase()) >= 0
+      || String(c.operator_name || "").toLowerCase().indexOf(q.toLowerCase()) >= 0;
+  };
+  const searched = items.filter(matchesQ);
+  const counts = { all: searched.length, pending: 0, success: 0, failed: 0 };
+  searched.forEach((c) => { counts[sqpStatus(c)]++; });
+  const chips = document.getElementById("sqp-chips");
+  if (chips) {
+    chips.innerHTML = [["all", "All"], ["pending", "Open"], ["success", "Refunded"], ["failed", "Closed"]].map(([k, l]) =>
+      '<button type="button" class="sqp-chip' + (sqp.filter === k ? " active" : "") + '" aria-pressed="' + (sqp.filter === k) + '" onclick="setSupportFilter(\'' + k + '\')">' + l + " (" + counts[k] + ")</button>").join("");
+  }
+  const shown = searched.filter((c) => sqp.filter === "all" || sqpStatus(c) === sqp.filter);
+  const more = document.getElementById("sqp-more");
+  if (more) more.innerHTML = sqp.days === 30 ? '<button type="button" class="btn sqp-more" onclick="loadSupportQp(90)">Show older (last 90 days)</button>' : "";
   if (!items.length) {
-    list.innerHTML = '<div class="sqp-empty">No complaints in the last 30 days.</div>';
+    list.innerHTML = '<div class="sqp-empty">No complaints in the last ' + sqp.days + ' days.<br>To raise one, open the recharge in <a href="#" onclick="goTo(\'transactions\');return false;">Transactions</a> and tap <b>Raise Complaint</b>.</div>';
     return;
   }
-  list.innerHTML = items.map((c) => {
-    const st = c.status === "success" ? "success" : c.status === "failed" ? "failed" : "pending";
-    const label = st === "success" ? "Refunded" : st === "failed" ? "Closed" : "Open";
-    const reason = st === "pending" ? "QuickPay is checking with the operator." : (c.reason || "");
-    return '<button type="button" class="sqp-row" data-rid="' + Number(c.recharge_id) + '" onclick="openSupportComplaint(Number(this.dataset.rid))">'
-      + '<i class="ti ti-message-report" aria-hidden="true" style="font-size:20px;line-height:1.3;color:#64748B;"></i>'
-      + '<div class="sqp-row-body"><div class="sqp-row-top">' + escapeHtml(c.id) + ' <span class="cmp-chip ' + st + '">' + label + "</span></div>"
-      + '<div class="sqp-row-sub">' + escapeHtml(formatMobileSpaced(c.mobile_number || "")) + (c.operator_name ? " · " + escapeHtml(c.operator_name) : "")
-      + " · " + formatMoney(c.amount) + " · " + escapeHtml(formatDateTime(c.created_at)) + "</div>"
-      + (reason ? '<div class="sqp-row-reason">' + escapeHtml(reason) + "</div>" : "")
-      + "</div></button>";
+  if (!shown.length) {
+    list.innerHTML = '<div class="sqp-empty">' + (q ? "No complaint for <b>" + escapeHtml(q) + "</b> in the last " + sqp.days + " days." : "No complaints here.") + "</div>";
+    return;
+  }
+  list.innerHTML = shown.map((c) => {
+    const st = sqpStatus(c);
+    return '<button type="button" class="sqp-row" data-id="' + escapeHtml(c.id) + '" onclick="openSupportComplaint(this.dataset.id)">'
+      + '<div class="sqp-row-main"><div class="sqp-mobile">' + sqpMarkMobile(c.mobile_number, qd.length >= 3 ? qd : "") + "</div>"
+      + '<div class="sqp-row-sub">' + escapeHtml(c.operator_name || "") + " · " + formatMoney(c.amount) + "</div>"
+      + '<div class="sqp-row-meta">' + sqpMark(c.id || "", qd.length >= 3 ? "" : q) + " · " + escapeHtml(formatDateTime(c.created_at)) + "</div></div>"
+      + '<div class="sqp-row-end"><span class="cmp-chip ' + st + '">' + sqpLabel(st) + '</span><i class="ti ti-chevron-right" aria-hidden="true"></i></div>'
+      + "</button>";
   }).join("");
 }
-function openSupportComplaint(rechargeId) {
+function sqpSheetEl() {
+  let el = document.getElementById("sqp-sheet");
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = "sqp-sheet";
+  el.className = "op-sheet-backdrop";
+  el.setAttribute("hidden", "");
+  el.innerHTML = '<div class="op-sheet" role="dialog" aria-modal="true" aria-labelledby="sqp-sheet-title">'
+    + '<div class="op-sheet-grip" aria-hidden="true"></div>'
+    + '<div class="op-sheet-head"><h3 id="sqp-sheet-title">Complaint details</h3>'
+    + '<button type="button" class="op-sheet-close" onclick="closeSupportComplaint()" aria-label="Close"><i class="ti ti-x"></i></button></div>'
+    + '<div class="cmp-sheet-body" id="sqp-sheet-body"></div></div>';
+  el.addEventListener("click", (e) => { if (e.target === el) closeSupportComplaint(); });
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSupportComplaint(); });
+  document.body.appendChild(el);
+  return el;
+}
+function openSupportComplaint(id) {
+  const c = (sqp.items || []).find((x) => x.id === id);
+  if (!c) return;
+  const st = sqpStatus(c);
+  const stage = c.stage || (st === "success" ? "refunded" : st === "failed" ? "closed" : "checking");
+  const step = (cls, title, sub) => '<li class="sqp-step ' + cls + '"><span class="sqp-dot" aria-hidden="true"></span>'
+    + '<div class="sqp-step-title">' + escapeHtml(title) + "</div>" + (sub ? '<div class="sqp-step-sub">' + escapeHtml(sub) + "</div>" : "") + "</li>";
+  let steps = "";
+  steps += step("done", "Recharge done", c.recharge_at ? formatDateTime(c.recharge_at) : "");
+  steps += step("done", "Complaint registered", formatDateTime(c.created_at) + (c.note ? " · " + c.note : ""));
+  if (stage === "checking") {
+    steps += step("now", "QuickPay is checking", "We check with the operator. Usually decided within 48 hours.");
+    steps += step("todo", "Result", "Refund to your Main Wallet, or closed with the operator's proof");
+  } else if (stage === "with_operator") {
+    steps += step("done", "Sent to the operator for checking", c.sent_at ? formatDateTime(c.sent_at) : "");
+    steps += step("now", "Waiting for the operator's answer", "Usually decided within 48 hours.");
+  } else {
+    if (c.sent_at) steps += step("done", "Checked with the operator", formatDateTime(c.sent_at));
+    steps += stage === "refunded"
+      ? step("done", "Refunded", (c.reason || "Refunded to your Main Wallet") + (c.decided_at ? " · " + formatDateTime(c.decided_at) : ""))
+      : step("closed", "Closed - no refund", (c.reason || "The operator confirmed the recharge was delivered") + (c.decided_at ? " · " + formatDateTime(c.decided_at) : ""));
+  }
+  const kv = (k, v) => '<div class="sqp-kv-row"><span>' + escapeHtml(k) + "</span><span>" + v + "</span></div>";
+  const opRef = c.operator_ref
+    ? escapeHtml(c.operator_ref) + '<button type="button" class="sqp-copy" data-v="' + escapeHtml(c.operator_ref) + '" onclick="sqpCopy(this.dataset.v)">Copy</button>'
+    : "-";
+  const el = sqpSheetEl();
+  document.getElementById("sqp-sheet-body").innerHTML =
+    '<div class="sqp-d-head"><div><div class="sqp-d-mobile">' + escapeHtml(formatMobileSpaced(c.mobile_number || "")) + "</div>"
+    + '<div class="sqp-d-sub">' + escapeHtml(c.operator_name || "") + " · " + formatMoney(c.amount) + "</div></div>"
+    + '<span class="cmp-chip ' + st + '">' + sqpLabel(st) + "</span></div>"
+    + '<ol class="sqp-steps">' + steps + "</ol>"
+    + '<div class="sqp-kv">'
+    + kv("Complaint no.", escapeHtml(c.id))
+    + kv("Transaction ID", escapeHtml("QP-" + c.recharge_id))
+    + kv("Operator ID", opRef)
+    + (c.note ? kv("Your note", escapeHtml(c.note)) : "")
+    + "</div>"
+    + '<div class="modal-actions"><button type="button" class="btn" onclick="closeSupportComplaint()">Close</button>'
+    + '<button type="button" class="btn primary" data-rid="' + Number(c.recharge_id) + '" onclick="sqpViewRecharge(Number(this.dataset.rid))">View recharge</button></div>';
+  el.removeAttribute("hidden");
+  requestAnimationFrame(() => el.classList.add("show"));
+  const closeBtn = el.querySelector(".op-sheet-close");
+  if (closeBtn) closeBtn.focus();
+}
+function closeSupportComplaint() {
+  const el = document.getElementById("sqp-sheet");
+  if (!el) return;
+  el.classList.remove("show");
+  setTimeout(() => el.setAttribute("hidden", ""), prefersReducedMotion() ? 0 : 180);
+}
+function sqpViewRecharge(rechargeId) {
+  closeSupportComplaint();
   if (findRechargeById(rechargeId)) { openTxDrawer(rechargeId); return; }
   goTo("transactions");
+}
+function sqpCopy(v) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(v).then(() => showToast("Operator ID copied.", "success"), () => showToast("Operator ID: " + v));
+  } else { showToast("Operator ID: " + v); }
 }
 
 async function loadSupportScreen() {
