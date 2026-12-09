@@ -1903,6 +1903,22 @@ a:focus:not(:focus-visible),
   display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 12px;flex-wrap:wrap;
 }
 .support-section-head h3{margin:0;font-size:15px;font-weight:700;}
+/* Support = help + My complaints (owner 9 Dec 2026) */
+.sqp-help{display:flex;flex-direction:column;gap:10px;padding:14px 16px;margin-bottom:16px;}
+.sqp-help-title{font-size:15px;font-weight:700;color:var(--color-text-primary);}
+.sqp-help-actions{display:flex;flex-wrap:wrap;gap:8px;}
+.sqp-help-actions .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px;text-decoration:none;}
+.sqp-hint{font-size:12.5px;color:var(--color-text-secondary);line-height:1.45;}
+.sqp-list{display:flex;flex-direction:column;gap:8px;}
+.sqp-row{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:var(--color-surface,#fff);border:1px solid var(--color-border-default);border-radius:12px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit;}
+.sqp-row:hover{border-color:var(--primary);}
+.sqp-row-body{flex:1;min-width:0;}
+.sqp-row-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:700;color:var(--color-text-primary);}
+.sqp-row-top .cmp-chip{margin-left:0;}
+.sqp-row-sub{font-size:12px;color:var(--color-text-secondary);margin-top:2px;}
+.sqp-row-reason{font-size:12.5px;color:var(--color-text-primary);margin-top:4px;line-height:1.45;word-break:break-word;}
+.sqp-empty{padding:18px 14px;text-align:center;font-size:13px;color:var(--color-text-secondary);border:1px dashed var(--color-border-default);border-radius:12px;}
+.sqp-head-sub{font-size:12px;color:var(--color-text-secondary);font-weight:500;margin-left:6px;}
 
 .support-table-card{padding:0;overflow:hidden;margin-bottom:14px;}
 .support-table{width:100%;border-collapse:collapse;}
@@ -4392,6 +4408,8 @@ body.qp-locked{overflow:hidden;}
           </button>
         </div>
 
+        <div id="support-qp"></div>
+
         <div class="support-coming-soon" id="support-coming-soon" aria-live="polite">
           <div class="ico" aria-hidden="true"><i class="ti ti-headset"></i></div>
           <h3>Support Coming Soon</h3>
@@ -5816,7 +5834,7 @@ function goTo(screen, opts) {
     else if (screen === "commission") loadCommissionScreen();
     else if (screen === "reports") loadReportsScreen();
     else if (screen === "wallet") loadWalletScreen();
-    else if (screen === "support") loadSupportScreen();
+    else if (screen === "support") loadSupportQp();
     else if (screen === "settings") loadSettingsScreen(opts);
     else if (screen === "network") loadNetworkScreen();
     else if (screen === "nethome") loadNetHome();
@@ -12115,6 +12133,68 @@ function setSupportComingSoonMode(on, contacts) {
     }
     return '<span class="chip">' + title + (detail ? (" · " + detail) : "") + "</span>";
   }).join("");
+}
+
+/* ===== Support screen (owner 9 Dec 2026) =====
+   The old ticket/FAQ screen probed /api/support/* which the server never
+   had, so it always showed "Coming soon". Now: Chat + Call + My complaints
+   (GET /api/recharge/complaints, own complaints of the last 30 days). */
+const SUPPORT_PHONE = "9822713797";
+async function loadSupportQp() {
+  const soon = document.getElementById("support-coming-soon");
+  if (soon) soon.classList.remove("show");
+  const full = document.getElementById("support-full-ui");
+  if (full) full.style.display = "none";
+  const nb = document.getElementById("support-new-ticket-btn");
+  if (nb) nb.style.display = "none";
+  const host = document.getElementById("support-qp");
+  if (!host) return;
+  const chatOn = document.body.classList.contains("hc-on") && typeof window.openHelpChat === "function";
+  host.innerHTML = '<div class="card sqp-help">'
+    + '<div class="sqp-help-title">Need help?</div>'
+    + '<div class="sqp-help-actions">'
+    + (chatOn ? '<button type="button" class="btn primary" onclick="openHelpChat()"><i class="ti ti-message-circle" aria-hidden="true"></i> Chat with QuickPay</button>' : "")
+    + '<a class="btn" href="tel:' + SUPPORT_PHONE + '"><i class="ti ti-phone" aria-hidden="true"></i> Call ' + SUPPORT_PHONE + "</a>"
+    + "</div>"
+    + '<div class="sqp-hint">Recharge problem? Open the recharge in <a href="#" onclick="goTo(\'transactions\');return false;">Transactions</a> and tap <b>Raise Complaint</b> (within 72 hours of a successful recharge). The result shows below and on your Dashboard.</div>'
+    + "</div>"
+    + '<div class="support-section-head"><h3>My complaints<span class="sqp-head-sub">Last 30 days</span></h3></div>'
+    + '<div class="sqp-list" id="sqp-list"><div style="padding:8px 0;">' + Array(3).fill('<div class="skel skel-line" style="width:92%;"></div>').join("") + "</div></div>";
+  const list = document.getElementById("sqp-list");
+  try {
+    const res = await fetch(API_BASE + "/api/recharge/complaints?days=30", { headers: { ...authHeaders() } });
+    if (res.status === 401) return handleAuthFailure();
+    const body = await res.json().catch(() => null);
+    if (!res.ok || !body || body.status !== "success") throw new Error("bad");
+    renderSupportComplaints(body.complaints || []);
+  } catch (e) {
+    if (list) list.innerHTML = '<div class="sqp-empty">Could not load your complaints. ' + retryBtn("loadSupportQp()") + "</div>";
+  }
+}
+function renderSupportComplaints(items) {
+  const list = document.getElementById("sqp-list");
+  if (!list) return;
+  state.supportComplaints = items;
+  if (!items.length) {
+    list.innerHTML = '<div class="sqp-empty">No complaints in the last 30 days.</div>';
+    return;
+  }
+  list.innerHTML = items.map((c) => {
+    const st = c.status === "success" ? "success" : c.status === "failed" ? "failed" : "pending";
+    const label = st === "success" ? "Refunded" : st === "failed" ? "Closed" : "Open";
+    const reason = st === "pending" ? "QuickPay is checking with the operator." : (c.reason || "");
+    return '<button type="button" class="sqp-row" data-rid="' + Number(c.recharge_id) + '" onclick="openSupportComplaint(Number(this.dataset.rid))">'
+      + '<i class="ti ti-message-report" aria-hidden="true" style="font-size:20px;line-height:1.3;color:#64748B;"></i>'
+      + '<div class="sqp-row-body"><div class="sqp-row-top">' + escapeHtml(c.id) + ' <span class="cmp-chip ' + st + '">' + label + "</span></div>"
+      + '<div class="sqp-row-sub">' + escapeHtml(formatMobileSpaced(c.mobile_number || "")) + (c.operator_name ? " · " + escapeHtml(c.operator_name) : "")
+      + " · " + formatMoney(c.amount) + " · " + escapeHtml(formatDateTime(c.created_at)) + "</div>"
+      + (reason ? '<div class="sqp-row-reason">' + escapeHtml(reason) + "</div>" : "")
+      + "</div></button>";
+  }).join("");
+}
+function openSupportComplaint(rechargeId) {
+  if (findRechargeById(rechargeId)) { openTxDrawer(rechargeId); return; }
+  goTo("transactions");
 }
 
 async function loadSupportScreen() {
