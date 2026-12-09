@@ -6033,17 +6033,16 @@ function toggleDashBalanceVisibility() {
   renderDashSubWallets(true);
 }
 
-// Owner, 21 Nov 2026: the low-balance strip is in Marathi and both buttons start the
-// AI chat in Marathi (AI explains Add Money / sends the Fund Request to the distributor).
-// If the chat is not available, fall back to the old screens.
+// Owner 9 Dec 2026: the low-balance buttons open the real screens directly.
+// (21 Nov they started the AI chat with a ready question, but data 2-9 Dec:
+// 246 taps, only 16 followed by the retailer typing anything - mostly
+// accidental taps.) Chat stays one tap away in the floating Help button.
 function lowBalanceAsk(kind) {
-  try { qpLog("lowbal_ask", "info", kind); } catch (e) {}
-  var chatOn = document.body.classList.contains("hc-on") && typeof window.openHelpChat === "function";
-  if (!chatOn) { if (kind === "fund") { goTo("wallet"); try { toggleFundForm(); } catch (e) {} } else { goToUpiTopup(); } return; }
-  window.openHelpChat();
-  window.helpChatQuick(kind === "fund"
-    ? "मला माझ्या distributor कडून बॅलन्स मागवायचा आहे."
-    : "माझा बॅलन्स कमी आहे. मला पैसे कसे टाकायचे ते सांगा.");
+  try { qpLog("lowbal_ask", "info", kind + ":direct"); } catch (e) {}
+  if (kind === "fund") {
+    goTo("wallet");
+    try { const c = document.getElementById("fund-form-card"); if (!c || !c.classList.contains("show")) toggleFundForm(); } catch (e) {}
+  } else { goToUpiTopup(); }
 }
 function updateLowBalanceAlert() {
   const alert = document.getElementById("dash-low-balance");
@@ -15207,6 +15206,9 @@ function topOverlayCloser() {
   if (dr && dr.classList.contains("show") && typeof closeDrawer === "function") return closeDrawer;
   const pm = document.getElementById("profile-menu");
   if (pm && pm.classList.contains("open")) return function () { pm.classList.remove("open"); };
+  // Owner 9 Dec 2026: Back must close the help chat (it used to leave the app from Home).
+  const hc = document.getElementById("hc-panel");
+  if (hc && !hc.hidden && typeof window.closeHelpChat === "function") return window.closeHelpChat;
   return null;
 }
 function backNeedsGuard() {
