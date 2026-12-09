@@ -10765,6 +10765,17 @@ async function submitFundRequest() {
     if (!utr) return showToast("Please enter the UTR / reference number.");
   }
 
+  // Owner 9 Dec 2026: Admin stays a choice, but a request to Admin while the
+  // retailer has a distributor is confirmed first (stops accidental Admin requests).
+  const recips = (state.fundReq && state.fundReq.recipients) || [];
+  const chosen = recips.find(function (r) { return r.id === recipientId; });
+  const dist = recips.find(function (r) { return r.type === "distributor"; });
+  if (chosen && chosen.type === "admin" && dist) {
+    const ok = confirm("Send this request to QuickPay Admin?\n\nYour distributor is " + dist.name
+      + ". Requests normally go to your distributor.\n\nTap OK only if you really want Admin. Tap Cancel to change.");
+    if (!ok) { try { qpLog("fundreq_admin_cancel", "info", String(amount)); } catch (e) {} return; }
+  }
+
   const defaultLabel = isCredit ? "Send Credit Request" : "Submit Fund Request";
   const btn = document.getElementById("fund-submit-btn");
   btn.disabled = true; btn.textContent = "Submitting...";
@@ -10775,7 +10786,7 @@ async function submitFundRequest() {
     let payment_mode, notes;
     if (isCredit) {
       payment_mode = "credit";
-      notes = "Credit / Udhaar request" + (note ? " | Note: " + note : "");
+      notes = "Credit request" + (note ? " | Note: " + note : "");
     } else {
       payment_mode = (mode === "Cash") ? "cash" : "bank";
       notes = "Payment Mode: " + mode + " | UTR: " + utr + (note ? " | Note: " + note : "");
