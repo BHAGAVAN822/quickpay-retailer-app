@@ -3067,6 +3067,21 @@ body.qp-locked{overflow:hidden;}
 .sl-k{font-size:13px;color:var(--text-secondary);}
 .sl-v{font-size:15px;font-weight:600;color:var(--text-primary);}
 .nh-phones-card{margin-bottom:14px;border-left:4px solid var(--color-bg-brand);}
+#nh-ir-card{margin-bottom:14px;}
+.dt-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px;}
+.dt-tiles[hidden],.dt-tile[hidden]{display:none;}
+.dt-tile{text-align:left;font:inherit;cursor:pointer;}
+.dt-tile.open{border-color:var(--color-bg-brand);box-shadow:0 0 0 1px var(--color-bg-brand);}
+#nh-tasks-card.dt-closed,#nh-ir-card.dt-closed{display:none;}
+.ir-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+.ir-row{padding:9px 0;border-top:1px solid rgba(128,128,128,.25);}
+.ir-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.ir-name{font-weight:600;}
+.ir-sub{font-size:12px;opacity:.7;}
+.ir-after{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.ir-done .ir-name,.ir-done .ir-sub{opacity:.55;}
+.ir-head{margin-top:14px;font-weight:700;font-size:13px;}
+.ir-ask{border:2px solid currentColor;border-radius:10px;padding:10px;margin-bottom:8px;}
 .nh-tasks-card{margin-bottom:14px;}
 .nh-tasks-card .nh-h{justify-content:space-between;}
 .tk-count{font-size:13px;font-weight:600;color:var(--text-secondary);}
@@ -4330,9 +4345,22 @@ body.qp-locked{overflow:hidden;}
           </div>
           <div class="dash-alert-btns"><button type="button" class="btn sm" onclick="waAlertHi()">WhatsApp वर "अलर्ट चालू" पाठवा</button></div>
         </div>
-        <div class="card net-panel nh-tasks-card" id="nh-tasks-card" hidden>
+        <div class="dt-tiles" id="nh-dt-tiles" hidden>
+          <button type="button" class="net-kpi dt-tile" id="nh-tile-tasks" onclick="dtTile('tasks')" aria-expanded="false" hidden>
+            <span>Today's tasks</span><b id="nh-tile-tasks-num">0</b><small id="nh-tile-tasks-sub"></small>
+          </button>
+          <button type="button" class="net-kpi dt-tile" id="nh-tile-ir" onclick="dtTile('ir')" aria-expanded="false">
+            <span>Inactive retailers</span><b id="nh-tile-ir-num">…</b><small id="nh-tile-ir-sub">30 days</small>
+          </button>
+        </div>
+        <div class="card net-panel nh-tasks-card dt-closed" id="nh-tasks-card" hidden>
           <h3 class="nh-h"><span><i class="ti ti-checklist" aria-hidden="true"></i> Today's tasks</span><span class="tk-count" id="nh-tasks-count"></span></h3>
           <div id="nh-tasks"></div>
+        </div>
+        <div class="card net-panel dt-closed" id="nh-ir-card" hidden data-dt="ir">
+          <h3 class="nh-h"><span><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Inactive retailers (30 days)</span><span class="tk-count" id="nh-ir-count"></span></h3>
+          <input type="search" class="net-search" id="nh-ir-search" placeholder="Search name or mobile" aria-label="Search inactive retailers" oninput="irSearch()">
+          <div id="nh-ir"></div>
         </div>
         <div class="card net-panel nh-phones-card" id="nh-phones-card" hidden>
           <h3 class="nh-h"><i class="ti ti-device-mobile-question" aria-hidden="true"></i> New phone requests</h3>
@@ -13149,6 +13177,7 @@ async function loadNetHome(days) {
   if (!isChannelRole()) { goTo("dashboard"); return; }
   loadPhoneRequests();
   loadDtTasks();
+  loadInactiveRt();
   if (days) state.nh.days = days;
   document.querySelectorAll(".nh-trend").forEach((b) => b.classList.toggle("active", Number(b.getAttribute("data-days")) === state.nh.days));
   const now = new Date(), hr = now.getHours();
@@ -13169,6 +13198,110 @@ async function loadNetHome(days) {
   }
 }
 
+/* ---- Inactive retailers (owner 7 Dec 2026, live 9 Dec): the DT sends a ready WhatsApp message himself.
+   List = existing /inactive API (read only). Sent marks and results stay on this phone only. ---- */
+const IR_KEY = "qp_stg_ir", IR_DAY_LIMIT = 20;
+const IR_KIND = { never: "Never started", balance: "Has balance", stopped: "Stopped" };
+const IR_OUT = ["Will start", "Not interested", "No answer", "Asked to stop"];
+state.ir = { rows: [], filter: "all", shown: 10 };
+function irToday() { return new Date().toLocaleDateString("en-CA"); }
+function irMarks() { try { return JSON.parse(localStorage.getItem(IR_KEY + "_" + state.ir.me) || "{}"); } catch (e) { return {}; } }
+function irSave(id, patch) { const m = irMarks(); m[id] = Object.assign(m[id] || {}, patch); localStorage.setItem(IR_KEY + "_" + state.ir.me, JSON.stringify(m)); }
+function irKind(r) { return r.balance >= 10 ? "balance" : (r.last_recharge ? "stopped" : "never"); }
+/* two tiles on Home; a tap opens that list below, a second tap closes it */
+function dtTile(key) {
+  const open = !document.getElementById("nh-tile-" + key).classList.contains("open");
+  ["tasks", "ir"].forEach((k) => {
+    const on = open && k === key, t = document.getElementById("nh-tile-" + k);
+    t.classList.toggle("open", on);
+    t.setAttribute("aria-expanded", on);
+    document.getElementById("nh-" + k + "-card").classList.toggle("dt-closed", !on);
+  });
+}
+async function loadInactiveRt() {
+  const card = document.getElementById("nh-ir-card");
+  const tiles = document.getElementById("nh-dt-tiles");
+  if ((state.role || "").toLowerCase() !== "distributor") { card.hidden = true; tiles.hidden = true; return; }
+  card.hidden = false;
+  tiles.hidden = false;
+  setText("nh-tile-ir-num", "…");
+  document.getElementById("nh-ir").textContent = "Loading...";
+  try {
+    const d = await netCall("/inactive?days=30");
+    state.ir.rows = d.inactive || [];
+    /* marks are kept per DT, even if two DTs use one phone */
+    state.ir.me = state.ir.rows.length ? state.ir.rows[0].dt : "";
+    renderInactiveRt();
+  } catch (e) {
+    setText("nh-tile-ir-num", "-");
+    document.getElementById("nh-ir").textContent = "Could not load the list. Pull to refresh or try again.";
+  }
+}
+function irDtName() { return state.ir.me || "तुमचा distributor"; }
+function irText(r) {
+  const dt = irDtName(), app = "https://play.google.com/store/apps/details?id=fun.qpaytest.qpretailer.twa";
+  const hi = "🙏 *नमस्कार " + r.name + "*\n\n";
+  const services = "✅ मोबाईल रिचार्ज\n✅ DTH रिचार्ज\n✅ वीज बिल भरणा";
+  const link = "👇 *ॲप उघडण्यासाठी link दाबा*\n" + app;
+  const start = link + "\n\n🔐 *Login:* " + r.mobile + " हा नंबर टाका आणि WhatsApp वर आलेला OTP भरा";
+  /* the DT's own number, so the retailer can tap it to call */
+  const own = String(state.mobile || stGet("qp_mobile") || "").replace(/\D/g, "").slice(-10);
+  const first = irKind(r) === "never" ? "मला सुरू करायचे आहे" : "मला मदत हवी आहे";
+  const foot = (own.length === 10 ? "\n\n📞 *Call करा:* " + own : "")
+    + "\n\n💬 *उत्तरात फक्त एक अंक पाठवा:*\n*1* - " + first + "\n*2* - login होत नाही\n*3* - message नको"
+    + "\n\nधन्यवाद,\n*" + dt + "*\n_QuickPay Distributor_";
+  if (irKind(r) === "balance") return hi + "💰 तुमच्या *QuickPay Wallet* मध्ये *₹" + Math.floor(r.balance).toLocaleString("en-IN") + "* शिल्लक आहेत.\n\nही रक्कम आजच वापरू शकता:\n" + services + "\n\n" + start + foot;
+  if (irKind(r) === "never") return hi + "🎉 तुमचे *QuickPay Retailer* खाते तयार आहे!\n\nएकाच ॲपमधून:\n" + services + "\n\n*सुरू करणे सोपे आहे:*\n" + start + foot;
+  return hi + "काही दिवसांपासून तुमच्या दुकानातून *QuickPay* वर recharge झालेला दिसत नाही. 🙂\n\nकाही अडचण आली का?\n🔸 Login\n🔸 Wallet balance\n🔸 Recharge / बिल\n\nसांगा, मी लगेच मदत करतो.\n\n" + link + foot;
+}
+function irSentToday() { return Object.values(irMarks()).filter((x) => x.sent === irToday()).length; }
+function irSend(id) {
+  const r = state.ir.rows.find((x) => x.id === id);
+  if (!r) return;
+  const m = irMarks()[id] || {};
+  if (m.sent !== irToday() && irSentToday() >= IR_DAY_LIMIT) { alert("Today's limit of " + IR_DAY_LIMIT + " messages is reached. Continue tomorrow."); return; }
+  /* api.whatsapp.com keeps the emojis intact */
+  window.open("https://api.whatsapp.com/send?phone=91" + r.mobile + "&text=" + encodeURIComponent(irText(r)), "_blank", "noopener");
+  irSave(id, { sent: irToday(), at: Date.now(), result: "" });
+  state.ir.ask = id;
+  renderInactiveRt();
+}
+function irResult(id, i) { irSave(id, { result: IR_OUT[i] }); if (state.ir.ask === id) state.ir.ask = null; renderInactiveRt(); }
+function irLater() { state.ir.ask = null; renderInactiveRt(); }
+function irFilter(k) { state.ir.filter = k; state.ir.shown = 10; renderInactiveRt(); }
+function irSearch() { state.ir.shown = 10; renderInactiveRt(); }
+function irMore() { state.ir.shown += 20; renderInactiveRt(); }
+function renderInactiveRt() {
+  const marks = irMarks();
+  const all = state.ir.rows.filter((r) => /^\d{10}$/.test(r.mobile) && !r.wa_optout && !["Not interested", "Asked to stop"].includes((marks[r.id] || {}).result));
+  const q = document.getElementById("nh-ir-search").value.trim().toLowerCase();
+  const digits = q.replace(/\D/g, "");
+  const hit = (r) => !q || (r.name || "").toLowerCase().includes(q) || (digits.length >= 3 && /^[\d\s+]+$/.test(q) && r.mobile.includes(digits.slice(-10)));
+  const list = all.filter((r) => (state.ir.filter === "all" || irKind(r) === state.ir.filter) && hit(r));
+  setText("nh-ir-count", "Sent today " + irSentToday() + " / " + IR_DAY_LIMIT);
+  setText("nh-tile-ir-num", String(all.length));
+  setText("nh-tile-ir-sub", "30 days · sent " + irSentToday() + " today");
+  /* messaged retailers move down to "Sent", newest first */
+  const todo = list.filter((r) => !(marks[r.id] || {}).sent).sort((a, b) => b.balance - a.balance);
+  const sent = list.filter((r) => (marks[r.id] || {}).sent).sort((a, b) => (marks[b.id].at || 0) - (marks[a.id].at || 0));
+  const outcomes = (id) => '<div class="ir-after">' + IR_OUT.map((o, i) => '<button type="button" class="btn sm" onclick="irResult(' + id + "," + i + ')">' + o + "</button>").join("");
+  const row = (r) => {
+    const m = marks[r.id] || {};
+    const why = (r.last_recharge ? "Last recharge " + r.days_since + " days ago" : "Never recharged") + (r.balance >= 10 ? " · Balance ₹ " + Math.floor(r.balance).toLocaleString("en-IN") : "");
+    return '<div class="ir-row' + (m.sent ? " ir-done" : "") + '"><div class="ir-top"><div><div class="ir-name">' + escapeHtml(r.name) + '</div><div class="ir-sub">' + why + (m.result ? " · <b>" + m.result + "</b>" : "") + "</div></div>"
+      + '<button type="button" class="btn sm" onclick="irSend(' + r.id + ')">' + (m.sent ? "Send again" : "WhatsApp") + "</button></div>"
+      + (m.sent && !m.result && state.ir.ask !== r.id ? outcomes(r.id) + "</div>" : "") + "</div>";
+  };
+  let h = '<div class="ir-chips">' + ["all"].concat(Object.keys(IR_KIND)).map((k) =>
+    '<button type="button" class="btn sm' + (state.ir.filter === k ? " primary" : "") + '" onclick="irFilter(\'' + k + '\')">' + (k === "all" ? "All" : IR_KIND[k]) + " (" + all.filter((r) => k === "all" || irKind(r) === k).length + ")</button>").join("") + "</div>";
+  const asked = all.find((r) => r.id === state.ir.ask);
+  if (asked) h += '<div class="ir-ask"><div>Result for <b>' + escapeHtml(asked.name) + "</b>?</div>" + outcomes(asked.id) + '<button type="button" class="btn sm" onclick="irLater()">Later</button></div></div>';
+  h += todo.slice(0, state.ir.shown).map(row).join("") || '<div class="ir-sub">' + (q ? (sent.length ? "" : "No retailer matches this search.") : "Everyone in this list has been messaged.") + "</div>";
+  if (todo.length > state.ir.shown) h += '<button type="button" class="btn sm" onclick="irMore()">Show more (' + (todo.length - state.ir.shown) + ")</button>";
+  if (sent.length) h += '<div class="ir-head">Sent (' + sent.length + ")</div>" + sent.slice(0, 30).map(row).join("");
+  document.getElementById("nh-ir").innerHTML = h;
+}
+
 /* ---- Today's tasks (owner 5 Dec 2026, stage A): made every morning from data.
    Call is logged; "Done" only when the result really happened (recharge, balance, KYC, request answered). ---- */
 state.tk = { data: null, open: null, all: false };
@@ -13179,12 +13312,15 @@ async function loadDtTasks() {
     const d = await netCall("/tasks");
     state.tk.data = d;
     card.hidden = !d.total;
+    document.getElementById("nh-tile-tasks").hidden = !d.total;
     renderDtTasks(d);
-  } catch (e) { card.hidden = true; }
+  } catch (e) { card.hidden = true; document.getElementById("nh-tile-tasks").hidden = true; }
 }
 function renderDtTasks(d) {
   const finished = d.done + d.reported;
   setText("nh-tasks-count", finished + " / " + d.total);
+  setText("nh-tile-tasks-num", String(d.total - finished));
+  setText("nh-tile-tasks-sub", "left · " + finished + " of " + d.total + " done");
   const pct = d.total ? Math.round((d.done / d.total) * 100) : 0;
   let html = '<div class="tk-bar" title="Done"><i style="width:' + pct + '%"></i></div>'
     + '<div class="net-sub" style="margin:4px 0 8px">' + d.done + " done · " + d.reported + " reported · " + d.open + " left. A task turns <b>Done</b> when the retailer really recharges, gets balance or sends KYC.</div>";
