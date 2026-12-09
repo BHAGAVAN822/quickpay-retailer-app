@@ -2141,6 +2141,62 @@ body.is-apiuser .chart-empty .btn{display:none !important;}
 .net-pin input{font-size:22px;letter-spacing:10px;text-align:center;}
 .nh-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;}
 .nh-head h2{margin:0;font-size:20px;}
+/* ===== DT Home v2 (owner 9 Dec 2026): hero + action tiles ===== */
+.nh-hero{position:relative;overflow:hidden;color:#fff;border-radius:20px;padding:16px 18px 14px;margin-bottom:14px;
+  background:linear-gradient(135deg,#C2410C 0%,#9A3412 62%,#7C2D12 100%);box-shadow:0 10px 24px -14px rgba(124,45,18,.75);}
+.nh-hero::before,.nh-hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.08);pointer-events:none;}
+.nh-hero::before{width:180px;height:180px;right:-60px;top:-80px;}
+.nh-hero::after{width:110px;height:110px;right:40px;bottom:-70px;background:rgba(255,255,255,.06);}
+.nh-hero-label{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85;}
+.nh-hero-amt{font-size:32px;line-height:1.15;font-weight:800;margin:4px 0 6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+.nh-hero-vs{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.16);min-height:20px;}
+.nh-hero-vs.up{background:rgba(187,247,208,.22);} .nh-hero-vs.down{background:rgba(254,202,202,.22);}
+.nh-hero-row{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.22);}
+.nh-hero-mini span{display:block;font-size:11px;opacity:.8;}
+.nh-hero-mini b{display:block;font-size:18px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums;}
+.nh-hero-mini small{display:block;font-size:11px;opacity:.78;margin-top:1px;}
+.nh-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px;}
+@media (min-width:1024px){.nh-actions{grid-template-columns:repeat(4,minmax(0,1fr));}}
+.nh-act{--ac:#475569;--acbg:#f1f5f9;position:relative;display:flex;align-items:flex-start;gap:10px;text-align:left;font:inherit;color:inherit;cursor:pointer;
+  background:#fff;border:1px solid var(--color-border-default,#e2e8f0);border-radius:16px;padding:12px 26px 12px 12px;min-height:84px;
+  box-shadow:0 1px 2px rgba(15,23,42,.05);transition:transform .12s ease,box-shadow .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent;}
+.nh-act[hidden]{display:none;}
+.nh-act:active{transform:scale(.97);}
+.nh-act.open{border-color:var(--ac);box-shadow:0 0 0 2px var(--acbg),0 6px 16px -10px var(--ac);}
+.nh-act-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:var(--acbg);color:var(--ac);}
+.nh-act-txt{min-width:0;}
+.nh-act-label{display:block;font-size:12px;font-weight:600;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nh-act b{display:block;font-size:24px;line-height:1.15;font-weight:800;color:var(--color-text-primary);font-variant-numeric:tabular-nums;margin-top:1px;}
+.nh-act small{display:block;font-size:11px;color:var(--text-secondary);margin-top:1px;line-height:1.3;}
+.nh-act-chev{position:absolute;right:8px;top:12px;font-size:16px;color:#94a3b8;transition:transform .2s ease;}
+.nh-act.open .nh-act-chev{transform:rotate(180deg);color:var(--ac);}
+.nh-act.alert .nh-act-ic::after{content:"";position:absolute;top:9px;left:41px;width:9px;height:9px;border-radius:50%;background:#dc2626;box-shadow:0 0 0 2px #fff;}
+.nh-act.t-tasks{--ac:#4f46e5;--acbg:#eef2ff;}
+.nh-act.t-req{--ac:#b45309;--acbg:#fef3c7;}
+.nh-act.t-low{--ac:#dc2626;--acbg:#fee2e2;}
+.nh-act.t-ir{--ac:#0f766e;--acbg:#ccfbf1;}
+.nh-act.t-bydt{--ac:#7c3aed;--acbg:#ede9fe;}
+.nh-act.wide{grid-column:1/-1;align-items:center;min-height:0;padding-right:34px;}
+.nh-act.t-sc{--ac:#0369a1;--acbg:#e0f2fe;background:linear-gradient(120deg,#f8fafc,#eef2f7);}
+.nh-act.t-sc.sc-silver{--ac:#0369a1;--acbg:#e0f2fe;background:linear-gradient(120deg,#f0f9ff 0%,#e0f2fe 100%);border-color:#bae6fd;}
+.nh-act.t-sc.sc-gold{--ac:#b45309;--acbg:#fef3c7;background:linear-gradient(120deg,#fffbeb 0%,#fde68a 100%);border-color:#fcd34d;}
+.nh-act.t-sc.sc-basic{--ac:#64748b;--acbg:#e2e8f0;}
+.nh-act.t-sc b{font-size:20px;}
+.nh-act.t-sc small{white-space:normal;}
+.nh-stars{color:var(--ac);font-size:15px;letter-spacing:1px;}
+.nh-sc-pts{margin-left:auto;flex:none;font-size:22px;font-weight:800;color:var(--ac);font-variant-numeric:tabular-nums;}
+.nh-sc-pts small{font-size:12px;font-weight:600;color:var(--text-secondary);}
+.nh-drawer{margin-bottom:14px;animation:nhDrawIn .18s ease-out;}
+.nh-drawer.dt-closed{display:none;}
+.nh-drawer[hidden]{display:none !important;}
+@keyframes nhDrawIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+.nh-sc-more{display:inline-block;margin-top:10px;font-size:13px;}
+.net-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;padding:12px 16px;border-radius:16px;color:#fff;
+  background:linear-gradient(135deg,#C2410C 0%,#9A3412 100%);box-shadow:0 8px 18px -12px rgba(124,45,18,.7);}
+.net-strip-main span,.net-strip-side span{display:block;font-size:11px;opacity:.85;}
+.net-strip-main b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;}
+.net-strip-side{text-align:right;} .net-strip-side b{font-size:18px;font-weight:700;}
+.net-chips{margin:8px 0 4px;}
 .nh-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
 @media (min-width:1024px){.nh-kpis{grid-template-columns:repeat(6,minmax(0,1fr));}}
 .net-kpi small{display:block;font-size:11px;color:var(--text-secondary);margin-top:2px;font-weight:500;}
@@ -4345,57 +4401,77 @@ body.qp-locked{overflow:hidden;}
           </div>
           <div class="dash-alert-btns"><button type="button" class="btn sm" onclick="waAlertHi()">WhatsApp वर "अलर्ट चालू" पाठवा</button></div>
         </div>
-        <div class="dt-tiles" id="nh-dt-tiles" hidden>
-          <button type="button" class="net-kpi dt-tile" id="nh-tile-tasks" onclick="dtTile('tasks')" aria-expanded="false" hidden>
-            <span>Today's tasks</span><b id="nh-tile-tasks-num">0</b><small id="nh-tile-tasks-sub"></small>
-          </button>
-          <button type="button" class="net-kpi dt-tile" id="nh-tile-ir" onclick="dtTile('ir')" aria-expanded="false">
-            <span>Inactive retailers</span><b id="nh-tile-ir-num">…</b><small id="nh-tile-ir-sub">30 days</small>
-          </button>
-        </div>
-        <div class="card net-panel nh-tasks-card dt-closed" id="nh-tasks-card" hidden>
-          <h3 class="nh-h"><span><i class="ti ti-checklist" aria-hidden="true"></i> Today's tasks</span><span class="tk-count" id="nh-tasks-count"></span></h3>
-          <div id="nh-tasks"></div>
-        </div>
-        <div class="card net-panel dt-closed" id="nh-ir-card" hidden data-dt="ir">
-          <h3 class="nh-h"><span><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Inactive retailers (30 days)</span><span class="tk-count" id="nh-ir-count"></span></h3>
-          <input type="search" class="net-search" id="nh-ir-search" placeholder="Search name or mobile" aria-label="Search inactive retailers" oninput="irSearch()">
-          <div id="nh-ir"></div>
+        <!-- DT Home (owner 9 Dec 2026): today's numbers on top, then one tile per job. A tile opens its list right below. -->
+        <div class="nh-hero" id="nh-hero">
+          <div class="nh-hero-label">Network sale today</div>
+          <div class="nh-hero-amt" id="nh-hero-amt"><span class="skel" style="display:inline-block;width:140px;height:30px"></span></div>
+          <div class="nh-hero-vs" id="nh-hero-vs"></div>
+          <div class="nh-hero-row">
+            <div class="nh-hero-mini"><span>Active retailers</span><b id="nh-hero-active">–</b><small id="nh-hero-active-sub"></small></div>
+            <div class="nh-hero-mini"><span>My balance</span><b id="nh-hero-bal">–</b><small id="nh-hero-bal-sub"></small></div>
+          </div>
         </div>
         <div class="card net-panel nh-phones-card" id="nh-phones-card" hidden>
           <h3 class="nh-h"><i class="ti ti-device-mobile-question" aria-hidden="true"></i> New phone requests</h3>
           <div id="nh-phones"></div>
         </div>
-        <div class="net-kpis nh-kpis" id="nh-kpis"></div>
-        <div class="dash-mid-row">
-          <div class="card dash-panel">
-            <div class="dash-panel-head">
-              <div><h3>Business Trend</h3><div class="panel-sub" id="nh-trend-sub">Network recharge volume</div></div>
-              <div class="trend-filters" role="tablist">
-                <button type="button" class="trend-filter nh-trend active" data-days="7" onclick="loadNetHome(7)">7D</button>
-                <button type="button" class="trend-filter nh-trend" data-days="30" onclick="loadNetHome(30)">30D</button>
-              </div>
-            </div>
-            <div id="nh-trend" class="trend-chart"></div>
-          </div>
-          <div class="card dash-panel">
-            <div class="dash-panel-head"><div><h3>Today's Transactions Status</h3><div class="panel-sub">All retailers in your network</div></div></div>
-            <div class="status-today">
-              <div class="status-total"><div class="n" id="nh-st-total">0</div><div class="t">Txns</div></div>
-              <div class="status-legend">
-                <div class="status-legend-row"><span class="left"><span class="status-dot success"></span>Success</span><span class="count" id="nh-st-success">0</span></div>
-                <div class="status-legend-row"><span class="left"><span class="status-dot pending"></span>Pending</span><span class="count" id="nh-st-pending">0</span></div>
-                <div class="status-legend-row"><span class="left"><span class="status-dot processing"></span>Processing</span><span class="count" id="nh-st-processing">0</span></div>
-                <div class="status-legend-row"><span class="left"><span class="status-dot failed"></span>Failed</span><span class="count" id="nh-st-failed">0</span></div>
-              </div>
-            </div>
-          </div>
+        <div class="nh-actions" id="nh-dt-tiles">
+          <button type="button" class="nh-act t-tasks" id="nh-tile-tasks" onclick="dtTile('tasks')" aria-expanded="false" hidden>
+            <span class="nh-act-ic"><i class="ti ti-checklist" aria-hidden="true"></i></span>
+            <span class="nh-act-txt"><span class="nh-act-label">Today's tasks</span><b id="nh-tile-tasks-num">0</b><small id="nh-tile-tasks-sub"></small></span>
+            <i class="ti ti-chevron-down nh-act-chev" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="nh-act t-req" id="nh-tile-req" onclick="dtTile('req')" aria-expanded="false">
+            <span class="nh-act-ic"><i class="ti ti-cash-banknote" aria-hidden="true"></i></span>
+            <span class="nh-act-txt"><span class="nh-act-label">Fund requests</span><b id="nh-tile-req-num">…</b><small id="nh-tile-req-sub">waiting for you</small></span>
+            <i class="ti ti-chevron-down nh-act-chev" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="nh-act t-low" id="nh-tile-low" onclick="dtTile('low')" aria-expanded="false">
+            <span class="nh-act-ic"><i class="ti ti-battery-1" aria-hidden="true"></i></span>
+            <span class="nh-act-txt"><span class="nh-act-label">Low balance</span><b id="nh-tile-low-num">…</b><small id="nh-tile-low-sub">below ₹500</small></span>
+            <i class="ti ti-chevron-down nh-act-chev" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="nh-act t-ir" id="nh-tile-ir" onclick="dtTile('ir')" aria-expanded="false" hidden>
+            <span class="nh-act-ic"><i class="ti ti-user-off" aria-hidden="true"></i></span>
+            <span class="nh-act-txt"><span class="nh-act-label">Inactive</span><b id="nh-tile-ir-num">…</b><small id="nh-tile-ir-sub">30 days</small></span>
+            <i class="ti ti-chevron-down nh-act-chev" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="nh-act t-bydt" id="nh-tile-bydt" onclick="dtTile('bydt')" aria-expanded="false" hidden>
+            <span class="nh-act-ic"><i class="ti ti-building-store" aria-hidden="true"></i></span>
+            <span class="nh-act-txt"><span class="nh-act-label">Distributors</span><b id="nh-tile-bydt-num">0</b><small id="nh-tile-bydt-sub">today</small></span>
+            <i class="ti ti-chevron-down nh-act-chev" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="nh-act wide t-sc" id="nh-tile-sc" onclick="dtTile('sc')" aria-expanded="false" hidden>
+            <span class="nh-act-ic"><i class="ti ti-award" aria-hidden="true"></i></span>
+            <span class="nh-act-txt"><span class="nh-act-label" id="nh-tile-sc-label">My scorecard</span><b id="nh-tile-sc-num">…</b><small id="nh-tile-sc-sub"></small></span>
+            <span class="nh-sc-pts" id="nh-tile-sc-pts"></span>
+            <i class="ti ti-chevron-down nh-act-chev" aria-hidden="true"></i>
+          </button>
         </div>
-        <div class="nh-grid">
-          <div class="card net-panel" id="nh-bydt-card" hidden><h3 class="nh-h">Distributors today</h3><div id="nh-bydt"></div></div>
-          <div class="card net-panel"><h3 class="nh-h">Top retailers today</h3><div id="nh-top"></div></div>
-          <div class="card net-panel"><h3 class="nh-h">Low balance <a class="nh-link" onclick="goTo('network')">Open network →</a></h3><div id="nh-low"></div></div>
-          <div class="card net-panel"><h3 class="nh-h">Recent transfers <a class="nh-link" onclick="state.net.tab='transfers';goTo('network')">All →</a></h3><div id="nh-recent"></div></div>
+        <div class="card net-panel nh-drawer nh-tasks-card dt-closed" id="nh-tasks-card" hidden>
+          <h3 class="nh-h"><span><i class="ti ti-checklist" aria-hidden="true"></i> Today's tasks</span><span class="tk-count" id="nh-tasks-count"></span></h3>
+          <div id="nh-tasks"></div>
+        </div>
+        <div class="card net-panel nh-drawer dt-closed" id="nh-req-card">
+          <h3 class="nh-h"><span><i class="ti ti-cash-banknote" aria-hidden="true"></i> Fund requests</span><a class="nh-link" onclick="state.net.tab='requests';goTo('network')">Network →</a></h3>
+          <div id="nh-req"></div>
+        </div>
+        <div class="card net-panel nh-drawer dt-closed" id="nh-low-card">
+          <h3 class="nh-h"><span><i class="ti ti-battery-1" aria-hidden="true"></i> Low balance</span><a class="nh-link" onclick="state.net.pf='low';goTo('network')">All →</a></h3>
+          <div id="nh-low"></div>
+        </div>
+        <div class="card net-panel nh-drawer dt-closed" id="nh-ir-card" hidden data-dt="ir">
+          <h3 class="nh-h"><span><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Inactive retailers (30 days)</span><span class="tk-count" id="nh-ir-count"></span></h3>
+          <input type="search" class="net-search" id="nh-ir-search" placeholder="Search name or mobile" aria-label="Search inactive retailers" oninput="irSearch()">
+          <div id="nh-ir"></div>
+        </div>
+        <div class="card net-panel nh-drawer dt-closed" id="nh-bydt-card" hidden>
+          <h3 class="nh-h"><span><i class="ti ti-building-store" aria-hidden="true"></i> Distributors today</span></h3>
+          <div id="nh-bydt"></div>
+        </div>
+        <div class="card net-panel nh-drawer dt-closed" id="nh-sc-card" hidden>
+          <div id="nh-sc"></div>
+          <a class="nh-link nh-sc-more" onclick="state.nr.tab='score';goTo('netreports')">Last month and details in Reports →</a>
         </div>
       </div>
 
@@ -4423,7 +4499,6 @@ body.qp-locked{overflow:hidden;}
           <button type="button" class="net-tab" data-nrtab="score" onclick="setNrTab('score')">Scorecard</button>
           <button type="button" class="net-tab" data-nrtab="transfers" onclick="setNrTab('transfers')">Transfers</button>
           <button type="button" class="net-tab" data-nrtab="find" onclick="setNrTab('find')">Find recharge</button>
-          <button type="button" class="net-tab" data-nrtab="visit" onclick="setNrTab('visit')">To visit</button>
           <button type="button" class="net-tab" data-nrtab="days" onclick="setNrTab('days')">By day</button>
           <button type="button" class="net-tab" data-nrtab="ops" onclick="setNrTab('ops')">Operators</button>
           <button type="button" class="net-tab channel-md-only" data-nrtab="dts" onclick="setNrTab('dts')" hidden>Distributors</button>
@@ -4433,10 +4508,9 @@ body.qp-locked{overflow:hidden;}
 
       <!-- MD / DT: My Network (GET/POST /api/channel/*) -->
       <div class="screen hidden" id="screen-network">
-        <div class="net-kpis" id="net-kpis"></div>
+        <div class="net-strip" id="net-kpis"></div>
         <div class="net-tabs" role="tablist">
-          <button type="button" class="net-tab active" data-ntab="people" onclick="setNetTab('people')">Network</button>
-          <button type="button" class="net-tab" data-ntab="transfers" onclick="setNetTab('transfers')">Sent</button>
+          <button type="button" class="net-tab active" data-ntab="people" onclick="setNetTab('people')">Retailers</button>
           <button type="button" class="net-tab" data-ntab="requests" onclick="setNetTab('requests')">Requests <span class="net-count" id="net-req-count" hidden></span></button>
         </div>
         <div class="card net-panel" id="net-panel-people">
@@ -4446,6 +4520,7 @@ body.qp-locked{overflow:hidden;}
           </div>
           <button type="button" class="btn primary block net-add-btn" onclick="openNetAddRetailer()"><i class="ti ti-user-plus" aria-hidden="true"></i> Add Retailer</button>
           <input type="search" class="net-search" id="net-search" placeholder="Search name or mobile" oninput="renderNetPeople()">
+          <div class="ir-chips net-chips" id="net-chips"></div>
           <div id="net-people"></div>
         </div>
         <div class="card net-panel" id="net-panel-transfers" hidden><div id="net-transfers"></div></div>
@@ -5884,6 +5959,8 @@ function goTo(screen, opts) {
     }
   });
 
+  // owner 9 Dec 2026: which DT screens are really used (1-week check)
+  try { if (isChannelRole()) qpLog("dt_screen", "info", screen); } catch (e) {}
   try {
     if (screen === "dashboard") loadDashboard();
     else if (screen === "recharge") loadRechargeScreen();
@@ -12725,7 +12802,7 @@ function netMoney(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { m
 
 async function loadNetworkScreen() {
   if (!isChannelRole()) { goTo("dashboard"); return; }
-  document.getElementById("net-kpis").innerHTML = Array(5).fill('<div class="net-kpi"><span>&nbsp;</span><b class="skel" style="height:20px"></b></div>').join("");
+  document.getElementById("net-kpis").innerHTML = '<div class="net-strip-main"><span>My balance</span><b class="skel" style="display:inline-block;width:110px;height:22px"></b></div>';
   try {
     const [sum, down] = await Promise.all([netCall("/summary"), netCall("/downline")]);
     state.net.summary = sum; state.net.people = down.partners || [];
@@ -12740,11 +12817,10 @@ async function loadNetworkScreen() {
 function renderNetKpis() {
   const s = state.net.summary;
   if (!s) return;
-  const k = (label, val, cls) => '<div class="net-kpi ' + (cls || "") + '"><span>' + label + "</span><b>" + val + "</b></div>";
+  // owner 9 Dec 2026: today's numbers live on Home; here only the balance you send from
   document.getElementById("net-kpis").innerHTML =
-    k("My balance", netMoney(s.balance)) + k("Retailers", s.retailer_count + (s.network_count > s.retailer_count ? " + " + (s.network_count - s.retailer_count) + " DT" : "")) +
-    k("Today's sale", netMoney(s.today_sale) + '<small style="font-size:12px;font-weight:500;color:var(--text-secondary)"> · ' + s.today_recharges + "</small>") +
-    k("Low balance", s.low_balance_count, s.low_balance_count ? "warn" : "") + k("Requests", s.pending_requests, s.pending_requests ? "warn" : "");
+    '<div class="net-strip-main"><span>My balance</span><b>' + netMoney(s.balance) + "</b></div>"
+    + '<div class="net-strip-side"><b>' + s.retailer_count + (s.network_count > s.retailer_count ? " + " + (s.network_count - s.retailer_count) + " DT" : "") + "</b><span>retailers</span></div>";
   const c = document.getElementById("net-req-count");
   c.hidden = !s.pending_requests; c.textContent = s.pending_requests || "";
   const bar = document.getElementById("net-auto-bar");
@@ -12800,8 +12876,10 @@ function openNetAuto(pid) {
 }
 
 function setNetTab(tab) {
+  if (tab === "transfers") tab = "people"; // Sent moved to Reports > Transfers (owner 9 Dec 2026)
   state.net.tab = tab;
-  document.querySelectorAll(".net-tab").forEach((b) => b.classList.toggle("active", b.getAttribute("data-ntab") === tab));
+  try { qpLog("dt_tab", "info", "net:" + tab); } catch (e) {}
+  document.querySelectorAll("[data-ntab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-ntab") === tab));
   ["people", "transfers", "requests"].forEach((t) => { document.getElementById("net-panel-" + t).hidden = t !== tab; });
   if (tab === "transfers") loadNetTransfers();
   if (tab === "requests") renderNetRequests();
@@ -12812,9 +12890,21 @@ function netCallBtn(m, name) {
   if (!netTelOk(m)) return "";
   return '<a class="net-call" href="tel:+91' + m + '" aria-label="Call ' + escapeHtml(name || m) + '" onclick="event.stopPropagation()"><i class="ti ti-phone"></i></a>';
 }
+const NET_PF = [["all", "All"], ["low", "Low balance"], ["inactive", "No recharge 30 days"], ["kyc", "KYC below 80%"]];
+function netPfMatch(p, f) {
+  if (f === "low") return !!p.low;
+  if (f === "inactive") return p.role === "retailer" && (!p.last_recharge || (Date.now() - new Date(p.last_recharge).getTime()) > 30 * 86400000);
+  if (f === "kyc") return p.role === "retailer" && (Number(p.kyc_score) || 0) < 80;
+  return true;
+}
+function setNetPf(f) { state.net.pf = f; try { qpLog("dt_tab", "info", "pf:" + f); } catch (e) {} renderNetPeople(); }
 function renderNetPeople() {
   const q = (document.getElementById("net-search").value || "").trim().toLowerCase();
-  const list = state.net.people.filter((p) => !q || p.name.toLowerCase().includes(q) || (p.mobile || "").includes(q));
+  const pf = state.net.pf || "all";
+  const chipBox = document.getElementById("net-chips");
+  if (chipBox) chipBox.innerHTML = NET_PF.map(([k, l]) => '<button type="button" class="btn sm' + (pf === k ? " primary" : "") + '" onclick="setNetPf(\'' + k + '\')">'
+    + l + " (" + state.net.people.filter((p) => netPfMatch(p, k)).length + ")</button>").join("");
+  const list = state.net.people.filter((p) => netPfMatch(p, pf) && (!q || p.name.toLowerCase().includes(q) || (p.mobile || "").includes(q)));
   const box = document.getElementById("net-people");
   if (!list.length) { box.innerHTML = '<div class="net-empty">' + (state.net.people.length ? "No match." : "No retailers in your network yet.") + "</div>"; return; }
   box.innerHTML = list.map((p) => {
@@ -12940,20 +13030,26 @@ function netReverse(tid) {
   document.getElementById("net-rev-btn").onclick = async () => {
     try {
       const r = await netCall("/transfers/" + tid + "/reverse", { reason: document.getElementById("net-rev-reason").value });
-      closeNetSheet(); showToast(r.message, "success", 6000); loadNetTransfers();
+      closeNetSheet(); showToast(r.message, "success", 6000);
+      if (state.nr && state.nr.tab === "transfers") loadNrTransfers(); else loadNetTransfers();
     } catch (e) { showFieldError("net-rev-err", e.message); }
   };
 }
 
 function renderNetRequests() {
-  const box = document.getElementById("net-requests");
   const list = state.net.requests || [];
-  if (!list.length) { box.innerHTML = '<div class="net-empty">No pending fund requests.</div>'; return; }
-  box.innerHTML = list.map((r) => '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(r.from) + '</div><div class="net-sub">'
+  // Home tile (owner 9 Dec 2026)
+  const total = list.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  setText("nh-tile-req-num", String(list.length));
+  setText("nh-tile-req-sub", list.length ? netMoney(total) + " waiting" : "nothing waiting");
+  const tile = document.getElementById("nh-tile-req");
+  if (tile) tile.classList.toggle("alert", list.length > 0);
+  const html = !list.length ? '<div class="net-empty">No pending fund requests.</div>' : list.map((r) => '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(r.from) + '</div><div class="net-sub">'
     + escapeHtml((r.mobile || "") + " · " + (r.mode || "")) + (r.can_approve ? "" : " · admin only") + "</div></div>"
     + '<div class="net-bal">' + netMoney(r.amount) + "</div>"
     + (r.can_approve ? '<button type="button" class="btn sm primary" onclick="netApprove(' + r.id + ')">Approve</button>' : "")
     + '<button type="button" class="btn sm" onclick="netReject(' + r.id + ')">Reject</button></div>').join("");
+  ["net-requests", "nh-req"].forEach((id) => { const b = document.getElementById(id); if (b) b.innerHTML = html; });
 }
 
 function netApprove(rid) {
@@ -13172,18 +13268,20 @@ function waAlertHi() {
   showWaAlertCard();
   window.open("https://wa.me/" + QP_WA_NUMBER + "?text=" + encodeURIComponent("अलर्ट चालू"), "_blank");
 }
-async function loadNetHome(days) {
+async function loadNetHome() {
   showWaAlertCard();
   if (!isChannelRole()) { goTo("dashboard"); return; }
+  const isDt = (state.role || "").toLowerCase() === "distributor";
   loadPhoneRequests();
   loadDtTasks();
   loadInactiveRt();
-  if (days) state.nh.days = days;
-  document.querySelectorAll(".nh-trend").forEach((b) => b.classList.toggle("active", Number(b.getAttribute("data-days")) === state.nh.days));
+  loadNhRequests();
+  loadNhScore();
+  if (!isDt) document.getElementById("nh-tile-tasks").hidden = true;
   const now = new Date(), hr = now.getHours();
   document.getElementById("nh-date").textContent = now.toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
   try {
-    const d = await netCall("/dashboard?days=" + state.nh.days);
+    const d = await netCall("/dashboard?days=7");
     state.nh.data = d;
     // the retailer dashboard normally fills these - keep the top bar / sidebar right for MD/DT
     state.retailerName = d.name;
@@ -13194,7 +13292,8 @@ async function loadNetHome(days) {
     document.getElementById("nh-greet").textContent = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + ", " + d.name;
     renderNetHome(d);
   } catch (e) {
-    document.getElementById("nh-kpis").innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>";
+    setText("nh-hero-amt", "—");
+    setText("nh-hero-vs", e.message);
   }
 }
 
@@ -13209,26 +13308,34 @@ function irMarks() { try { return JSON.parse(localStorage.getItem(IR_KEY + "_" +
 function irSave(id, patch) { const m = irMarks(); m[id] = Object.assign(m[id] || {}, patch); localStorage.setItem(IR_KEY + "_" + state.ir.me, JSON.stringify(m)); }
 function irKind(r) { return r.balance >= 10 ? "balance" : (r.last_recharge ? "stopped" : "never"); }
 /* two tiles on Home; a tap opens that list below, a second tap closes it */
+const DT_TILES = ["tasks", "req", "low", "ir", "bydt", "sc"];
 function dtTile(key) {
   const open = !document.getElementById("nh-tile-" + key).classList.contains("open");
-  ["tasks", "ir"].forEach((k) => {
-    const on = open && k === key, t = document.getElementById("nh-tile-" + k);
+  if (open) { try { qpLog("dt_tile", "info", key); } catch (e) {} }
+  DT_TILES.forEach((k) => {
+    const on = open && k === key, t = document.getElementById("nh-tile-" + k), c = document.getElementById("nh-" + k + "-card");
+    if (!t || !c) return;
     t.classList.toggle("open", on);
     t.setAttribute("aria-expanded", on);
-    document.getElementById("nh-" + k + "-card").classList.toggle("dt-closed", !on);
+    c.classList.toggle("dt-closed", !on);
   });
+  if (open) {
+    const c = document.getElementById("nh-" + key + "-card");
+    if (c) setTimeout(() => { try { c.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }, 60);
+  }
 }
 async function loadInactiveRt() {
   const card = document.getElementById("nh-ir-card");
-  const tiles = document.getElementById("nh-dt-tiles");
-  if ((state.role || "").toLowerCase() !== "distributor") { card.hidden = true; tiles.hidden = true; return; }
+  const tile = document.getElementById("nh-tile-ir");
+  if ((state.role || "").toLowerCase() !== "distributor") { card.hidden = true; tile.hidden = true; return; }
   card.hidden = false;
-  tiles.hidden = false;
+  tile.hidden = false;
   setText("nh-tile-ir-num", "…");
   document.getElementById("nh-ir").textContent = "Loading...";
   try {
     const d = await netCall("/inactive?days=30");
     state.ir.rows = d.inactive || [];
+    state.ir.dropping = d.dropping || [];
     /* marks are kept per DT, even if two DTs use one phone */
     state.ir.me = state.ir.rows.length ? state.ir.rows[0].dt : "";
     renderInactiveRt();
@@ -13292,8 +13399,22 @@ function renderInactiveRt() {
       + '<button type="button" class="btn sm" onclick="irSend(' + r.id + ')">' + (m.sent ? "Send again" : "WhatsApp") + "</button></div>"
       + (m.sent && !m.result && state.ir.ask !== r.id ? outcomes(r.id) + "</div>" : "") + "</div>";
   };
+  const drop = (state.ir.dropping || []).filter((r) => /^\d{10}$/.test(r.mobile) && !r.wa_optout);
+  if (state.ir.filter === "dropped") {
+    /* owner 9 Dec 2026: "sale dropped" moved here from Reports > To visit */
+    let hd = '<div class="ir-chips">' + ["all"].concat(Object.keys(IR_KIND)).map((k) => '<button type="button" class="btn sm" onclick="irFilter(\'' + k + '\')">'
+      + (k === "all" ? "All" : IR_KIND[k]) + "</button>").join("") + '<button type="button" class="btn sm primary">Sale dropped (' + drop.length + ")</button></div>";
+    const dl = drop.filter(hit);
+    hd += '<div class="ir-sub" style="margin-bottom:6px">Sale in the last 7 days is half or less of the 7 days before.</div>';
+    hd += dl.length ? dl.map((r) => '<div class="ir-row"><div class="ir-top"><div><div class="ir-name">' + escapeHtml(r.name) + '</div><div class="ir-sub">'
+      + netMoney(r.sale_7d) + " this week · " + netMoney(r.sale_prev_7d) + " before" + (r.drop_pct != null ? " · ▼" + r.drop_pct + "%" : "") + "</div></div>"
+      + netCallBtn(r.mobile, r.name) + "</div></div>").join("") : '<div class="ir-sub">No retailer\'s sale dropped by half.</div>';
+    document.getElementById("nh-ir").innerHTML = hd;
+    return;
+  }
   let h = '<div class="ir-chips">' + ["all"].concat(Object.keys(IR_KIND)).map((k) =>
-    '<button type="button" class="btn sm' + (state.ir.filter === k ? " primary" : "") + '" onclick="irFilter(\'' + k + '\')">' + (k === "all" ? "All" : IR_KIND[k]) + " (" + all.filter((r) => k === "all" || irKind(r) === k).length + ")</button>").join("") + "</div>";
+    '<button type="button" class="btn sm' + (state.ir.filter === k ? " primary" : "") + '" onclick="irFilter(\'' + k + '\')">' + (k === "all" ? "All" : IR_KIND[k]) + " (" + all.filter((r) => k === "all" || irKind(r) === k).length + ")</button>").join("")
+    + (drop.length ? '<button type="button" class="btn sm" onclick="irFilter(\'dropped\')">Sale dropped (' + drop.length + ")</button>" : "") + "</div>";
   const asked = all.find((r) => r.id === state.ir.ask);
   if (asked) h += '<div class="ir-ask"><div>Result for <b>' + escapeHtml(asked.name) + "</b>?</div>" + outcomes(asked.id) + '<button type="button" class="btn sm" onclick="irLater()">Later</button></div></div>';
   h += todo.slice(0, state.ir.shown).map(row).join("") || '<div class="ir-sub">' + (q ? (sent.length ? "" : "No retailer matches this search.") : "Everyone in this list has been messaged.") + "</div>";
@@ -13358,62 +13479,61 @@ async function dtTaskOutcome(id, key) {
 }
 
 function renderNetHome(d) {
-  const k = (label, val, sub, cls) => '<div class="net-kpi ' + (cls || "") + '"><span>' + label + "</span><b>" + val + "</b>" + (sub ? sub : "") + "</div>";
-  const y = d.yesterday_same_time.amount;
-  const diff = d.sale_today - y;
-  const vs = y || d.sale_today ? '<small class="' + (diff >= 0 ? "up" : "down") + '">' + (diff >= 0 ? "▲ " : "▼ ") + netMoney(Math.abs(diff)) + " vs yesterday</small>" : "<small>&nbsp;</small>";
-  document.getElementById("nh-kpis").innerHTML =
-    k("Network sale today", netMoney(d.sale_today), vs)
-    + k("Recharges today", d.recharges_today, "<small>" + d.active_today + " of " + d.retailers + " retailers active</small>")
-    + k("My commission today", netMoney(d.commission_today), "<small>Wallet " + netMoney(d.commission_balance) + "</small>")
-    + k("My balance", netMoney(d.balance), "<small>Given today " + netMoney(d.given_today) + "</small>")
-    + k("Low balance", d.low_balance_count, "<small>retailers below ₹500</small>", d.low_balance_count ? "warn" : "")
-    + k("Requests", d.pending_requests, "<small>" + (d.dts ? d.dts + " distributors · " : "") + d.retailers + " retailers</small>", d.pending_requests ? "warn" : "");
-  // trend (same look as the retailer dashboard)
-  const chart = document.getElementById("nh-trend");
-  let cols = d.trend;
-  if (cols.length > 10) {
-    const size = Math.ceil(cols.length / 7), out = [];
-    for (let i = 0; i < cols.length; i += size) {
-      const sl = cols.slice(i, i + size);
-      out.push({ date: sl[0].date, amount: sl.reduce((a, b) => a + b.amount, 0) });
-    }
-    cols = out;
-  }
-  const max = Math.max(1, ...cols.map((c) => c.amount));
-  const todayKey = d.trend[d.trend.length - 1].date;
-  if (!d.trend.some((c) => c.amount > 0)) {
-    chart.className = "trend-empty";
-    chart.innerHTML = '<div class="chart-empty-state"><p class="chart-empty-title">No network sale in this period yet</p><p class="chart-empty-sub">Your retailers\' daily business appears here.</p></div>';
-  } else {
-    chart.className = "trend-chart";
-    chart.innerHTML = cols.map((c) => {
-      const dt = new Date(c.date + "T00:00:00");
-      return '<div class="trend-col"><div class="trend-val">' + (c.amount ? formatCompactInr(c.amount) : "—") + '</div><div class="trend-bar-wrap"><div class="trend-bar'
-        + (c.date === todayKey ? " today" : "") + '" style="height:' + Math.max(4, Math.round(c.amount / max * 120)) + 'px"></div></div><div class="trend-day">'
-        + escapeHtml(cols.length > 7 || d.days === 30 ? dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : dt.toLocaleDateString("en-IN", { weekday: "short" })) + "</div></div>";
-    }).join("");
-  }
-  const total = d.trend.reduce((a, b) => a + b.amount, 0);
-  document.getElementById("nh-trend-sub").textContent = (d.days === 30 ? "Last 30 days" : "Last 7 days") + " · " + netMoney(total);
-  const st = d.status_today;
-  setText("nh-st-total", st.success + st.pending + st.processing + st.failed);
-  ["success", "pending", "processing", "failed"].forEach((x) => setText("nh-st-" + x, st[x]));
+  const y = d.yesterday_same_time.amount, diff = d.sale_today - y;
+  setText("nh-hero-amt", netMoney(d.sale_today));
+  const vs = document.getElementById("nh-hero-vs");
+  vs.className = "nh-hero-vs" + (y || d.sale_today ? (diff >= 0 ? " up" : " down") : "");
+  vs.textContent = y || d.sale_today ? (diff >= 0 ? "▲ " : "▼ ") + netMoney(Math.abs(diff)) + " vs yesterday this time" : "No sale yet today";
+  setText("nh-hero-active", d.active_today + " / " + d.retailers);
+  setText("nh-hero-active-sub", d.recharges_today + " recharges today");
+  setText("nh-hero-bal", netMoney(d.balance));
+  setText("nh-hero-bal-sub", "Given today " + netMoney(d.given_today));
   const empty = (t) => '<div class="net-empty">' + t + "</div>";
-  document.getElementById("nh-top").innerHTML = d.top_today.length ? d.top_today.map((t, i) => '<div class="net-row"><div class="net-main"><div class="net-name">'
-    + (i + 1) + ". " + escapeHtml(t.name) + '</div><div class="net-sub">' + t.count + " recharges</div></div><div class=\"net-bal\">" + netMoney(t.amount) + "</div></div>").join("") : empty("No sale yet today.");
+  // low balance tile + list
+  setText("nh-tile-low-num", String(d.low_balance_count));
+  document.getElementById("nh-tile-low").classList.toggle("alert", d.low_balance_count > 0);
   document.getElementById("nh-low").innerHTML = d.low_balance.length ? d.low_balance.map((r) => '<div class="net-row"><div class="net-main"><div class="net-name">'
     + escapeHtml(r.name) + '</div><div class="net-sub">' + escapeHtml(r.mobile) + '</div></div><div class="net-bal low">' + netMoney(r.balance)
     + '</div>' + netCallBtn(r.mobile, r.name) + '<button type="button" class="btn sm primary" onclick="nhSend(' + r.id + ')">Send</button></div>').join("") : empty("Every retailer has ₹500 or more.");
-  document.getElementById("nh-recent").innerHTML = d.recent_transfers.length ? d.recent_transfers.map((t) => {
-    let when = ""; try { when = new Date(t.at).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) {}
-    return '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(t.to) + (t.source === "auto" ? '<span class="net-tag auto">AUTO</span>' : "")
-      + '</div><div class="net-sub">' + escapeHtml(when) + '</div></div><div class="net-bal">' + netMoney(t.amount) + "</div></div>";
-  }).join("") : empty("No transfers yet.");
-  const bydt = document.getElementById("nh-bydt-card");
-  bydt.hidden = !d.by_dt.length;
-  document.getElementById("nh-bydt").innerHTML = d.by_dt.map((x) => '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(x.name)
-    + '</div><div class="net-sub">' + x.retailers + " retailers · " + x.count + " recharges · balance " + netMoney(x.balance) + '</div></div><div class="net-bal">' + netMoney(x.amount) + "</div></div>").join("");
+  // MD: distributors tile + list
+  const md = d.by_dt && d.by_dt.length;
+  document.getElementById("nh-tile-bydt").hidden = !md;
+  document.getElementById("nh-bydt-card").hidden = !md;
+  if (md) {
+    setText("nh-tile-bydt-num", String(d.by_dt.length));
+    setText("nh-tile-bydt-sub", "today " + netMoney(d.by_dt.reduce((a, x) => a + x.amount, 0)));
+    document.getElementById("nh-bydt").innerHTML = d.by_dt.map((x) => '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(x.name)
+      + '</div><div class="net-sub">' + x.retailers + " retailers · " + x.count + " recharges · balance " + netMoney(x.balance) + '</div></div><div class="net-bal">' + netMoney(x.amount) + "</div></div>").join("");
+  }
+}
+
+/* Fund requests on Home (owner 9 Dec 2026): approve / reject without leaving Home. */
+async function loadNhRequests() {
+  try {
+    const [sum, r] = await Promise.all([state.net.summary ? Promise.resolve(state.net.summary) : netCall("/summary"), netCall("/fund-requests")]);
+    state.net.summary = sum;
+    state.net.requests = r.requests || [];
+    renderNetRequests();
+  } catch (e) {
+    setText("nh-tile-req-num", "-");
+    document.getElementById("nh-req").innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>";
+  }
+}
+
+/* Scorecard on Home (owner 9 Dec 2026): grade on the tile, the full card below it. */
+async function loadNhScore() {
+  const tile = document.getElementById("nh-tile-sc"), card = document.getElementById("nh-sc-card");
+  try {
+    const d = await netCall("/scorecard");
+    const stars = { gold: "★★★", silver: "★★", basic: "★" }[d.grade] || "";
+    tile.className = "nh-act wide t-sc sc-" + (d.grade || "basic") + (tile.classList.contains("open") ? " open" : "");
+    setText("nh-tile-sc-label", "My scorecard · " + d.month_label);
+    document.getElementById("nh-tile-sc-num").innerHTML = escapeHtml(d.grade_label) + ' <span class="nh-stars" aria-hidden="true">' + stars + "</span>";
+    setText("nh-tile-sc-sub", d.hint || (d.metrics || []).map((m) => m.label + " " + (m.not_counted ? "—" : Math.round(m.value) + "%")).join(" · "));
+    document.getElementById("nh-tile-sc-pts").innerHTML = d.points + "<small>/6</small>";
+    document.getElementById("nh-sc").innerHTML = scoreCardHtml(d, false);
+    tile.hidden = false; card.hidden = false;
+  } catch (e) { tile.hidden = true; card.hidden = true; }
 }
 
 async function nhSend(pid) {
@@ -13469,17 +13589,21 @@ async function loadNetReports(opts) {
     }
     sel.hidden = d.role !== "md" || !d.dts.length;
     document.querySelector("[data-nrtab=dts]").hidden = d.role !== "md" || !d.by_dt.length;
+    if (state.nr.tab === "visit") state.nr.tab = "retailers";
+    document.querySelectorAll("[data-nrtab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-nrtab") === state.nr.tab));
     nrChrome();
     if (state.nr.tab === "transfers") { loadNrTransfers(); return; }
-    if (state.nr.tab === "visit") { loadNrVisit(); return; }
     if (state.nr.tab === "find") { renderNrFind(); return; }
+    if (state.nr.tab === "score") { loadNrScore(); return; }
     renderNetReport();
   } catch (e) {
     document.getElementById("nr-body").innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>";
   }
 }
 function setNrTab(t) {
+  if (t === "visit") t = "retailers"; // To visit moved to Home > Inactive retailers (owner 9 Dec 2026)
   state.nr.tab = t;
+  try { qpLog("dt_tab", "info", "rep:" + t); } catch (e) {}
   document.querySelectorAll("[data-nrtab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-nrtab") === t));
   nrChrome();
   if (t === "transfers") { loadNrTransfers(); return; }
@@ -13549,7 +13673,10 @@ function renderNrTransfers(d) {
     return '<div class="net-row"' + (r.reversed ? ' style="opacity:.55"' : "") + '><div class="net-main"><div class="net-name">' + escapeHtml(r.to)
       + (r.kind === "auto" ? '<span class="net-tag auto">AUTO</span>' : r.kind === "request" ? '<span class="net-tag">REQUEST</span>' : "")
       + '</div><div class="net-sub">' + escapeHtml(nrWhen(r.at) + " · " + how + (r.mode ? " (" + r.mode + ")" : "") + note) + '</div></div><div class="net-bal">'
-      + (r.reversed ? "<s>" + netMoney(r.amount) + "</s>" : netMoney(r.amount)) + "</div></div>";
+      + (r.reversed ? "<s>" + netMoney(r.amount) + "</s>" : netMoney(r.amount)) + "</div>"
+      + ((r.kind === "manual" || r.kind === "auto") && !r.reversed && !r.reverse_state && /^t\d+$/.test(String(r.id))
+        ? '<button type="button" class="btn sm" onclick="netReverse(' + String(r.id).slice(1) + ')">Reverse?</button>' : "")
+      + "</div>";
   }).join("") : '<div class="net-empty">No transfers in this period.</div>';
   document.getElementById("nr-body").innerHTML = html;
 }
@@ -13609,13 +13736,20 @@ async function loadNrScore() {
   } catch (e) { body.innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>"; }
 }
 function setNrSMonth(m) { state.nr.smonth = m; loadNrScore(); }
-function nrOpenWinback() { state.nr.vdays = 60; document.getElementById("nr-dt").value = ""; setNrTab("visit"); }
+function nrOpenWinback() {
+  // owner 9 Dec 2026: the retailers to call are in Home > Inactive retailers
+  goTo("nethome");
+  setTimeout(() => { const t = document.getElementById("nh-tile-ir"); if (t && !t.hidden && !t.classList.contains("open")) dtTile("ir"); }, 400);
+}
 function renderNrScore(d) {
+  document.getElementById("nr-body").innerHTML = scoreCardHtml(d, true);
+}
+function scoreCardHtml(d, withChips) {
   const last = nrMonthStart(1);
   const chips = [["", "This month"], [last, "Last month"]]
     .map(([v, l]) => '<button type="button" class="' + (state.nr.smonth === v ? "active" : "") + '" onclick="setNrSMonth(\'' + v + '\')">' + l + "</button>").join("");
   const stars = { gold: "★★★", silver: "★★", basic: "★" }[d.grade] || "";
-  let html = '<div class="nr-chips">' + chips + "</div>";
+  let html = withChips ? '<div class="nr-chips">' + chips + "</div>" : "";
   html += '<div class="sc-head sc-' + d.grade + '"><div><div class="sc-month">' + escapeHtml(d.month_label)
     + (d.month_to_date ? " · till today" : "") + '</div><div class="sc-grade">' + escapeHtml(d.grade_label) + ' <span aria-hidden="true">' + stars + "</span></div></div>"
     + '<div class="sc-pts">' + d.points + "<small>/6 points</small></div></div>";
@@ -13637,8 +13771,8 @@ function renderNrScore(d) {
       + ' retailers</div><div class="net-sub">Had no recharge for 60 days at the end of ' + escapeHtml(d.month_label) + ".</div></div></div>");
   html += '<div class="nr-sec">Business in ' + escapeHtml(d.month_label) + '</div><div class="net-row"><div class="net-main"><div class="net-name">Retailer recharges</div></div><div class="net-bal">' + netMoney(d.recharge_amount) + "</div></div>"
     + '<div class="net-row"><div class="net-main"><div class="net-name">Your commission</div></div><div class="net-bal">' + netMoney(d.commission) + "</div></div>";
-  html += '<div class="net-sub" style="margin-top:10px">Updated every time you open this tab. Gold needs 5-6 points and at least ' + d.metrics[2].gold + "% of your retailers' balance given by you.</div>";
-  document.getElementById("nr-body").innerHTML = html;
+  html += '<div class="net-sub" style="margin-top:10px">Updated every time you open this. Gold needs 5-6 points and at least ' + d.metrics[2].gold + "% of your retailers' balance given by you.</div>";
+  return html;
 }
 
 /* ---- To visit: no recharge for N days, or sale dropped by half ---- */
