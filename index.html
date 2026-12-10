@@ -2197,6 +2197,82 @@ body.is-apiuser .chart-empty .btn{display:none !important;}
 .net-strip-main b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;}
 .net-strip-side{text-align:right;} .net-strip-side b{font-size:18px;font-weight:700;}
 .net-chips{margin:8px 0 4px;}
+/* ---- Network v2 (owner 10 Dec 2026): retailer cards, colour chips, sort ---- */
+.net-strip-side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.net-strip-add{display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.55);
+  background:rgba(255,255,255,.14);color:#fff;font:600 12px/1.2 inherit;cursor:pointer;}
+.net-strip-add:active{background:rgba(255,255,255,.28);}
+.net-tabs{background:#f1f5f9;padding:4px;border-radius:14px;gap:4px;}
+.net-tab{border:0;background:transparent;padding:8px 10px;border-radius:10px;}
+.net-tab.active{background:#fff;color:var(--color-text-brand,#c2410c);box-shadow:0 1px 3px rgba(15,23,42,.12);}
+#screen-network .net-panel{background:transparent;border:0;box-shadow:none;padding:0;}
+.net-searchbox{position:relative;margin-bottom:8px;}
+.net-searchbox i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94a3b8;font-size:18px;}
+.net-searchbox .net-search{padding-left:38px;margin:0;background:#fff;border-radius:12px;}
+.net-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.net-chips::-webkit-scrollbar{display:none;}
+.net-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--color-border-default,#e2e8f0);
+  background:#fff;font:600 12.5px/1.2 inherit;color:#334155;cursor:pointer;white-space:nowrap;}
+.net-chip b{font-weight:700;color:#64748b;}
+.net-chip-dot{width:8px;height:8px;border-radius:50%;background:#94a3b8;}
+.net-chip.c-red .net-chip-dot{background:#dc2626;} .net-chip.c-amber .net-chip-dot{background:#f59e0b;}
+.net-chip.c-grey .net-chip-dot{background:#94a3b8;} .net-chip.c-blue .net-chip-dot{background:#3b82f6;}
+.net-chip.on{background:#0f172a;border-color:#0f172a;color:#fff;} .net-chip.on b{color:#cbd5e1;}
+.net-sortrow{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 8px;font-size:12px;color:var(--text-secondary);}
+.net-sort{display:inline-flex;align-items:center;gap:4px;} .net-sort select{border:0;background:transparent;font:600 12px inherit;color:#334155;padding:2px;}
+.rc{display:flex;gap:12px;background:#fff;border:1px solid var(--color-border-default,#e2e8f0);border-radius:16px;padding:12px;margin-bottom:10px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04);}
+.rc.rc-low{border-left:4px solid #dc2626;}
+.rc-av{position:relative;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 15px/1 inherit;color:#9a3412;
+  background:linear-gradient(135deg,#ffedd5,#fed7aa);}
+.rc-av.sm{width:38px;height:38px;font-size:13px;}
+.rc-dot{position:absolute;right:0;bottom:1px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:#94a3b8;}
+.rc-on .rc-dot{background:#22c55e;} .rc-idle .rc-dot{background:#f59e0b;} .rc-off .rc-dot{background:#cbd5e1;}
+.rc-body{flex:1;min-width:0;}
+.rc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.rc-name{font-weight:700;font-size:15px;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.rc-name.link{cursor:pointer;}
+.rc-bal{flex:none;text-align:right;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;color:var(--color-text-primary);}
+.rc-low .rc-bal{color:#dc2626;}
+.rc-bal small{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#dc2626;}
+.rc-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--text-secondary);}
+.rc-mob{font-variant-numeric:tabular-nums;}
+.rc-chip{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#f1f5f9;color:#475569;text-transform:capitalize;}
+.rc-chip.ok{background:#dcfce7;color:#15803d;} .rc-chip.warn{background:#fef3c7;color:#b45309;} .rc-chip.dt{background:#ede9fe;color:#6d28d9;}
+.rc-chip.auto{background:#dcfce7;color:#15803d;} .rc-chip.auto.off{background:#f1f5f9;color:#64748b;}
+.rc-line{margin-top:4px;font-size:12.5px;font-weight:600;}
+.rc-on-t{color:#15803d;} .rc-idle-t{color:#b45309;} .rc-off-t{color:#64748b;}
+.rc-act{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;}
+.rc-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid var(--color-border-default,#e2e8f0);
+  background:#fff;font:600 13px/1.1 inherit;color:#334155;cursor:pointer;text-decoration:none;}
+.rc-btn.call{color:#15803d;border-color:#bbf7d0;background:#f0fdf4;}
+.rc-btn.send{color:#fff;border-color:transparent;background:var(--color-bg-brand,#c2410c);}
+.rc-btn.ok{color:#fff;border-color:transparent;background:#16a34a;}
+.rc-btn:active{transform:scale(.97);}
+.rq{background:#fff;border:1px solid var(--color-border-default,#e2e8f0);border-radius:16px;padding:12px;margin-bottom:10px;border-left:4px solid #f59e0b;}
+.rq-top{display:flex;align-items:center;gap:10px;} .rq-who{flex:1;min-width:0;}
+.rq-amt{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--color-text-primary);}
+.rq .rc-act .net-call{width:36px;height:36px;margin-right:auto;}
+.nh-drawer .rc{box-shadow:none;}
+/* ---- Cheer strip (owner 10 Dec 2026) ---- */
+.nh-cheer{position:relative;display:flex;align-items:center;gap:10px;padding:12px 40px 12px 12px;margin-bottom:12px;border-radius:16px;
+  background:#eef2ff;color:#1e1b4b;border:1px solid #c7d2fe;overflow:visible;}
+.nh-cheer[hidden]{display:none;}
+.nh-cheer.k-win{background:linear-gradient(120deg,#16a34a,#15803d);color:#fff;border-color:transparent;box-shadow:0 8px 18px -12px rgba(21,128,61,.8);}
+.nh-cheer.k-nudge{background:#fffbeb;color:#78350f;border-color:#fde68a;}
+.nh-cheer-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:rgba(255,255,255,.75);}
+.nh-cheer.k-win .nh-cheer-ic{background:rgba(255,255,255,.22);}
+.nh-cheer-txt{flex:1;min-width:0;font-size:13.5px;line-height:1.4;}
+.nh-cheer-go{font-size:18px;opacity:.7;}
+.nh-cheer-x{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.6;cursor:pointer;}
+.nh-cheer.in{animation:cheerIn .45s cubic-bezier(.2,.9,.3,1.2);}
+.nh-cheer.in .nh-cheer-ic{animation:cheerPop .6s .15s cubic-bezier(.2,.9,.3,1.4) both;}
+@keyframes cheerIn{from{opacity:0;transform:translateY(-10px) scale(.98);}to{opacity:1;transform:none;}}
+@keyframes cheerPop{0%{transform:scale(.3) rotate(-20deg);}60%{transform:scale(1.25) rotate(8deg);}100%{transform:scale(1) rotate(0);}}
+.nh-confetti{position:absolute;left:30px;top:30px;width:0;height:0;pointer-events:none;}
+.nh-confetti i{position:absolute;width:7px;height:7px;border-radius:2px;opacity:0;animation:confetti .9s ease-out forwards;}
+@keyframes confetti{0%{opacity:1;transform:translate(0,0) rotate(0);}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(320deg);}}
+@media (prefers-reduced-motion:reduce){.nh-cheer.in,.nh-cheer.in .nh-cheer-ic,.nh-confetti i{animation:none;}.nh-confetti{display:none;}}
 .nh-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
 @media (min-width:1024px){.nh-kpis{grid-template-columns:repeat(6,minmax(0,1fr));}}
 .net-kpi small{display:block;font-size:11px;color:var(--text-secondary);margin-top:2px;font-weight:500;}
@@ -4402,6 +4478,7 @@ body.qp-locked{overflow:hidden;}
           <div class="dash-alert-btns"><button type="button" class="btn sm" onclick="waAlertHi()">WhatsApp वर "अलर्ट चालू" पाठवा</button></div>
         </div>
         <!-- DT Home (owner 9 Dec 2026): today's numbers on top, then one tile per job. A tile opens its list right below. -->
+        <div class="nh-cheer" id="nh-cheer" hidden role="status" aria-live="polite"></div>
         <div class="nh-hero" id="nh-hero">
           <div class="nh-hero-label">Network sale today</div>
           <div class="nh-hero-amt" id="nh-hero-amt"><span class="skel" style="display:inline-block;width:140px;height:30px"></span></div>
@@ -4428,7 +4505,7 @@ body.qp-locked{overflow:hidden;}
           </button>
           <button type="button" class="nh-act t-low" id="nh-tile-low" onclick="dtTile('low')" aria-expanded="false">
             <span class="nh-act-ic"><i class="ti ti-battery-1" aria-hidden="true"></i></span>
-            <span class="nh-act-txt"><span class="nh-act-label">Low balance</span><b id="nh-tile-low-num">…</b><small id="nh-tile-low-sub">below ₹500</small></span>
+            <span class="nh-act-txt"><span class="nh-act-label">Running out</span><b id="nh-tile-low-num">…</b><small id="nh-tile-low-sub">active, low balance</small></span>
             <i class="ti ti-chevron-down nh-act-chev" aria-hidden="true"></i>
           </button>
           <button type="button" class="nh-act t-ir" id="nh-tile-ir" onclick="dtTile('ir')" aria-expanded="false" hidden>
@@ -4457,7 +4534,7 @@ body.qp-locked{overflow:hidden;}
           <div id="nh-req"></div>
         </div>
         <div class="card net-panel nh-drawer dt-closed" id="nh-low-card">
-          <h3 class="nh-h"><span><i class="ti ti-battery-1" aria-hidden="true"></i> Low balance</span><a class="nh-link" onclick="state.net.pf='low';goTo('network')">All →</a></h3>
+          <h3 class="nh-h"><span><i class="ti ti-battery-1" aria-hidden="true"></i> Active retailers running out of balance</span><a class="nh-link" onclick="state.net.pf='actlow';goTo('network')">All →</a></h3>
           <div id="nh-low"></div>
         </div>
         <div class="card net-panel nh-drawer dt-closed" id="nh-ir-card" hidden data-dt="ir">
@@ -4518,9 +4595,11 @@ body.qp-locked{overflow:hidden;}
             <span id="net-auto-text"></span>
             <button type="button" class="btn sm" id="net-auto-pause" onclick="toggleNetAutoPause()"></button>
           </div>
-          <button type="button" class="btn primary block net-add-btn" onclick="openNetAddRetailer()"><i class="ti ti-user-plus" aria-hidden="true"></i> Add Retailer</button>
-          <input type="search" class="net-search" id="net-search" placeholder="Search name or mobile" oninput="renderNetPeople()">
-          <div class="ir-chips net-chips" id="net-chips"></div>
+          <div class="net-searchbox"><i class="ti ti-search" aria-hidden="true"></i><input type="search" class="net-search" id="net-search" placeholder="Search name or mobile" oninput="renderNetPeople()"></div>
+          <div class="net-chips" id="net-chips"></div>
+          <div class="net-sortrow"><span id="net-count"></span>
+            <label class="net-sort"><i class="ti ti-arrows-sort" aria-hidden="true"></i><select id="net-sort" onchange="setNetSort(this.value)" aria-label="Sort retailers">
+              <option value="low">Low balance first</option><option value="sale">Today's sale</option><option value="name">Name A-Z</option></select></label></div>
           <div id="net-people"></div>
         </div>
         <div class="card net-panel" id="net-panel-transfers" hidden><div id="net-transfers"></div></div>
@@ -12820,7 +12899,8 @@ function renderNetKpis() {
   // owner 9 Dec 2026: today's numbers live on Home; here only the balance you send from
   document.getElementById("net-kpis").innerHTML =
     '<div class="net-strip-main"><span>My balance</span><b>' + netMoney(s.balance) + "</b></div>"
-    + '<div class="net-strip-side"><b>' + s.retailer_count + (s.network_count > s.retailer_count ? " + " + (s.network_count - s.retailer_count) + " DT" : "") + "</b><span>retailers</span></div>";
+    + '<div class="net-strip-side"><b>' + s.retailer_count + (s.network_count > s.retailer_count ? " + " + (s.network_count - s.retailer_count) + " DT" : "") + "</b><span>retailers</span>"
+    + '<button type="button" class="net-strip-add" onclick="openNetAddRetailer()"><i class="ti ti-user-plus" aria-hidden="true"></i> Add</button></div>';
   const c = document.getElementById("net-req-count");
   c.hidden = !s.pending_requests; c.textContent = s.pending_requests || "";
   const bar = document.getElementById("net-auto-bar");
@@ -12890,36 +12970,72 @@ function netCallBtn(m, name) {
   if (!netTelOk(m)) return "";
   return '<a class="net-call" href="tel:+91' + m + '" aria-label="Call ' + escapeHtml(name || m) + '" onclick="event.stopPropagation()"><i class="ti ti-phone"></i></a>';
 }
-const NET_PF = [["all", "All"], ["low", "Low balance"], ["inactive", "No recharge 30 days"], ["kyc", "KYC below 80%"]];
+const NET_PF = [["all", "All", ""], ["actlow", "Active · low balance", "red"], ["low", "Low balance", "amber"], ["inactive", "No recharge 30 days", "grey"], ["kyc", "KYC below 80%", "blue"]];
+function setNetSort(v) { state.net.sort = v; renderNetPeople(); }
+function netActive7(p) { return !!p.last_recharge && (Date.now() - new Date(p.last_recharge).getTime()) < 7 * 86400000; }
 function netPfMatch(p, f) {
+  if (f === "actlow") return p.role === "retailer" && !!p.low && netActive7(p);
   if (f === "low") return !!p.low;
   if (f === "inactive") return p.role === "retailer" && (!p.last_recharge || (Date.now() - new Date(p.last_recharge).getTime()) > 30 * 86400000);
   if (f === "kyc") return p.role === "retailer" && (Number(p.kyc_score) || 0) < 80;
   return true;
 }
+/* ---- Retailer card (owner 9-10 Dec 2026): avatar with status dot, balance big on the right,
+   what they did today / when they last sold, Call + Send on their own line. ---- */
+function rtAgo(iso) {
+  if (!iso) return "Never recharged";
+  const ms = Date.now() - new Date(iso).getTime(), h = ms / 3600000;
+  if (h < 1) return "Last recharge " + Math.max(1, Math.round(ms / 60000)) + " min ago";
+  if (h < 24) return "Last recharge " + Math.round(h) + " h ago";
+  const d = Math.round(h / 24);
+  return "Last recharge " + d + " day" + (d > 1 ? "s" : "") + " ago";
+}
+function rtStatus(p) {
+  if (p.today_recharges) return "on";
+  if (p.last_recharge && Date.now() - new Date(p.last_recharge).getTime() < 30 * 86400000) return "idle";
+  return "off";
+}
+function rtInitials(n) {
+  const w = String(n || "?").replace(/[^A-Za-z0-9\u0900-\u097F ]/g, " ").trim().split(/\s+/);
+  return (((w[0] || "?")[0] || "?") + ((w[1] || "")[0] || "")).toUpperCase();
+}
+function rtCard(p) {
+  const st = rtStatus(p);
+  const kyc = p.role === "retailer" && typeof p.kyc_score === "number"
+    ? '<span class="rc-chip' + (p.kyc === "approved" ? " ok" : p.kyc_score < 80 ? " warn" : "") + '">' + (p.kyc === "approved" ? "KYC ✓" : "KYC " + p.kyc_score + "%") + "</span>" : "";
+  const dt = p.role !== "retailer" ? '<span class="rc-chip dt">DT</span>' : "";
+  const auto = p.auto && p.auto.active ? '<span class="rc-chip auto' + (state.net.summary && state.net.summary.auto_paused ? " off" : "") + '">AUTO ₹' + p.auto.amount + "</span>" : "";
+  const line = p.today_recharges ? "Today " + netMoney(p.today_sale) + " · " + p.today_recharges + " recharge" + (p.today_recharges > 1 ? "s" : "") : rtAgo(p.last_recharge);
+  const tip = { on: "Recharged today", idle: "No recharge today", off: "No recharge for 30 days" }[st];
+  return '<div class="rc rc-' + st + (p.low ? " rc-low" : "") + '">'
+    + '<div class="rc-av" aria-hidden="true">' + escapeHtml(rtInitials(p.name)) + '<i class="rc-dot" title="' + tip + '"></i></div>'
+    + '<div class="rc-body"><div class="rc-top"><div class="rc-name' + (p.role === "retailer" ? ' link" onclick="openNetRetailer(' + p.id + ')' : "") + '">' + escapeHtml(p.name) + "</div>"
+    + '<div class="rc-bal">' + netMoney(p.balance) + (p.low ? "<small>low</small>" : "") + "</div></div>"
+    + '<div class="rc-sub">' + (netTelOk(p.mobile) ? '<span class="rc-mob">' + p.mobile + "</span>" : "") + dt + kyc + auto + "</div>"
+    + '<div class="rc-line rc-' + st + '-t">' + escapeHtml(line) + (p.upline ? " · via " + escapeHtml(p.upline) : "") + "</div>"
+    + '<div class="rc-act">' + (netTelOk(p.mobile) ? '<a class="rc-btn call" href="tel:+91' + p.mobile + '" onclick="event.stopPropagation()"><i class="ti ti-phone" aria-hidden="true"></i> Call</a>' : "")
+    + '<button type="button" class="rc-btn send" onclick="nhSend(' + p.id + ')"><i class="ti ti-send" aria-hidden="true"></i> Send balance</button></div>'
+    + "</div></div>";
+}
 function setNetPf(f) { state.net.pf = f; try { qpLog("dt_tab", "info", "pf:" + f); } catch (e) {} renderNetPeople(); }
 function renderNetPeople() {
   const q = (document.getElementById("net-search").value || "").trim().toLowerCase();
-  const pf = state.net.pf || "all";
+  const pf = state.net.pf || "all", sort = state.net.sort || "low";
+  const sel = document.getElementById("net-sort"); if (sel && sel.value !== sort) sel.value = sort;
   const chipBox = document.getElementById("net-chips");
-  if (chipBox) chipBox.innerHTML = NET_PF.map(([k, l]) => '<button type="button" class="btn sm' + (pf === k ? " primary" : "") + '" onclick="setNetPf(\'' + k + '\')">'
-    + l + " (" + state.net.people.filter((p) => netPfMatch(p, k)).length + ")</button>").join("");
-  const list = state.net.people.filter((p) => netPfMatch(p, pf) && (!q || p.name.toLowerCase().includes(q) || (p.mobile || "").includes(q)));
+  if (chipBox) chipBox.innerHTML = NET_PF.map(([k, l, c]) => '<button type="button" class="net-chip' + (pf === k ? " on" : "") + (c ? " c-" + c : "") + '" onclick="setNetPf(\'' + k + '\')">'
+    + (c ? '<i class="net-chip-dot"></i>' : "") + l + ' <b>' + state.net.people.filter((p) => netPfMatch(p, k)).length + "</b></button>").join("");
+  let list = state.net.people.filter((p) => netPfMatch(p, pf) && (!q || p.name.toLowerCase().includes(q) || (p.mobile || "").includes(q)));
+  const dtFirst = (a, b) => (a.role === "retailer") - (b.role === "retailer");
+  if (sort === "sale") list = list.slice().sort((a, b) => dtFirst(a, b) || (b.today_sale || 0) - (a.today_sale || 0) || a.name.localeCompare(b.name));
+  else if (sort === "name") list = list.slice().sort((a, b) => dtFirst(a, b) || a.name.localeCompare(b.name));
+  else list = list.slice().sort((a, b) => dtFirst(a, b) || (!!b.low - !!a.low) || (netActive7(b) - netActive7(a)) || (a.balance - b.balance));
+  setText("net-count", list.length + " shown");
   const box = document.getElementById("net-people");
-  if (!list.length) { box.innerHTML = '<div class="net-empty">' + (state.net.people.length ? "No match." : "No retailers in your network yet.") + "</div>"; return; }
-  box.innerHTML = list.map((p) => {
-    const dt = p.role !== "retailer" ? '<span class="net-tag">DT</span>' : "";
-    const auto = p.auto && p.auto.active ? '<span class="net-tag auto' + (state.net.summary && state.net.summary.auto_paused ? " off" : "") + '">AUTO ₹' + p.auto.amount + "</span>" : "";
-    const kyc = p.role === "retailer" && typeof p.kyc_score === "number"
-      ? '<span class="net-tag kyc' + (p.kyc === "approved" ? " ok" : "") + '">' + (p.kyc === "approved" ? "KYC ✓ " : "KYC ") + p.kyc_score + "%</span>" : "";
-    const sub = [p.upline ? "via " + p.upline : "", p.today_recharges ? "Today " + netMoney(p.today_sale) + " · " + p.today_recharges : "No sale today"]
-      .filter(Boolean).join(" · ");
-    const nameCls = p.role === "retailer" ? 'net-name link" onclick="openNetRetailer(' + p.id + ')' : "net-name";
-    const tel = netTelOk(p.mobile) ? '<a class="net-tel" href="tel:+91' + p.mobile + '">' + p.mobile + "</a>" : escapeHtml(p.mobile || "");
-    return '<div class="net-row"><div class="net-main"><div class="' + nameCls + '">' + escapeHtml(p.name) + dt + auto + kyc + '</div><div class="net-sub">' + [tel, escapeHtml(sub)].filter(Boolean).join(" · ") + "</div></div>"
-      + '<div class="net-bal' + (p.low ? " low" : "") + '">' + netMoney(p.balance) + "</div>"
-      + netCallBtn(p.mobile, p.name) + '<button type="button" class="btn sm primary" onclick="openNetSend(' + p.id + ')">Send</button></div>';
-  }).join("");
+  if (!list.length) { box.innerHTML = '<div class="net-empty">' + (state.net.people.length ? "No retailer matches." : "No retailers in your network yet.") + "</div>"; return; }
+  const max = state.net.shown || 60;
+  box.innerHTML = list.slice(0, max).map(rtCard).join("")
+    + (list.length > max ? '<button type="button" class="btn block" onclick="state.net.shown=(state.net.shown||60)+60;renderNetPeople()">Show more (' + (list.length - max) + ")</button>" : "");
 }
 
 /* ---- bottom sheet (send / PIN) ---- */
@@ -13044,11 +13160,14 @@ function renderNetRequests() {
   setText("nh-tile-req-sub", list.length ? netMoney(total) + " waiting" : "nothing waiting");
   const tile = document.getElementById("nh-tile-req");
   if (tile) tile.classList.toggle("alert", list.length > 0);
-  const html = !list.length ? '<div class="net-empty">No pending fund requests.</div>' : list.map((r) => '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(r.from) + '</div><div class="net-sub">'
-    + escapeHtml((r.mobile || "") + " · " + (r.mode || "")) + (r.can_approve ? "" : " · admin only") + "</div></div>"
-    + '<div class="net-bal">' + netMoney(r.amount) + "</div>"
-    + (r.can_approve ? '<button type="button" class="btn sm primary" onclick="netApprove(' + r.id + ')">Approve</button>' : "")
-    + '<button type="button" class="btn sm" onclick="netReject(' + r.id + ')">Reject</button></div>').join("");
+  const html = !list.length ? '<div class="net-empty">No pending fund requests.</div>' : list.map((r) => '<div class="rq"><div class="rq-top"><div class="rc-av sm" aria-hidden="true">' + escapeHtml(rtInitials(r.from)) + '</div><div class="rq-who"><div class="rc-name">' + escapeHtml(r.from) + "</div>"
+    + '<div class="rc-sub">' + (netTelOk(r.mobile) ? '<span class="rc-mob">' + r.mobile + "</span>" : "") + (r.mode ? '<span class="rc-chip' + (r.mode === "credit" ? " warn" : "") + '">' + escapeHtml(r.mode) + "</span>" : "")
+    + (r.can_approve ? "" : '<span class="rc-chip">admin only</span>') + "</div></div>"
+    + '<div class="rq-amt">' + netMoney(r.amount) + "</div></div>"
+    + '<div class="rc-act">' + netCallBtn(r.mobile, r.from)
+    + '<button type="button" class="rc-btn" onclick="netReject(' + r.id + ')"><i class="ti ti-x" aria-hidden="true"></i> Reject</button>'
+    + (r.can_approve ? '<button type="button" class="rc-btn ok" onclick="netApprove(' + r.id + ')"><i class="ti ti-check" aria-hidden="true"></i> Approve</button>' : "")
+    + "</div></div>").join("");
   ["net-requests", "nh-req"].forEach((id) => { const b = document.getElementById(id); if (b) b.innerHTML = html; });
 }
 
@@ -13273,10 +13392,8 @@ async function loadNetHome() {
   if (!isChannelRole()) { goTo("dashboard"); return; }
   const isDt = (state.role || "").toLowerCase() === "distributor";
   loadPhoneRequests();
-  loadDtTasks();
   loadInactiveRt();
-  loadNhRequests();
-  loadNhScore();
+  const jobs = [loadDtTasks(), loadNhRequests(), loadNhScore(), loadNhActiveLow()];
   if (!isDt) document.getElementById("nh-tile-tasks").hidden = true;
   const now = new Date(), hr = now.getHours();
   document.getElementById("nh-date").textContent = now.toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "short", year: "numeric" });
@@ -13295,6 +13412,7 @@ async function loadNetHome() {
     setText("nh-hero-amt", "—");
     setText("nh-hero-vs", e.message);
   }
+  try { await Promise.allSettled(jobs); renderCheer(); } catch (e) {}
 }
 
 /* ---- Inactive retailers (owner 7 Dec 2026, live 9 Dec): the DT sends a ready WhatsApp message himself.
@@ -13489,12 +13607,6 @@ function renderNetHome(d) {
   setText("nh-hero-bal", netMoney(d.balance));
   setText("nh-hero-bal-sub", "Given today " + netMoney(d.given_today));
   const empty = (t) => '<div class="net-empty">' + t + "</div>";
-  // low balance tile + list
-  setText("nh-tile-low-num", String(d.low_balance_count));
-  document.getElementById("nh-tile-low").classList.toggle("alert", d.low_balance_count > 0);
-  document.getElementById("nh-low").innerHTML = d.low_balance.length ? d.low_balance.map((r) => '<div class="net-row"><div class="net-main"><div class="net-name">'
-    + escapeHtml(r.name) + '</div><div class="net-sub">' + escapeHtml(r.mobile) + '</div></div><div class="net-bal low">' + netMoney(r.balance)
-    + '</div>' + netCallBtn(r.mobile, r.name) + '<button type="button" class="btn sm primary" onclick="nhSend(' + r.id + ')">Send</button></div>').join("") : empty("Every retailer has ₹500 or more.");
   // MD: distributors tile + list
   const md = d.by_dt && d.by_dt.length;
   document.getElementById("nh-tile-bydt").hidden = !md;
@@ -13505,6 +13617,105 @@ function renderNetHome(d) {
     document.getElementById("nh-bydt").innerHTML = d.by_dt.map((x) => '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(x.name)
       + '</div><div class="net-sub">' + x.retailers + " retailers · " + x.count + " recharges · balance " + netMoney(x.balance) + '</div></div><div class="net-bal">' + netMoney(x.amount) + "</div></div>").join("");
   }
+}
+
+/* Active retailers running out of balance (owner 10 Dec 2026): sold in the last 7 days and below
+   the low mark. Lowest balance first, then the one who sold most recently. */
+async function loadNhActiveLow() {
+  try {
+    const [sum, down] = await Promise.all([state.net.summary ? Promise.resolve(state.net.summary) : netCall("/summary"), netCall("/downline")]);
+    state.net.summary = sum; state.net.people = down.partners || [];
+    const list = state.net.people.filter((p) => netPfMatch(p, "actlow"))
+      .sort((a, b) => a.balance - b.balance || new Date(b.last_recharge) - new Date(a.last_recharge));
+    state.nh.actlow = list;
+    setText("nh-tile-low-num", String(list.length));
+    setText("nh-tile-low-sub", list.length ? "active, low balance" : "all active have balance");
+    document.getElementById("nh-tile-low").classList.toggle("alert", list.length > 0);
+    document.getElementById("nh-low").innerHTML = list.length ? list.slice(0, 30).map(rtCard).join("")
+      + (list.length > 30 ? '<a class="nh-link" onclick="state.net.pf=\'actlow\';goTo(\'network\')">See all ' + list.length + " in Network →</a>" : "")
+      : '<div class="net-empty">Every retailer who sold this week has enough balance. 👍</div>';
+  } catch (e) {
+    setText("nh-tile-low-num", "-");
+    document.getElementById("nh-low").innerHTML = '<div class="net-empty">' + escapeHtml(e.message) + "</div>";
+  }
+}
+
+/* ---- Cheer strip (owner 10 Dec 2026): a different message every time the DT opens the app.
+   Today's wins first (with a small celebration), then nudges for what is waiting. ---- */
+function cheerPool() {
+  const d = state.nh.data || {}, out = [], tk = (state.tk && state.tk.data) || null;
+  const nm = (x) => escapeHtml(String(x || "").trim());
+  (tk && tk.tasks || []).filter((t) => t.state === "done").forEach((t) => {
+    const w = { first_recharge: ["🎉", "New active retailer! <b>" + nm(t.name) + "</b> made the first recharge today."],
+                kyc: ["📋", "Well done! <b>" + nm(t.name) + "</b> sent KYC today."],
+                call_inactive: ["🔁", "<b>" + nm(t.name) + "</b> is recharging again. Your follow-up worked!"],
+                low_balance: ["💰", "<b>" + nm(t.name) + "</b> got balance and is selling again."],
+                request: ["✅", "You answered <b>" + nm(t.name) + "</b>'s fund request."] }[t.kind];
+    if (w) out.push({ key: "t" + t.id, kind: "win", icon: w[0], html: w[1], go: "tasks" });
+  });
+  const y = d.yesterday_same_time ? d.yesterday_same_time.amount : 0;
+  if (d.sale_today && d.sale_today > y && y > 0) out.push({ key: "sale" + Math.floor((d.sale_today - y) / 1000), kind: "win", icon: "📈", html: "Network sale is <b>" + netMoney(d.sale_today - y) + "</b> ahead of yesterday at this time. Great work!" });
+  if (d.given_today > 0) out.push({ key: "given" + Math.floor(d.given_today / 1000), kind: "win", icon: "💪", html: "You gave <b>" + netMoney(d.given_today) + "</b> balance to your retailers today. Keep it up!" });
+  const sc = state.nh.score;
+  if (sc && sc.grade === "gold") out.push({ key: "gold", kind: "win", icon: "🏆", html: "You are <b>Gold</b> this month. Top distributor!", go: "sc" });
+  const low = state.nh.actlow || [];
+  if (low.length) out.push({ key: "low", kind: "nudge", icon: "🔴", html: "<b>" + low.length + "</b> active retailer" + (low.length > 1 ? "s are" : " is") + " almost out of balance. Send now and keep them selling.", go: "low" });
+  const rq = state.net.requests || [];
+  if (rq.length) out.push({ key: "req", kind: "nudge", icon: "⏳", html: "<b>" + rq.length + "</b> fund request" + (rq.length > 1 ? "s" : "") + " waiting for you (" + netMoney(rq.reduce((a, r) => a + (Number(r.amount) || 0), 0)) + ").", go: "req" });
+  if (tk && tk.open) out.push({ key: "tasks", kind: "nudge", icon: "📝", html: "<b>" + (tk.done + tk.reported) + " of " + tk.total + "</b> tasks done today. " + tk.open + " left - finish them for a better scorecard.", go: "tasks" });
+  if (sc && sc.grade !== "gold" && sc.hint) out.push({ key: "hint", kind: "info", icon: "🏅", html: "You are <b>" + escapeHtml(sc.grade_label) + "</b> this month. " + escapeHtml(sc.hint), go: "sc" });
+  if (!out.length) out.push({ key: "hello", kind: "info", icon: "👋", html: "Welcome back! Your retailers sell more when they never run out of balance." });
+  return out;
+}
+function renderCheer() {
+  const el = document.getElementById("nh-cheer");
+  if (!el) return;
+  const day = new Date().toLocaleDateString("en-CA"), me = String(stGet("qp_partner_id") || "");
+  const sKey = "qp_cheer_" + me + "_" + day;
+  if (sessionStorage.getItem(sKey + "_x")) { el.hidden = true; return; }
+  const pool = cheerPool();
+  let pick = null;
+  const stay = sessionStorage.getItem(sKey);           // same message while the app stays open
+  if (stay) pick = pool.find((m) => m.key === stay);
+  let fresh = false;
+  if (!pick) {
+    let seen = []; try { seen = JSON.parse(localStorage.getItem(sKey + "_seen") || "[]"); } catch (e) {}
+    pick = pool.find((m) => m.kind === "win" && seen.indexOf(m.key) < 0);   // a new win first
+    if (!pick) {                                       // otherwise the next one in turn
+      const n = Number(localStorage.getItem(sKey + "_n") || 0);
+      pick = pool[n % pool.length];
+      localStorage.setItem(sKey + "_n", String(n + 1));
+    }
+    seen.push(pick.key);
+    try { localStorage.setItem(sKey + "_seen", JSON.stringify(seen.slice(-50))); } catch (e) {}
+    sessionStorage.setItem(sKey, pick.key);
+    fresh = true;
+    try { qpLog("dt_cheer", "info", pick.kind + ":" + pick.key.replace(/\d+$/, "")); } catch (e) {}
+  }
+  el.className = "nh-cheer k-" + pick.kind + (fresh ? " in" : "");
+  el.innerHTML = '<span class="nh-cheer-ic" aria-hidden="true">' + pick.icon + "</span>"
+    + '<span class="nh-cheer-txt">' + pick.html + "</span>"
+    + (pick.go ? '<i class="ti ti-chevron-right nh-cheer-go" aria-hidden="true"></i>' : "")
+    + '<button type="button" class="nh-cheer-x" aria-label="Hide" onclick="event.stopPropagation();cheerHide()"><i class="ti ti-x"></i></button>'
+    + (fresh && pick.kind === "win" ? cheerConfetti() : "");
+  el.onclick = pick.go ? () => { const t = document.getElementById("nh-tile-" + pick.go); if (t && !t.hidden && !t.classList.contains("open")) dtTile(pick.go); } : null;
+  el.style.cursor = pick.go ? "pointer" : "";
+  el.hidden = false;
+}
+function cheerConfetti() {
+  const cols = ["#f59e0b", "#22c55e", "#3b82f6", "#ef4444", "#a855f7", "#fde047"];
+  let h = '<span class="nh-confetti" aria-hidden="true">';
+  for (let i = 0; i < 18; i++) {
+    const ang = (i / 18) * Math.PI * 2, dist = 40 + (i % 3) * 18;
+    h += '<i style="--x:' + Math.round(Math.cos(ang) * dist) + "px;--y:" + Math.round(Math.sin(ang) * dist - 10) + "px;background:" + cols[i % cols.length]
+      + ";animation-delay:" + (i % 4) * 40 + 'ms"></i>';
+  }
+  return h + "</span>";
+}
+function cheerHide() {
+  const day = new Date().toLocaleDateString("en-CA"), me = String(stGet("qp_partner_id") || "");
+  sessionStorage.setItem("qp_cheer_" + me + "_" + day + "_x", "1");
+  document.getElementById("nh-cheer").hidden = true;
 }
 
 /* Fund requests on Home (owner 9 Dec 2026): approve / reject without leaving Home. */
@@ -13525,6 +13736,7 @@ async function loadNhScore() {
   const tile = document.getElementById("nh-tile-sc"), card = document.getElementById("nh-sc-card");
   try {
     const d = await netCall("/scorecard");
+    state.nh.score = d;
     const stars = { gold: "★★★", silver: "★★", basic: "★" }[d.grade] || "";
     tile.className = "nh-act wide t-sc sc-" + (d.grade || "basic") + (tile.classList.contains("open") ? " open" : "");
     setText("nh-tile-sc-label", "My scorecard · " + d.month_label);
