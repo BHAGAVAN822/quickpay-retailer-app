@@ -3276,6 +3276,8 @@ body.qp-locked{overflow:hidden;}
 .login-forgot[hidden]{display:none;}
 .login-forgot h3{margin:0 0 4px;font-size:17px;text-align:center;}
 .login-forgot .lf-sub{font-size:13.5px;color:var(--text-secondary);text-align:center;margin:0 0 16px;}
+.login-forgot .lf-otp-way{margin-top:18px;padding-top:14px;border-top:1px dashed var(--border, #e5e7eb);}
+.login-forgot .lf-otp-way .lf-sub{margin-bottom:10px;}
 .login-forgot .lp-note{font-size:13px;color:var(--text-secondary);min-height:18px;margin-top:10px;text-align:center;}
 .login-forgot-link{display:block;margin:10px auto 0;}
 /* Login with WhatsApp OTP + Show password + password checklist (owner, 16 Nov 2026) */
@@ -3391,6 +3393,10 @@ body.qp-locked{overflow:hidden;}
         <button type="button" class="btn primary block lg" id="lf-save" onclick="forgotVerify()">Set password &amp; log in</button>
       </div>
       <div class="lp-note" id="lf-note" aria-live="polite"></div>
+      <div id="lf-otp-way" class="lf-otp-way" hidden>
+          <p class="lf-sub">Password not working? Log in with an OTP on WhatsApp &mdash; no password needed.</p>
+          <button type="button" class="btn block lg" onclick="forgotToOtpLogin()"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Log in with WhatsApp OTP</button>
+        </div>
       <button type="button" class="ql-link lp-back" onclick="hideForgot()">Back to login</button>
     </div>
     <div id="login-form-body">
@@ -5111,7 +5117,7 @@ function authHeaders() { return state.token ? { "Authorization": "Bearer " + sta
    (Configuration > Retailer App > App Activity). Never sent: password, PIN,
    OTP, tokens, keys, UPI ids. Kept on the phone while offline, sent later;
    the app never waits for it. */
-const APP_BUILD = "2026-12-03";
+const APP_BUILD = "2026-12-10";
 const QPL = { q: [], timer: null, busy: false, last: {}, persisted: false, upiAt: null, upiLeft: null,
   session: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
 try { QPL.q = JSON.parse(localStorage.getItem("qp_evq") || "[]") || []; } catch (e) { QPL.q = []; }
@@ -5168,11 +5174,36 @@ window.fetch = function (input, init) {
     else if (ms > 15000) qpLog("api_slow", "warn", "Server took " + Math.round(ms / 1000) + " s on " + path, { path: path, ms: ms });
     return res;
   }, function (err) {
-    qpLog("api_fail", "error", (navigator.onLine === false ? "No internet" : "Server not reachable") + " on " + path,
-      { path: path, ms: Date.now() - t0, err: String((err && err.message) || err).slice(0, 120) });
+    const info = { path: path, ms: Date.now() - t0, err: String((err && err.message) || err).slice(0, 120) };
+    netCheck().then(function (phoneOk) {
+      if (phoneOk) { qpLog("api_fail", "error", "Server not reachable on " + path, info); return; }
+      info.offline = navigator.onLine === false ? "os" : "probe";
+      qpLog("phone_offline", "warn", "No internet on the phone (" + path + ")", info);
+      netOfflineToast();
+    });
     throw err;
   });
 };
+/* Owner 10 Dec 2026: a failed call is "phone has no internet" when the app's own page server
+   (qpretailer, a separate static host) cannot be reached either; only then is it NOT a QuickPay
+   server problem. One check every 15 s at most, shared by all calls that failed together. */
+let NET_CHECK = null, NET_CHECK_AT = 0, NET_TOAST_AT = 0;
+function netCheck() {
+  if (navigator.onLine === false) return Promise.resolve(false);
+  if (NET_CHECK && Date.now() - NET_CHECK_AT < 15000) return NET_CHECK;
+  NET_CHECK_AT = Date.now();
+  let ctl = null; try { ctl = new AbortController(); } catch (e) {}
+  const timer = setTimeout(function () { try { ctl && ctl.abort(); } catch (e) {} }, 6000);
+  NET_CHECK = QPL_FETCH(location.origin + "/net-check.txt?t=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { return !!(r && r.ok); }, function () { return false; })
+    .finally(function () { clearTimeout(timer); });
+  return NET_CHECK;
+}
+function netOfflineToast() {
+  if (Date.now() - NET_TOAST_AT < 60000) return;
+  NET_TOAST_AT = Date.now();
+  try { showToast("No internet on this phone. Check mobile data / Wi-Fi and try again.", "error"); } catch (e) {}
+}
 window.addEventListener("error", function (ev) {
   if (!ev || !ev.message) return;   // image / file load errors carry no message
   qpLog("js_error", "error", ev.message, { src: String(ev.filename || "").split("/").pop().slice(0, 60), line: ev.lineno, col: ev.colno });
@@ -12785,7 +12816,7 @@ async function submitSettingsPassword() {
     return;
   }
   if (!pwRulesPass("settings-pw-new", "settings-pw-confirm", "settings-pw-rules", "settings")) {
-    setNote("Complete the red points above.", true);
+    setNote(pwRulesHint("settings-pw-new", "settings-pw-confirm"), true);
     return;
   }
   if (next === current) {
@@ -13394,7 +13425,7 @@ function openForcedPasswordChange(tempPassword) {
     const oldPw = tempPassword || document.getElementById("pw-force-old").value;
     const n1 = document.getElementById("pw-force-new").value, n2 = document.getElementById("pw-force-new2").value;
     hideFieldError("pw-force-err");
-    if (!pwRulesPass("pw-force-new", "pw-force-new2", "pw-force-rules", "forced")) return showFieldError("pw-force-err", "Complete the red points above.");
+    if (!pwRulesPass("pw-force-new", "pw-force-new2", "pw-force-rules", "forced")) return showFieldError("pw-force-err", pwRulesHint("pw-force-new", "pw-force-new2"));
     ev.target.disabled = true;
     try {
       const r = (await apiChangePassword(oldPw, n1)).body;
@@ -15284,6 +15315,7 @@ function showForgot() {
   document.getElementById("login-error").classList.remove("show");
   const f = document.getElementById("login-forgot"); f.hidden = false;
   document.getElementById("lf-step2").hidden = true; document.getElementById("lf-note").textContent = "";
+  LF_BLOCKS = 0; document.getElementById("lf-otp-way").hidden = true;
   const m = document.getElementById("login-mobile").value.trim(); if (m) document.getElementById("lf-mobile").value = m;
 }
 function hideForgot() {
@@ -15402,9 +15434,21 @@ function pwRulesWatch(newId, confirmId, listId, btnId, noteId) {
   const upd = () => { const miss = pwRulesPaint(newId, confirmId, listId, false);
     const btn = document.getElementById(btnId); if (btn) btn.classList.toggle("pw-wait", miss.length > 0);
     const note = noteId && document.getElementById(noteId);
-    if (note && !miss.length && /red points/.test(note.textContent)) note.textContent = ""; };
+    if (note && !miss.length && /red points|ramesh12|Both boxes/.test(note.textContent)) note.textContent = ""; };
   [newId, confirmId].forEach((id) => { const el = document.getElementById(id); if (el) el.addEventListener("input", upd); });
   upd();
+}
+/* plain words for the first rule that is not met (owner 10 Dec 2026: retailers typed numbers only) */
+function pwRulesHint(newId, confirmId) {
+  const a = document.getElementById(newId), b = document.getElementById(confirmId);
+  const pw = (a && a.value) || "", pw2 = (b && b.value) || "";
+  if (!pw) return "Type a new password. Use letters + numbers, e.g. ramesh12";
+  if (/^\d+$/.test(pw)) return "Only numbers will not work. Add a letter, e.g. ramesh12";
+  if (!/[A-Za-z]/.test(pw)) return "Add a letter (a-z), e.g. ramesh12";
+  if (!/\d/.test(pw)) return "Add a number (0-9), e.g. ramesh12";
+  if (pw.length < 8) return "Too short: use at least 8 letters + numbers, e.g. ramesh12";
+  if (pw !== pw2) return "Both boxes are not the same. Type the same password again.";
+  return "Complete the red points above.";
 }
 function pwRulesPass(newId, confirmId, listId, where, mobile) {
   const miss = pwRulesPaint(newId, confirmId, listId, true);
@@ -15439,13 +15483,28 @@ async function forgotSend() {
   } catch (e) { note.textContent = "No internet. Try again."; }
   finally { btn.disabled = false; }
 }
+/* Forgot password, stuck on the password rules twice -> "Log in with WhatsApp OTP" (no password). */
+let LF_BLOCKS = 0;
+function forgotToOtpLogin() {
+  const m = document.getElementById("lf-mobile").value.replace(/\D/g, "");
+  hideForgot();
+  if (m) document.getElementById("login-mobile").value = m;
+  setLoginMode("otp", true);
+  qpLog("forgot_to_otp", "info", "Stuck on password rules - switched to WhatsApp OTP login", null, m || null);
+  showToast("Tap \"Get OTP on WhatsApp\" to log in without a password.", "info");
+}
 async function forgotVerify() {
   const mobile = document.getElementById("lf-mobile").value.replace(/\D/g, "");
   const code = document.getElementById("lf-otp").value.replace(/\D/g, "");
   const pw = document.getElementById("lf-pw").value, pw2 = document.getElementById("lf-pw2").value;
   const note = document.getElementById("lf-note"), btn = document.getElementById("lf-save");
   if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
-  if (!pwRulesPass("lf-pw", "lf-pw2", "lf-rules", "forgot", mobile)) { note.textContent = "Complete the red points above."; return; }
+  if (!pwRulesPass("lf-pw", "lf-pw2", "lf-rules", "forgot", mobile)) {
+    note.textContent = pwRulesHint("lf-pw", "lf-pw2");
+    LF_BLOCKS += 1;
+    if (LF_BLOCKS >= 2) document.getElementById("lf-otp-way").hidden = false;  // stuck: offer the no-password way
+    return;
+  }
   btn.disabled = true; note.textContent = "Saving...";
   LOGIN_ACCT = mobile;
   try {
