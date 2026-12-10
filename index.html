@@ -13640,31 +13640,31 @@ async function loadNhActiveLow() {
   }
 }
 
-/* ---- Cheer strip (owner 10 Dec 2026): a different message every time the DT opens the app.
+/* ---- Cheer strip (owner 10 Dec 2026, Marathi by owner's choice): a different message every time the DT opens the app.
    Today's wins first (with a small celebration), then nudges for what is waiting. ---- */
 function cheerPool() {
   const d = state.nh.data || {}, out = [], tk = (state.tk && state.tk.data) || null;
   const nm = (x) => escapeHtml(String(x || "").trim());
   (tk && tk.tasks || []).filter((t) => t.state === "done").forEach((t) => {
-    const w = { first_recharge: ["🎉", "New active retailer! <b>" + nm(t.name) + "</b> made the first recharge today."],
-                kyc: ["📋", "Well done! <b>" + nm(t.name) + "</b> sent KYC today."],
-                call_inactive: ["🔁", "<b>" + nm(t.name) + "</b> is recharging again. Your follow-up worked!"],
-                low_balance: ["💰", "<b>" + nm(t.name) + "</b> got balance and is selling again."],
-                request: ["✅", "You answered <b>" + nm(t.name) + "</b>'s fund request."] }[t.kind];
+    const w = { first_recharge: ["🎉", "अभिनंदन! <b>" + nm(t.name) + "</b> ने आज पहिला recharge केला - नवीन active retailer!"],
+                kyc: ["📋", "छान! <b>" + nm(t.name) + "</b> ने आज KYC पाठवली."],
+                call_inactive: ["🔁", "<b>" + nm(t.name) + "</b> ने पुन्हा recharge सुरू केला. तुमच्या पाठपुराव्याचं फळ!"],
+                low_balance: ["💰", "<b>" + nm(t.name) + "</b> ला balance मिळाला, विक्री पुन्हा सुरू झाली."],
+                request: ["✅", "तुम्ही <b>" + nm(t.name) + "</b> ची fund request पूर्ण केली."] }[t.kind];
     if (w) out.push({ key: "t" + t.id, kind: "win", icon: w[0], html: w[1], go: "tasks" });
   });
   const y = d.yesterday_same_time ? d.yesterday_same_time.amount : 0;
-  if (d.sale_today && d.sale_today > y && y > 0) out.push({ key: "sale" + Math.floor((d.sale_today - y) / 1000), kind: "win", icon: "📈", html: "Network sale is <b>" + netMoney(d.sale_today - y) + "</b> ahead of yesterday at this time. Great work!" });
-  if (d.given_today > 0) out.push({ key: "given" + Math.floor(d.given_today / 1000), kind: "win", icon: "💪", html: "You gave <b>" + netMoney(d.given_today) + "</b> balance to your retailers today. Keep it up!" });
+  if (d.sale_today && d.sale_today > y && y > 0) out.push({ key: "sale" + Math.floor((d.sale_today - y) / 1000), kind: "win", icon: "📈", html: "आजची network sale कालच्या याच वेळेपेक्षा <b>" + netMoney(d.sale_today - y) + "</b> जास्त आहे. उत्तम काम!" });
+  if (d.given_today > 0) out.push({ key: "given" + Math.floor(d.given_today / 1000), kind: "win", icon: "💪", html: "आज तुम्ही retailers ना <b>" + netMoney(d.given_today) + "</b> balance दिला. असंच चालू ठेवा!" });
   const sc = state.nh.score;
-  if (sc && sc.grade === "gold") out.push({ key: "gold", kind: "win", icon: "🏆", html: "You are <b>Gold</b> this month. Top distributor!", go: "sc" });
+  if (sc && sc.grade === "gold") out.push({ key: "gold", kind: "win", icon: "🏆", html: "या महिन्यात तुम्ही <b>Gold</b> आहात. उत्कृष्ट distributor!", go: "sc" });
   const low = state.nh.actlow || [];
-  if (low.length) out.push({ key: "low", kind: "nudge", icon: "🔴", html: "<b>" + low.length + "</b> active retailer" + (low.length > 1 ? "s are" : " is") + " almost out of balance. Send now and keep them selling.", go: "low" });
+  if (low.length) out.push({ key: "low", kind: "nudge", icon: "🔴", html: "<b>" + low.length + "</b> active retailers चा balance संपत आला आहे. आत्ताच पाठवा, त्यांची विक्री थांबू देऊ नका.", go: "low" });
   const rq = state.net.requests || [];
-  if (rq.length) out.push({ key: "req", kind: "nudge", icon: "⏳", html: "<b>" + rq.length + "</b> fund request" + (rq.length > 1 ? "s" : "") + " waiting for you (" + netMoney(rq.reduce((a, r) => a + (Number(r.amount) || 0), 0)) + ").", go: "req" });
-  if (tk && tk.open) out.push({ key: "tasks", kind: "nudge", icon: "📝", html: "<b>" + (tk.done + tk.reported) + " of " + tk.total + "</b> tasks done today. " + tk.open + " left - finish them for a better scorecard.", go: "tasks" });
-  if (sc && sc.grade !== "gold" && sc.hint) out.push({ key: "hint", kind: "info", icon: "🏅", html: "You are <b>" + escapeHtml(sc.grade_label) + "</b> this month. " + escapeHtml(sc.hint), go: "sc" });
-  if (!out.length) out.push({ key: "hello", kind: "info", icon: "👋", html: "Welcome back! Your retailers sell more when they never run out of balance." });
+  if (rq.length) out.push({ key: "req", kind: "nudge", icon: "⏳", html: "<b>" + rq.length + "</b> fund requests तुमची वाट पाहत आहेत (" + netMoney(rq.reduce((a, r) => a + (Number(r.amount) || 0), 0)) + ").", go: "req" });
+  if (tk && tk.open) out.push({ key: "tasks", kind: "nudge", icon: "📝", html: "आजची <b>" + tk.total + " पैकी " + (tk.done + tk.reported) + "</b> कामे पूर्ण. अजून " + tk.open + " बाकी - पूर्ण केल्यास scorecard सुधारेल.", go: "tasks" });
+  if (sc && sc.grade !== "gold" && sc.hint) out.push({ key: "hint", kind: "info", icon: "🏅", html: "या महिन्यात तुम्ही <b>" + escapeHtml(sc.grade_label) + "</b> आहात. Gold साठी काय करायचं ते scorecard मध्ये पाहा.", go: "sc" });
+  if (!out.length) out.push({ key: "hello", kind: "info", icon: "👋", html: "पुन्हा स्वागत! Retailers चा balance कधीच संपू देऊ नका - त्यांची विक्री वाढेल." });
   return out;
 }
 function renderCheer() {
@@ -13694,7 +13694,7 @@ function renderCheer() {
   }
   el.className = "nh-cheer k-" + pick.kind + (fresh ? " in" : "");
   el.innerHTML = '<span class="nh-cheer-ic" aria-hidden="true">' + pick.icon + "</span>"
-    + '<span class="nh-cheer-txt">' + pick.html + "</span>"
+    + '<span class="nh-cheer-txt" lang="mr">' + pick.html + "</span>"
     + (pick.go ? '<i class="ti ti-chevron-right nh-cheer-go" aria-hidden="true"></i>' : "")
     + '<button type="button" class="nh-cheer-x" aria-label="Hide" onclick="event.stopPropagation();cheerHide()"><i class="ti ti-x"></i></button>'
     + (fresh && pick.kind === "win" ? cheerConfetti() : "");
