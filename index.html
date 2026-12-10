@@ -6038,8 +6038,26 @@ async function doLogin() {
     btn.disabled = false; btn.textContent = "Sign In";
   }
 }
+function revokeOnServer(token) {
+  // Security review 10 Dec 2026: Logout also cancels this login on the server, so a copy of
+  // the token taken earlier stops working. Sent in the background (keepalive) and never
+  // blocks Logout - with no internet the phone is still cleared at once and the token
+  // simply expires on its own (24 h).
+  if (!token) return;
+  try {
+    fetch(API_BASE + "/api/logout", {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "call", params: {} }),
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      const ok = d && d.result && d.result.status === "success";
+      qpLog("logout_revoke", ok ? "info" : "warn", ok ? null : "Server did not confirm logout");
+    }).catch(function () { qpLog("logout_revoke", "warn", "Logout could not reach the server"); });
+  } catch (e) {}
+}
 function doLogout() {
   if (LOCK.mode) closeLock();
+  revokeOnServer(state.token || localStorage.getItem("qp_token"));
   localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id");
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
