@@ -13807,17 +13807,29 @@ const QP_FESTS = {
   ganpati: { soft: "#fff7ed", glow: "#fecdd3", pat: ["🌺", "🌼", "✨"], icon: "🌺", t: "गणपती बाप्पा मोरया!", s: "गणेशोत्सवाच्या हार्दिक शुभेच्छा.", bg: "linear-gradient(120deg,#c2410c,#be123c)", line: "#f97316", deco: "🌺✨" },
   padwa: { soft: "#fefce8", glow: "#fecdd3", pat: ["🚩", "🌼", "✨"], icon: "🚩", t: "गुढीपाडव्याच्या हार्दिक शुभेच्छा!", s: "नवीन वर्ष सुख-समृद्धीचं जावो.", bg: "linear-gradient(120deg,#ca8a04,#be123c)", line: "#eab308", deco: "🌼✨" },
   dasara: { soft: "#fffbeb", glow: "#fde68a", pat: ["🌼","🏹","✨"], icon: "🌼", t: "दसऱ्याच्या हार्दिक शुभेच्छा!", s: "सोनं घ्या, सोन्यासारखे रहा.", bg: "linear-gradient(120deg,#ca8a04,#c2410c)", line: "#eab308", deco: "🌼✨" },
+  eid: { soft: "#f0fdf4", glow: "#bbf7d0", pat: ["🌙","⭐","✨"], icon: "🌙", t: "ईद मुबारक!", s: "रमजान ईदच्या हार्दिक शुभेच्छा.", bg: "linear-gradient(120deg,#047857,#065f46)", line: "#10b981", deco: "⭐✨" },
+  bakrid: { soft: "#f0fdf4", glow: "#bbf7d0", pat: ["🌙","⭐","✨"], icon: "🌙", t: "ईद मुबारक!", s: "बकरी ईदच्या हार्दिक शुभेच्छा.", bg: "linear-gradient(120deg,#047857,#065f46)", line: "#10b981", deco: "⭐✨" },
+  ambedkar: { soft: "#eff6ff", glow: "#bfdbfe", pat: ["🌸","⭐","✨"], icon: "🙏", t: "जय भीम! आंबेडकर जयंतीच्या हार्दिक शुभेच्छा!", s: "शिका, संघटित व्हा, संघर्ष करा.", bg: "linear-gradient(120deg,#1d4ed8,#1e3a8a)", line: "#3b82f6", deco: "🌸✨" },
+  mahavir: { soft: "#fffbeb", glow: "#fde68a", pat: ["🌼","🕊️","✨"], icon: "🙏", t: "महावीर जयंतीच्या हार्दिक शुभेच्छा!", s: "अहिंसा परमो धर्मः", bg: "linear-gradient(120deg,#d97706,#b45309)", line: "#f59e0b", deco: "🌼✨" },
+  buddha: { soft: "#f8fafc", glow: "#e0e7ff", pat: ["🌸","🕊️","✨"], icon: "🌕", t: "बुद्ध पौर्णिमेच्या हार्दिक शुभेच्छा!", s: "सर्वांना शांती आणि करुणा लाभो.", bg: "linear-gradient(120deg,#4f46e5,#7c3aed)", line: "#818cf8", deco: "🌸✨" },
+  gurunanak: { soft: "#fff7ed", glow: "#fed7aa", pat: ["🪔","🌼","✨"], icon: "🙏", t: "गुरु नानक जयंतीच्या हार्दिक शुभेच्छा!", s: "सर्वांना सुख, शांती आणि समृद्धी लाभो.", bg: "linear-gradient(120deg,#ea580c,#1e40af)", line: "#f97316", deco: "🪔✨" },
   holi: { soft: "#fdf2f8", glow: "#ddd6fe", pat: ["🎨", "💧", "✨"], icon: "🎨", t: "होळीच्या रंगीबेरंगी शुभेच्छा!", s: "आयुष्य रंगांनी भरलेलं राहो.", bg: "linear-gradient(120deg,#db2777,#7c3aed)", line: "#ec4899", deco: "🎨✨" },
 };
 const QP_FEST_FIXED = [["12-24", "12-25", "christmas"], ["12-31", "01-02", "newyear"], ["01-14", "01-15", "sankranti"], ["01-26", "01-26", "republic"],
-  ["02-19", "02-19", "shivjayanti"], ["05-01", "05-01", "maharashtra"], ["08-15", "08-15", "independence"]];
+  ["02-19", "02-19", "shivjayanti"], ["04-14", "04-14", "ambedkar"], ["05-01", "05-01", "maharashtra"], ["08-15", "08-15", "independence"]];
 // Movable festivals 2027 (owner asked 10 Dec 2026 to take them from Mahalaxmi + Kalnirnay; both agree except where noted).
 const QP_FEST_EXTRA = [
+  ["2027-03-10", "2027-03-11", "eid"],       // Ramzan Eid: most lists 10 Mar, moon sighting can move it a day
   ["2027-03-22", "2027-03-23", "holi"],      // Holika Dahan 22 Mar + Dhulivandan 23 Mar (Kalnirnay); Mahalaxmi: 22 Mar
   ["2027-04-07", "2027-04-07", "padwa"],     // Gudi Padwa
+  ["2027-04-18", "2027-04-19", "mahavir"],   // Mahavir Jayanti: lists say 18 or 19 Apr
+  ["2027-05-17", "2027-05-18", "bakrid"],    // Bakri Eid: most lists 17 May, moon sighting
+  ["2027-05-20", "2027-05-20", "buddha"],    // Buddha Purnima
   ["2027-09-04", "2027-09-14", "ganpati"],   // Ganesh Chaturthi 4 Sep to Anant Chaturdashi 14 Sep
   ["2027-10-09", "2027-10-09", "dasara"],    // Dasara
-  ["2027-10-28", "2027-10-31", "diwali"],    // Dhanteras 28 Oct, Lakshmi Pujan 29, Padwa 30, Bhau Beej 31
+  ["2027-10-28", "2027-10-31", "diwali"],
+  ["2027-11-14", "2027-11-14", "gurunanak"], // Guru Nanak Jayanti
+  // Eid-e-Milad 2027 falls on 15 Aug with Independence Day; that day shows the Independence Day card.    // Dhanteras 28 Oct, Lakshmi Pujan 29, Padwa 30, Bhau Beej 31
 ];
 function festToday() {
   let q = null; try { q = new URLSearchParams(location.search).get("fest"); } catch (e) {}
