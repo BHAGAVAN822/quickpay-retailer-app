@@ -18,9 +18,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- 11 Dec 2026 security: libraries served from our own server, checked against npm/GitHub, pinned + integrity -->
+<link rel="stylesheet" href="vendor/tabler-icons-3.57.0/tabler-icons.min.css" integrity="sha384-uKzxHpRKDh4FRm1nORNNGd+L9RGvk2SWCLijjOGgWfKZtoUFUqWcP1zpiQ0l6ss9">
+<script src="vendor/lottie-5.12.2.min.js" integrity="sha384-J8C0MvgX4WP58J4N2W99vCKd2J6z99ynOJ5bEfE6jeP7kVTW1drYtv/jzrxM5jbm" defer></script>
+<script src="vendor/qrcode-1.0.0.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU"></script>
 <style>
 /* =========================================================================
    DESIGN SYSTEM — QuickPay Retailer V2 (Figma file rUiecXxyXGj0hMh1f8L06c)
@@ -5719,9 +5720,9 @@ function prefersReducedMotion() {
 
 let qpLottie = { success: null, failed: null, processing: null, wallet: null, ready: false };
 const QP_LOTTIE_PATHS = {
-  success: "https://assets9.lottiefiles.com/packages/lf20_jbrw3hcz.json",
-  failed: "https://assets4.lottiefiles.com/packages/lf20_qpwbiyxf.json",
-  processing: "https://assets3.lottiefiles.com/packages/lf20_poqmycwy.json",
+  success: "vendor/anim/success.json",
+  failed: "vendor/anim/failed.json",
+  processing: "vendor/anim/processing.json",
 };
 
 function qpLottieFallback(el, kind) {
