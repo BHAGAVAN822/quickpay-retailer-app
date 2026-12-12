@@ -7706,23 +7706,35 @@ function frequentCustomers(limit) {
     .slice(0, limit);
 }
 
+/* Recent Recharges = the last 5 recharges, newest first, each row one recharge
+   with its own amount, time and status (owner 12 Dec 2026). The old view mixed
+   the amount of the last success with the time of the last try, so a failed
+   recharge looked successful. frequentCustomers() still feeds the Home chips. */
+function recentRecharges(limit) {
+  return (state.historyCache || [])
+    .filter((r) => r && r.mobile_number)
+    .map((r, idx) => { const d = parseApiDate(r.date); return { r: r, idx: idx, t: d ? d.getTime() : 0 }; })
+    .sort((a, b) => (b.t - a.t) || (a.idx - b.idx))
+    .slice(0, limit)
+    .map((x) => x.r);
+}
+
 function renderRecentCustomers() {
   const wrap = document.getElementById("rc-recent-list");
   if (!wrap) return;
-  const list = frequentCustomers(6);
+  const list = recentRecharges(5);
   if (!list.length) {
     wrap.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);">No recent recharges yet.</div>';
     return;
   }
-  wrap.innerHTML = list.map((c) => {
-    const r = c.lastOk || c.last;
-    const amt = c.lastOk ? Number(c.lastOk.amount) || 0 : 0;
+  wrap.innerHTML = list.map((r) => {
+    const amt = Number(r.amount) || 0;
     return '<div class="rc-recent-row">'
-      + '<div><div class="main"><span class="op-dot" style="background:' + operatorColor(r.operator_code) + ';"></span>'
-      + escapeHtml(maskMobile(c.mobile)) + " · " + escapeHtml(r.operator_name || r.operator_code || "")
+      + '<div style="min-width:0;"><div class="main"><span class="op-dot" style="background:' + operatorColor(r.operator_code) + ';"></span>'
+      + escapeHtml(maskMobile(r.mobile_number)) + " · " + escapeHtml(r.operator_name || r.operator_code || "")
       + (amt ? " · " + formatMoney(amt) : "") + "</div>"
-      + '<div class="meta">' + (c.count ? c.count + " successful recharge" + (c.count === 1 ? "" : "s") + " · " : "")
-      + "last " + formatDateTime(c.last.date) + "</div></div>"
+      + '<div class="meta">' + formatDateTime(r.date) + "</div></div>"
+      + '<div style="flex-shrink:0;">' + statusBadge(r.state, r.refund_status) + "</div>"
       + "</div>";
   }).join("");
 }
