@@ -11676,8 +11676,12 @@ function directAppBank(app) {
   return "";
 }
 function renderDirectApps() {
+  // Owner, 16 Dec 2026: the Wallet screen's UPI / QR is always the HDFC QR
+  // (bank chips only come back if HDFC is switched off).
+  const walletQr = !directAppsOn() && (!state.pgConfig || !!state.pgConfig.hdfc);
+  if (walletQr) setUpiPg("hdfc");
   const pgField = document.getElementById("upi-pg-field");
-  if (pgField) pgField.style.display = directAppsOn() ? "none" : "";
+  if (pgField) pgField.style.display = directAppsOn() || walletQr ? "none" : "";
 }
 var UPI_LIST_TOP = [["paytm", "Paytm", "#00BAF2"], ["phonepe", "PhonePe", "#5F259F"], ["gpay", "Google Pay", "#1A73E8"]];
 // Home "Proceed to Pay": get the ICICI order ready, then list the apps.
@@ -11747,7 +11751,7 @@ function showUpiAppList() {
   document.getElementById("upi-step-apps").style.display = "";
   document.getElementById("upi-paybar-amt").textContent = formatMoney(state.upi.amount);
   const msg = document.getElementById("upi-apps-msg");
-  if (msg) msg.innerHTML = state.upi.iciciDirect ? "" :
+  if (msg) msg.innerHTML = state.upi.iciciDirect || (state.pgConfig && !state.pgConfig.icici) ? "" :
     '<div class="upi-busy-msg">Google Pay and other apps are not available right now. No money was taken. Use Paytm / PhonePe, or '
     + '<a style="font-weight:700;cursor:pointer;" onclick="upiAppsBack();proceedHomeUpi()">try again</a>.</div>';
   const top = UPI_LIST_TOP.filter(function (a) { return directAppBank(a[0]); });
