@@ -6170,8 +6170,8 @@ function goTo(screen, opts) {
   // owner 9 Dec 2026: which DT screens are really used (1-week check)
   try { if (isChannelRole()) qpLog("dt_screen", "info", screen); } catch (e) {}
   try {
-    if (screen === "dashboard") loadDashboard();
     if (state.token) { qpHealthBillNote(); qpHealthLoad(); }
+    if (screen === "dashboard") loadDashboard();
     else if (screen === "recharge") loadRechargeScreen();
     else if (screen === "transactions") loadTransactionsScreen();
     else if (screen === "ledger") loadLedgerScreen();
