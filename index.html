@@ -2851,7 +2851,9 @@ body.on-home .wallet-pill{display:none !important;}
 .qa-elec-status{display:inline-flex;align-items:center;gap:5px;margin-top:2px;padding:1px 7px;border-radius:6px;background:#111827;color:#fff;font-weight:700;font-size:9.5px;line-height:14px;letter-spacing:.4px;}
 .qa-elec-status .d{width:7px;height:7px;border-radius:50%;background:#9CA3AF;}
 .qa-elec-status.live .d{background:#22C55E;}.qa-elec-status.offline .d{background:#EF4444;}
-.bill-health{margin-top:8px;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:17px;}
+.bill-health{margin-top:10px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:18px;background:var(--color-bg-muted,#F3F4F6);}
+.bill-health.live{background:#F0FDF4;}.bill-health.offline{background:#FEF2F2;}
+.bill-health .qa-elec-status{margin:0;flex-shrink:0;font-size:12px;line-height:20px;padding:2px 10px;border-radius:8px;}
 .bill-health[hidden]{display:none;}
 .op-row .hl-dot{margin-left:6px;}
 
@@ -3567,7 +3569,6 @@ body.qp-locked{overflow:hidden;}
       <div class="topbar-right">
         <div class="wallet-pill"><i class="ti ti-wallet"></i><span id="topbar-balance">₹0.00</span></div>
         <button type="button" class="icon-btn" aria-label="Help" title="Help" onclick="goTo('support')"><i class="ti ti-help" aria-hidden="true"></i></button>
-        <button type="button" class="qp-elec-chip" id="qp-elec-chip" hidden onclick="qpHealthOpenSheet()" aria-label="Electricity bill service status"><i class="ti ti-bolt" aria-hidden="true"></i><span class="qp-elec-dot" aria-hidden="true"></span><span id="qp-elec-txt"></span></button>
         <button type="button" class="icon-btn qp-bell" id="qp-bell-btn" aria-label="Notifications" title="Notifications" onclick="openNotifications()"><i class="ti ti-bell" aria-hidden="true"></i><span class="qp-bell-badge" id="qp-bell-badge" hidden>0</span></button>
         <div class="profile-dd">
           <button type="button" class="profile-trigger" onclick="toggleProfileMenu()" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" id="profile-trigger-btn">
@@ -6168,7 +6169,7 @@ function goTo(screen, opts) {
   try { if (isChannelRole()) qpLog("dt_screen", "info", screen); } catch (e) {}
   try {
     if (screen === "dashboard") loadDashboard();
-    if (state.token) qpHealthLoad();
+    if (state.token) { qpHealthBillNote(); qpHealthLoad(); }
     else if (screen === "recharge") loadRechargeScreen();
     else if (screen === "transactions") loadTransactionsScreen();
     else if (screen === "ledger") loadLedgerScreen();
@@ -6459,7 +6460,7 @@ function renderQuickActions() {
   const elec = list.find((s) => (s.code || "").toLowerCase() === "electricity");
   const elecLive = !!(elec && elec.route_available !== false);
   tiles.push({ label: (elec && elec.name) || "Electricity", short: "Electricity",
-    sub: "Pay electricity bill", soon: false, badge: qpHealthElecBadge(),
+    sub: "Pay electricity bill", soon: false,
     icon: "ti ti-bolt", tone: "tone-amber",
     onclick: "openService('electricity')" });
 
@@ -6648,16 +6649,6 @@ function operatorDisplayNameByCode(code) {
   return op ? op.name : ({ VI: "Vi", JIO: "Jio", AIRTEL: "Airtel", BSNL: "BSNL" }[String(code).toUpperCase()] || "");
 }
 function qpHealthRender() {
-  // top bar status symbol
-  const chip = document.getElementById("qp-elec-chip");
-  if (chip) {
-    const st = qpHealthElec();
-    chip.hidden = st === "unknown";
-    chip.classList.toggle("live", st === "live");
-    chip.classList.toggle("offline", st === "offline");
-    const t = document.getElementById("qp-elec-txt"); if (t) t.textContent = st === "live" ? "LIVE" : "OFFLINE";
-    chip.title = "Electricity bill service: " + (st === "live" ? "live" : "offline - bills wait in a queue");
-  }
   // Home card
   const card = document.getElementById("dash-health");
   if (card && QPH.data) {
@@ -6695,29 +6686,16 @@ function qpHealthConfirmNote() {
 function qpHealthBillNote() {
   const el = document.getElementById("bill-health"); if (!el) return;
   const st = qpHealthElec();
-  if (st === "offline") {
-    el.hidden = false; el.className = "bill-health hl-orange";
-    el.textContent = "Electricity service is OFFLINE right now. You can still add a bill: it waits in the queue and is paid automatically when the service is back. A queued bill can be cancelled for a full refund.";
-  } else { el.hidden = true; }
+  if (st === "unknown") { el.hidden = true; return; }
+  el.hidden = false; el.className = "bill-health " + st;
+  el.innerHTML = qpHealthElecBadge() + '<span class="bh-txt">' + (st === "live"
+    ? "Your bill will be paid right away."
+    : "Your bill will wait in a queue and is paid automatically as soon as the service is back. You can cancel a queued bill for a full refund.") + "</span>";
 }
 function qpHealthElecBadge() {
   const st = qpHealthElec();
   if (st === "unknown") return "";
   return '<span class="qa-elec-status ' + st + '"><span class="d"></span>' + (st === "live" ? "LIVE" : "OFFLINE") + "</span>";
-}
-function qpHealthOpenSheet() {
-  const box = document.getElementById("rc-modal-box"); if (!box) return;
-  const st = qpHealthElec();
-  const bad = ((QPH.data && QPH.data.amounts) || []).filter((x) => x.level === "red" || x.level === "orange").slice(0, 8);
-  box.className = "modal-box rc-confirm-box";
-  box.innerHTML = '<h3 class="rc-confirm-title" id="rc-modal-title">Service status</h3>'
-    + '<div class="rc-confirm-details"><div class="modal-row"><span class="k">Electricity bill (MSEDCL)</span><span class="v">' + qpHealthElecBadge() + "</span></div></div>"
-    + '<div class="rc-confirm-note">' + (st === "offline" ? "Bills you add now wait in a queue and are paid automatically when the service is back. You can cancel a queued bill for a full refund." : "Bills are paid within a few minutes.") + "</div>"
-    + (bad.length ? '<div class="hl-title" style="margin:12px 0 6px;">Failing recharge amounts right now</div><div class="hl-row">'
-      + bad.map((r) => '<span class="hl-tag hl-' + r.level + '">' + escapeHtml((operatorDisplayNameByCode(r.operator_code) || r.operator_code) + " ₹" + Number(r.amount)) + " · " + r.fails + "/" + r.n + "</span>").join("") + "</div>"
-      : '<div class="rc-confirm-note">No recharge amount is failing right now.</div>')
-    + '<div class="modal-actions"><button type="button" class="btn primary lg-confirm" onclick="closeRcModal()">OK</button></div>';
-  openRcModalBackdrop();
 }
 setInterval(function () { if (state.token && document.visibilityState === "visible") qpHealthLoad(); }, 120000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") qpHealthLoad(); });
