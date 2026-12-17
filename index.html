@@ -2818,6 +2818,43 @@ body.on-home .wallet-pill{display:none !important;}
   #screen-dashboard .qa-info .qa-label{font-size:11.5px;line-height:14px;}
 }
 
+
+/* ===== Live recharge health (owner, 17 Dec 2026) ===== */
+.dash-hero-row > .dash-health{grid-area:banner;min-width:0;align-self:end;}
+.dash-health{background:var(--color-bg-card,#fff);border:1px solid var(--color-border,#E5E7EB);border-radius:14px;padding:12px 14px;}
+.dash-health .hl-title{font-size:13px;font-weight:600;color:var(--color-text-primary);margin-bottom:8px;}
+.dash-health .hl-sub{font-size:11.5px;color:var(--color-text-secondary);margin-top:8px;}
+.hl-row{display:flex;flex-wrap:wrap;gap:6px;}
+.hl-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid transparent;}
+.hl-red{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C;}
+.hl-orange{background:#FFEDD5;border-color:#FDBA74;color:#C2410C;}
+.hl-green{background:#DCFCE7;border-color:#86EFAC;color:#15803D;}
+.qa-pill.hl-red,.qa-pill.hl-orange,.qa-pill.hl-green{font-weight:600;}
+.qa-pill.hl-red.active,.qa-pill.hl-orange.active,.qa-pill.hl-green.active{box-shadow:0 0 0 2px var(--color-border-brand,#6366F1);}
+.op-field.hl-red,.op-field.hl-orange,.op-field.hl-green{border-width:1px;border-style:solid;}
+.hl-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9CA3AF;flex-shrink:0;}
+.hl-dot.hl-red{background:#EF4444;}.hl-dot.hl-orange{background:#F97316;}.hl-dot.hl-green{background:#22C55E;}
+.rc-health-note{margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:17px;border:1px solid transparent;}
+.rc-health-note.hidden{display:none;}
+.rc-confirm-health{margin:8px 0 0;padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:17px;border:1px solid transparent;}
+/* LIVE / OFFLINE status symbol (owner's reference image: dark pill, coloured dot) */
+.qp-elec-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:8px;background:#111827;color:#fff;font-weight:700;font-size:11.5px;line-height:1;letter-spacing:.4px;cursor:pointer;flex-shrink:0;}
+.qp-elec-chip[hidden]{display:none;}
+.qp-elec-chip i{font-size:14px;color:#FBBF24;}
+.qp-elec-dot{width:10px;height:10px;border-radius:50%;background:#9CA3AF;box-shadow:0 0 0 2px rgba(255,255,255,.25);}
+.qp-elec-chip.live .qp-elec-dot{background:#22C55E;}
+.qp-elec-chip.offline .qp-elec-dot{background:#EF4444;}
+.qp-elec-chip.offline .qp-elec-dot{animation:qpElecPulse 1.6s ease-in-out infinite;}
+@keyframes qpElecPulse{50%{opacity:.45;}}
+@media (prefers-reduced-motion:reduce){.qp-elec-chip.offline .qp-elec-dot{animation:none;}}
+@media (max-width:639px){.qp-elec-chip{padding:0 8px;gap:5px;height:28px;font-size:10.5px;}.qp-elec-chip i{display:none;}}
+.qa-elec-status{display:inline-flex;align-items:center;gap:5px;margin-top:2px;padding:1px 7px;border-radius:6px;background:#111827;color:#fff;font-weight:700;font-size:9.5px;line-height:14px;letter-spacing:.4px;}
+.qa-elec-status .d{width:7px;height:7px;border-radius:50%;background:#9CA3AF;}
+.qa-elec-status.live .d{background:#22C55E;}.qa-elec-status.offline .d{background:#EF4444;}
+.bill-health{margin-top:8px;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:17px;}
+.bill-health[hidden]{display:none;}
+.op-row .hl-dot{margin-left:6px;}
+
 /* ===== Dashboard banners (admin-managed, GET /api/banners) ===== */
 .dash-banners{margin-top:-8px;}
 .bnr-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;
@@ -3530,6 +3567,7 @@ body.qp-locked{overflow:hidden;}
       <div class="topbar-right">
         <div class="wallet-pill"><i class="ti ti-wallet"></i><span id="topbar-balance">₹0.00</span></div>
         <button type="button" class="icon-btn" aria-label="Help" title="Help" onclick="goTo('support')"><i class="ti ti-help" aria-hidden="true"></i></button>
+        <button type="button" class="qp-elec-chip" id="qp-elec-chip" hidden onclick="qpHealthOpenSheet()" aria-label="Electricity bill service status"><i class="ti ti-bolt" aria-hidden="true"></i><span class="qp-elec-dot" aria-hidden="true"></span><span id="qp-elec-txt"></span></button>
         <button type="button" class="icon-btn qp-bell" id="qp-bell-btn" aria-label="Notifications" title="Notifications" onclick="openNotifications()"><i class="ti ti-bell" aria-hidden="true"></i><span class="qp-bell-badge" id="qp-bell-badge" hidden>0</span></button>
         <div class="profile-dd">
           <button type="button" class="profile-trigger" onclick="toggleProfileMenu()" aria-label="Account menu" aria-haspopup="true" aria-expanded="false" id="profile-trigger-btn">
@@ -3635,10 +3673,8 @@ body.qp-locked{overflow:hidden;}
             </div>
           </div>
 
-          <div class="dash-banners hidden" id="dash-banners" role="region" aria-roledescription="carousel" aria-label="Offers and announcements">
-            <div class="bnr-track" id="bnr-track" tabindex="0"></div>
-            <div class="bnr-dots" id="bnr-dots" role="group" aria-label="Choose banner"></div>
-          </div>
+          <!-- Banner images removed from Home (owner, 17 Dec 2026). The admin banners are kept; this card shows live recharge health instead. -->
+          <div class="dash-health hidden" id="dash-health" role="status" aria-live="polite"></div>
         </div>
 
 
@@ -3783,6 +3819,7 @@ body.qp-locked{overflow:hidden;}
                 </div>
                 <div class="rc-plan-match hidden" id="rc-plan-match"></div>
                 <div class="rc-amt-suggest hidden" id="rc-amt-suggest" role="note"></div>
+                <div class="rc-health-note hidden" id="rc-health-note" role="note"></div>
                 <div class="hint" id="rc-quick-hint">Or pick a quick amount below</div>
                 <div class="field-error" id="rc-amount-error"></div>
                 <div class="qa-pills" id="rc-quick-amounts" aria-label="Quick amounts"></div>
@@ -3881,6 +3918,7 @@ body.qp-locked{overflow:hidden;}
         <div class="rc-page-intro">
           <h2>Electricity Bill</h2>
           <div class="sub">MSEDCL (Maharashtra) bill payment</div>
+          <div class="bill-health" id="bill-health" hidden></div>
         </div>
         <div class="rc-layout">
           <div class="rc-main-col">
@@ -6130,6 +6168,7 @@ function goTo(screen, opts) {
   try { if (isChannelRole()) qpLog("dt_screen", "info", screen); } catch (e) {}
   try {
     if (screen === "dashboard") loadDashboard();
+    if (state.token) qpHealthLoad();
     else if (screen === "recharge") loadRechargeScreen();
     else if (screen === "transactions") loadTransactionsScreen();
     else if (screen === "ledger") loadLedgerScreen();
@@ -6420,12 +6459,12 @@ function renderQuickActions() {
   const elec = list.find((s) => (s.code || "").toLowerCase() === "electricity");
   const elecLive = !!(elec && elec.route_available !== false);
   tiles.push({ label: (elec && elec.name) || "Electricity", short: "Electricity",
-    sub: "Pay electricity bill", soon: false,
+    sub: "Pay electricity bill", soon: false, badge: qpHealthElecBadge(),
     icon: "ti ti-bolt", tone: "tone-amber",
     onclick: "openService('electricity')" });
 
   grid.innerHTML = tiles.slice(0, 4).map((t) => {
-    const sub = '<div class="qa-sub">' + escapeHtml(t.sub || "") + "</div>";
+    const sub = '<div class="qa-sub">' + escapeHtml(t.sub || "") + "</div>" + (t.badge || "");
     const info = '<div class="qa-info"><div class="qa-label"><span class="qa-l-full">' + escapeHtml(t.label)
       + '</span><span class="qa-l-short">' + escapeHtml(t.short || t.label) + "</span></div>" + sub + "</div>";
     const icon = '<div class="qa-icon ' + (t.tone || "") + '"><i class="' + t.icon + '"></i></div>';
@@ -6568,6 +6607,121 @@ function renderBusinessTrend(history) {
 }
 
 
+
+
+/* ===== Live recharge health (owner, 17 Dec 2026) =====
+   GET /api/app/health: colour per operator + amount from the last 10 recharges of all
+   retailers (red 8+ failed, orange 5-7, green 0-2), and the MSEDCL bill status
+   (LIVE / OFFLINE at Rs 2,000 vendor balance). Warning only - nothing is ever blocked. */
+const QPH = { data: null, at: 0, busy: false };
+const QPH_LEVEL_TXT = { red: "Failing a lot", orange: "Some failures", green: "Working well" };
+async function qpHealthLoad(force) {
+  if (!state.token || QPH.busy) return;
+  if (!force && Date.now() - QPH.at < 60000) return;
+  QPH.busy = true;
+  try {
+    const res = await fetch(API_BASE + "/api/app/health", { headers: authHeaders() });
+    if (res.status === 200) {
+      const body = await res.json();
+      if (body && body.status === "success") { QPH.data = body; QPH.at = Date.now(); qpHealthRender(); }
+    }
+  } catch (e) { /* the colours simply stay as they were */ }
+  finally { QPH.busy = false; }
+}
+function qpHealthAmt(code, amount) {
+  const d = QPH.data; if (!d || !code) return null;
+  const a = Number(amount);
+  return (d.amounts || []).find((x) => x.operator_code === code && Number(x.amount) === a) || null;
+}
+function qpHealthOp(code) {
+  const d = QPH.data; if (!d || !code) return null;
+  return (d.operators || []).find((x) => x.operator_code === code) || null;
+}
+function qpHealthElec() { return QPH.data && QPH.data.electricity ? QPH.data.electricity.state : "unknown"; }
+function qpHealthMsg(row, withAmount) {
+  const what = (withAmount ? "₹" + Number(row.amount) + " " : "") + (operatorDisplayNameByCode(row.operator_code) || row.operator_code) + " recharges";
+  return (row.level === "red" ? "Most recent " : "Some recent ") + what + " failed (" + row.fails + " of the last " + row.n + ").";
+}
+function operatorDisplayNameByCode(code) {
+  const all = (state.operatorsAll || []).concat(state.operators || []);
+  const op = all.find((o) => (o.code || o.operator_code) === code);
+  return op ? op.name : ({ VI: "Vi", JIO: "Jio", AIRTEL: "Airtel", BSNL: "BSNL" }[String(code).toUpperCase()] || "");
+}
+function qpHealthRender() {
+  // top bar status symbol
+  const chip = document.getElementById("qp-elec-chip");
+  if (chip) {
+    const st = qpHealthElec();
+    chip.hidden = st === "unknown";
+    chip.classList.toggle("live", st === "live");
+    chip.classList.toggle("offline", st === "offline");
+    const t = document.getElementById("qp-elec-txt"); if (t) t.textContent = st === "live" ? "LIVE" : "OFFLINE";
+    chip.title = "Electricity bill service: " + (st === "live" ? "live" : "offline - bills wait in a queue");
+  }
+  // Home card
+  const card = document.getElementById("dash-health");
+  if (card && QPH.data) {
+    const rows = (QPH.data.amounts || []).filter((x) => x.level === "red" || x.level === "orange")
+      .sort((a, b) => (a.level === b.level ? b.fails - a.fails : (a.level === "red" ? -1 : 1))).slice(0, 8);
+    if (!rows.length) {
+      card.innerHTML = '<div class="hl-title"><span class="hl-dot hl-green"></span> Recharges are working normally</div>'
+        + '<div class="hl-sub">Based on the last 10 recharges of each amount, all retailers, last 6 hours.</div>';
+    } else {
+      card.innerHTML = '<div class="hl-title">Recharge watch: these amounts are failing now</div><div class="hl-row">'
+        + rows.map((r) => '<span class="hl-tag hl-' + r.level + '">' + escapeHtml(operatorDisplayNameByCode(r.operator_code) || r.operator_code)
+          + " " + escapeHtml("₹" + Number(r.amount)) + " · " + r.fails + "/" + r.n + " failed</span>").join("")
+        + '</div><div class="hl-sub">Red = 8 or more of the last 10 failed, orange = 5 to 7. Try another amount or wait a little.</div>';
+    }
+    card.classList.remove("hidden");
+  }
+  // other places that show colours
+  if (document.getElementById("rc-quick-amounts") && state.rc) { try { renderQuickAmountPills(); renderOperatorPills(); qpHealthAmountNote(); } catch (e) {} }
+  if (document.getElementById("dash-qa-grid") && (state.services || []).length) { try { renderQuickActions(); } catch (e) {} }
+  qpHealthBillNote();
+}
+function qpHealthAmountNote() {
+  const el = document.getElementById("rc-health-note"); if (!el) return;
+  const row = qpHealthAmt(state.rc.operator, state.rc.amount);
+  if (row && (row.level === "red" || row.level === "orange")) {
+    el.className = "rc-health-note hl-" + row.level;
+    el.textContent = qpHealthMsg(row, true) + " It may fail again. Try a different amount or wait a little.";
+  } else { el.className = "rc-health-note hidden"; el.textContent = ""; }
+}
+function qpHealthConfirmNote() {
+  const row = qpHealthAmt(state.rc.operator, state.rc.amount);
+  if (!row || (row.level !== "red" && row.level !== "orange")) return "";
+  return '<div class="rc-confirm-health hl-' + row.level + '">' + escapeHtml(qpHealthMsg(row, true) + " If it fails, your money comes back to the wallet.") + "</div>";
+}
+function qpHealthBillNote() {
+  const el = document.getElementById("bill-health"); if (!el) return;
+  const st = qpHealthElec();
+  if (st === "offline") {
+    el.hidden = false; el.className = "bill-health hl-orange";
+    el.textContent = "Electricity service is OFFLINE right now. You can still add a bill: it waits in the queue and is paid automatically when the service is back. A queued bill can be cancelled for a full refund.";
+  } else { el.hidden = true; }
+}
+function qpHealthElecBadge() {
+  const st = qpHealthElec();
+  if (st === "unknown") return "";
+  return '<span class="qa-elec-status ' + st + '"><span class="d"></span>' + (st === "live" ? "LIVE" : "OFFLINE") + "</span>";
+}
+function qpHealthOpenSheet() {
+  const box = document.getElementById("rc-modal-box"); if (!box) return;
+  const st = qpHealthElec();
+  const bad = ((QPH.data && QPH.data.amounts) || []).filter((x) => x.level === "red" || x.level === "orange").slice(0, 8);
+  box.className = "modal-box rc-confirm-box";
+  box.innerHTML = '<h3 class="rc-confirm-title" id="rc-modal-title">Service status</h3>'
+    + '<div class="rc-confirm-details"><div class="modal-row"><span class="k">Electricity bill (MSEDCL)</span><span class="v">' + qpHealthElecBadge() + "</span></div></div>"
+    + '<div class="rc-confirm-note">' + (st === "offline" ? "Bills you add now wait in a queue and are paid automatically when the service is back. You can cancel a queued bill for a full refund." : "Bills are paid within a few minutes.") + "</div>"
+    + (bad.length ? '<div class="hl-title" style="margin:12px 0 6px;">Failing recharge amounts right now</div><div class="hl-row">'
+      + bad.map((r) => '<span class="hl-tag hl-' + r.level + '">' + escapeHtml((operatorDisplayNameByCode(r.operator_code) || r.operator_code) + " ₹" + Number(r.amount)) + " · " + r.fails + "/" + r.n + "</span>").join("") + "</div>"
+      : '<div class="rc-confirm-note">No recharge amount is failing right now.</div>')
+    + '<div class="modal-actions"><button type="button" class="btn primary lg-confirm" onclick="closeRcModal()">OK</button></div>';
+  openRcModalBackdrop();
+}
+setInterval(function () { if (state.token && document.visibilityState === "visible") qpHealthLoad(); }, 120000);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") qpHealthLoad(); });
+setTimeout(function () { qpHealthLoad(true); }, 3000);
 
 /* ===== Dashboard banners ===== */
 const bnr = { list: [], index: 0, timer: null, paused: false };
@@ -7774,7 +7928,8 @@ function renderOperatorPills() {
   if (state.rc.operator) {
     const op = state.rc.operatorObj;
     const code = state.rc.operator;
-    wrap.innerHTML = '<button type="button" class="op-field" onclick="openOperatorSheet()" aria-haspopup="dialog">'
+    const oh = qpHealthOp(code);
+    wrap.innerHTML = '<button type="button" class="op-field' + (oh ? " hl-" + oh.level : "") + '" onclick="openOperatorSheet()" aria-haspopup="dialog">'
       + operatorAvatar(op, code, 32)
       + '<span class="op-field-name">' + escapeHtml((op && op.name) || code) + "</span>"
       + '<i class="ti ti-circle-check-filled op-selected-check" aria-hidden="true"></i>'
@@ -7842,6 +7997,7 @@ function openOperatorSheet() {
       + '" onclick="pickOperatorFromSheet(\'' + escapeHtml(code) + '\')">'
       + operatorAvatar(op, code, 40)
       + '<span class="op-row-text"><span class="op-row-name">' + escapeHtml(op.name || code) + "</span>" + tag + "</span>"
+      + (qpHealthOp(code) ? '<span class="hl-dot hl-' + qpHealthOp(code).level + '" title="' + QPH_LEVEL_TXT[qpHealthOp(code).level] + '"></span>' : "")
       + (active ? '<i class="ti ti-circle-check-filled op-row-check" aria-hidden="true"></i>' : '<i class="ti ti-chevron-right op-row-go" aria-hidden="true"></i>')
       + "</button>";
   }).join("");
@@ -8427,6 +8583,7 @@ async function loadPopularAmounts(code) {
   if (state.rc.operator === code) { renderQuickAmountPills(); renderAmountSuggest(); }
 }
 
+function qpHealthCls(code, amount) { const r = qpHealthAmt(code, amount); return r ? " hl-" + r.level : ""; }
 function renderQuickAmountPills() {
   const code = state.rc.operator;
   if (code) loadPopularAmounts(code);  // mobile and DTH: the operator's own most recharged amounts
@@ -8447,13 +8604,15 @@ function renderQuickAmountPills() {
   const wrap = document.getElementById("rc-quick-amounts");
   if (!wrap) return;
   wrap.innerHTML = visible.map((a) =>
-    '<button type="button" class="qa-pill' + (Number(state.rc.amount) === Number(a) ? " active" : "") + '" onclick="setQuickAmount(' + a + ')">₹' + a + "</button>").join("");
+    '<button type="button" class="qa-pill' + (Number(state.rc.amount) === Number(a) ? " active" : "") + qpHealthCls(code, a) + '" onclick="setQuickAmount(' + a + ')">₹' + a + "</button>").join("");
+  qpHealthAmountNote();
 }
 function setQuickAmount(a) {
   // Populate amount only — never submit.
   document.getElementById("rc-amount").value = a;
   state.rc.amount = a;
   hideFieldError("rc-amount-error");
+  qpHealthAmountNote();
   document.querySelectorAll("#rc-quick-amounts .qa-pill").forEach((el) => el.classList.toggle("active", el.textContent === "₹" + a));
   updateRcSubmitState();
   updateRcSummary();
@@ -8467,6 +8626,7 @@ function onRcAmountInput() {
   updateRcSubmitState();
   updateRcSummary();
   renderPlanMatch();
+  qpHealthAmountNote();
   if (currentPlans()) renderPlansPanel();
 }
 function validateAmount() {
@@ -8580,6 +8740,7 @@ function renderRechargeConfirmModal() {
       + '<div class="modal-row"><span class="k">Estimated commission</span><span class="v" style="color:var(--color-text-success);">≈ ' + escapeHtml(formatMoney(est.amount)) + "</span></div>"
       + "</div>" : "")
     + (est ? '<div class="rc-confirm-note">Estimate from your last ' + est.basedOn + " " + escapeHtml(operatorDisplayName()) + " recharge" + (est.basedOn === 1 ? "" : "s") + ". Final commission is shown after success.</div>" : "")
+    + qpHealthConfirmNote()
     + '<div class="modal-warn">A successful recharge cannot be reversed. Please match the number with the customer.</div>'
     + '<div class="modal-actions">'
     + '<button type="button" class="btn" id="rc-cancel-btn" onclick="closeRcModal()">Edit</button>'
