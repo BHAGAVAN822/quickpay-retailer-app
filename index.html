@@ -3099,6 +3099,12 @@ body.on-home .wallet-pill{display:none !important;}
 @media (max-width:1023px){
   .dash-hero-row{grid-template-areas:"greet" "wallet" "services" "banner";}
 }
+/* Empty complaint/watch slot (owner 18 Dec): drop its grid row too, otherwise the row gap still leaves a blank band */
+.dash-hero-row.slot-empty{grid-template-areas:"greet wallet" "services services";}
+@media (max-width:1023px){
+  .dash-hero-row.slot-empty{grid-template-areas:"greet" "wallet" "services";}
+}
+
 @media (max-width:639px){
   .dash-hero-row > .dash-qs .dash-section-title{margin:0 0 10px;}
   #screen-dashboard .qa-service-card{padding:10px 4px 8px;gap:4px;}
@@ -6717,6 +6723,24 @@ function qpHealthElecBadge() {
   if (st === "unknown") return "";
   return '<span class="qa-elec-status ' + st + '"><span class="d"></span>' + (st === "live" ? "LIVE" : "OFFLINE") + "</span>";
 }
+/* the complaint/watch slot under Quick Services: when it is empty its grid row goes too (a hidden row still leaves a blank gap) */
+function qpSlotSync() {
+  const slot = document.getElementById("dash-slot"); if (!slot) return;
+  const empty = !Array.from(slot.children).some((e) => !e.classList.contains("hidden"));
+  const hero = slot.parentElement;
+  if (hero && hero.classList.contains("slot-empty") !== empty) {
+    hero.classList.toggle("slot-empty", empty);
+    try { if (typeof fitDashFoldNow === "function") fitDashFoldNow(); } catch (e) {}
+  }
+}
+(function () {
+  function start() {
+    const slot = document.getElementById("dash-slot"); if (!slot) return;
+    new MutationObserver(qpSlotSync).observe(slot, { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
+    qpSlotSync();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
 setInterval(function () { if (state.token && document.visibilityState === "visible") qpHealthLoad(); }, 120000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") qpHealthLoad(); });
 setTimeout(function () { qpHealthLoad(true); }, 3000);
@@ -7387,7 +7411,9 @@ function fitDashFoldNow() {
   const row2Top = cards[2].getBoundingClientRect().top;
   const need = navTop - row2Top;               // how much of row 2 peeks above the bar
   if (need <= 0 || row1Bottom > navTop) return; // nothing peeks, or row 1 itself does not fit
-  const per = Math.min(FOLD_MAX_PER_GAP, Math.ceil(need / FOLD_GAPS));
+  // owner 18 Dec: with no complaint reply / watch card the spare height must not become blank bands - keep the stretch tiny
+  const emptySlot = !!document.querySelector(".dash-hero-row.slot-empty");
+  const per = Math.min(emptySlot ? 4 : FOLD_MAX_PER_GAP, Math.ceil(need / FOLD_GAPS));
   dash.style.setProperty("--fold-gap", per + "px");
 }
 let foldTimer = null;
