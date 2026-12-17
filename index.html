@@ -806,6 +806,9 @@ a:focus:not(:focus-visible),
 .rc-field{margin-bottom:0;display:flex;flex-direction:column;gap:4px;}
 .rc-mobile-row{display:flex;gap:8px;align-items:stretch;}
 .rc-mobile-row input{flex:1;min-width:0;}
+/* owner 18 Dec: the number the retailer types (mobile number / DTH customer number) is bold; the placeholder stays light */
+#rc-mobile{font-weight:700;letter-spacing:.3px;}
+#rc-mobile::placeholder{font-weight:400;letter-spacing:0;}
 .rc-contact-btn{flex:0 0 44px;min-height:44px;border:1px solid var(--color-border-default);border-radius:var(--radius-md);background:var(--color-bg-surface);color:var(--color-text-brand);font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
 .rc-contact-btn[hidden]{display:none;}
 .rc-contact-btn:active{background:var(--color-bg-muted);}
