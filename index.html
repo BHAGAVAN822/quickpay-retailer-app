@@ -577,6 +577,8 @@ a:focus:not(:focus-visible),
 .kpi-grid{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;
 }
+.kpi-link{cursor:pointer;}
+.kpi-link:active{transform:scale(.98);}
 .kpi-card{
   min-height:var(--kpi-card-h);padding:20px;position:relative;display:flex;flex-direction:column;gap:16px;
   border-radius:12px;box-sizing:border-box;border-color:#F1F5F9;
@@ -3707,13 +3709,13 @@ body.qp-locked{overflow:hidden;}
               <div class="kpi-value" id="kpi-success-count">—</div>
               <div class="kpi-sub" id="kpi-today-count">&nbsp;</div>
             </div>
-            <div class="card kpi-card tone-warning">
+            <div class="card kpi-card tone-warning kpi-link" id="kpi-complaints" role="button" tabindex="0" onclick="goTo('support')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goTo('support');}" aria-label="Complaints: raise or track a complaint">
               <div class="kpi-card-top">
-                <div class="kpi-label">Pending Txns</div>
-                <span class="kpi-badge warn hidden" id="kpi-badge-pending">Needs attention</span>
+                <div class="kpi-label">Complaints</div>
+                <i class="ti ti-chevron-right" aria-hidden="true" style="color:var(--color-text-secondary);"></i>
               </div>
-              <div class="kpi-value" id="kpi-pending-count">—</div>
-              <div class="kpi-sub" id="kpi-pending-sub">&nbsp;</div>
+              <div class="kpi-value"><i class="ti ti-message-report" aria-hidden="true"></i></div>
+              <div class="kpi-sub">Raise or track</div>
             </div>
           </div>
         </div>
