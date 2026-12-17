@@ -2834,7 +2834,9 @@ body.on-home .wallet-pill{display:none !important;}
 
 
 /* ===== Live recharge health (owner, 17 Dec 2026) ===== */
-.dash-hero-row > .dash-health{grid-area:banner;min-width:0;align-self:end;}
+.dash-hero-row > .dash-slot{grid-area:banner;min-width:0;align-self:end;display:flex;flex-direction:column;gap:10px;}
+.dash-slot > .dash-cmp-notices{margin:0;}
+.dash-slot:not(:has(> :not(.hidden))){display:none;}
 .dash-health{background:var(--color-bg-card,#fff);border:1px solid var(--color-border,#E5E7EB);border-radius:14px;padding:12px 14px;}
 .dash-health .hl-title{font-size:13px;font-weight:600;color:var(--color-text-primary);margin-bottom:8px;}
 .dash-health .hl-sub{font-size:11.5px;color:var(--color-text-secondary);margin-top:8px;}
@@ -3679,8 +3681,6 @@ body.qp-locked{overflow:hidden;}
             </div>
           </div>
 
-          <div class="dash-cmp-notices hidden" id="dash-cmp-notices" role="region" aria-label="Complaint updates"></div>
-
           <div class="dash-qs" id="dash-qs">
             <h3 class="dash-section-title">Quick Services</h3>
             <div class="qa-grid" id="dash-qa-grid">
@@ -3689,7 +3689,11 @@ body.qp-locked{overflow:hidden;}
           </div>
 
           <!-- Banner images removed from Home (owner, 17 Dec 2026). The admin banners are kept; this card shows live recharge health instead. -->
-          <div class="dash-health hidden" id="dash-health" role="status" aria-live="polite"></div>
+          <!-- One slot under Quick Services (owner 18 Dec): complaint replies first, then the recharge watch card. Empty = the slot takes no space. -->
+          <div class="dash-slot" id="dash-slot">
+            <div class="dash-cmp-notices hidden" id="dash-cmp-notices" role="region" aria-label="Complaint updates"></div>
+            <div class="dash-health hidden" id="dash-health" role="status" aria-live="polite"></div>
+          </div>
         </div>
 
 
@@ -6669,16 +6673,18 @@ function qpHealthRender() {
     const rows = (QPH.data.amounts || []).filter((x) => x.level === "red" || x.level === "orange")
       .sort((a, b) => (a.level === b.level ? b.fails - a.fails : (a.level === "red" ? -1 : 1))).slice(0, 8);
     if (!rows.length) {
-      card.innerHTML = '<div class="hl-title"><span class="hl-dot hl-green"></span> Recharges are working normally</div>'
-        + '<div class="hl-sub">Based on the last 10 recharges of each amount, all retailers, last 6 hours.</div>';
+      card.innerHTML = ""; card.classList.add("hidden"); return qpHealthAfterHome();
     } else {
       card.innerHTML = '<div class="hl-title">Recharge watch: these amounts are failing now</div><div class="hl-row">'
         + rows.map((r) => '<span class="hl-tag hl-' + r.level + '">' + escapeHtml(operatorDisplayNameByCode(r.operator_code) || r.operator_code)
           + " " + escapeHtml("₹" + Number(r.amount)) + " · " + r.fails + "/" + r.n + " failed</span>").join("")
         + '</div><div class="hl-sub">Red = 8 or more of the last 10 failed, orange = 5 to 7. Try another amount or wait a little.</div>';
+      card.classList.remove("hidden");
     }
-    card.classList.remove("hidden");
   }
+  qpHealthAfterHome();
+}
+function qpHealthAfterHome() {
   // other places that show colours
   if (document.getElementById("rc-quick-amounts") && state.rc) { try { renderQuickAmountPills(); renderOperatorPills(); qpHealthAmountNote(); } catch (e) {} }
   if (document.getElementById("dash-qa-grid") && (state.services || []).length) { try { renderQuickActions(); } catch (e) {} }
