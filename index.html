@@ -6623,11 +6623,12 @@ function renderBusinessTrend(history) {
   const max = Math.max.apply(null, display.map((d) => d.amount).concat([1]));
   chart.className = "trend-chart";
   chart.innerHTML = display.map((d) => {
-    const h = Math.max(4, Math.round((d.amount / max) * 120));
+    // owner 18 Dec: height in % of the bar area (100 px on phones, 132 px on desktop) so the tallest bar never climbs over its amount label
+    const h = Math.max(3, Math.round((d.amount / max) * 100));
     const isToday = d.isToday || dayKeyLocal(d.date) === dayKeyLocal(now);
     return '<div class="trend-col">'
       + '<div class="trend-val">' + (d.amount > 0 ? formatCompactInr(d.amount) : "—") + "</div>"
-      + '<div class="trend-bar-wrap"><div class="trend-bar' + (isToday ? " today" : "") + '" style="height:' + h + 'px;"></div></div>'
+      + '<div class="trend-bar-wrap"><div class="trend-bar' + (isToday ? " today" : "") + '" style="height:' + h + '%;"></div></div>'
       + '<div class="trend-day">' + escapeHtml(d.label) + "</div>"
       + "</div>";
   }).join("");
