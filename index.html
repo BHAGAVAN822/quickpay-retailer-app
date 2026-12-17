@@ -3099,6 +3099,11 @@ body.on-home .wallet-pill{display:none !important;}
 @media (max-width:1023px){
   .dash-hero-row{grid-template-areas:"greet" "wallet" "services" "banner";}
 }
+/* Business Volume Trend header on phones: title on top, 7D / 30D below on the left - nothing sits under the Help button at the right edge */
+@media (max-width:639px){
+  #screen-dashboard .dash-panel-head:has(.trend-filters){flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:14px;}
+  #screen-dashboard .dash-panel-head .trend-filters{align-self:flex-start;}
+}
 /* Empty complaint/watch slot (owner 18 Dec): drop its grid row too, otherwise the row gap still leaves a blank band */
 .dash-hero-row.slot-empty{grid-template-areas:"greet wallet" "services services";}
 @media (max-width:1023px){
@@ -6723,6 +6728,15 @@ function qpHealthElecBadge() {
   if (st === "unknown") return "";
   return '<span class="qa-elec-status ' + st + '"><span class="d"></span>' + (st === "live" ? "LIVE" : "OFFLINE") + "</span>";
 }
+(function () {
+  function fab() {
+    const f = document.getElementById("hc-fab"); if (!f) return;
+    const compact = window.matchMedia("(max-width:639px)").matches && (window.scrollY || document.documentElement.scrollTop || 0) > 60;
+    f.classList.toggle("hc-compact", compact);
+  }
+  window.addEventListener("scroll", fab, { passive: true });
+  window.addEventListener("resize", fab);
+})();
 /* the complaint/watch slot under Quick Services: when it is empty its grid row goes too (a hidden row still leaves a blank gap) */
 function qpSlotSync() {
   const slot = document.getElementById("dash-slot"); if (!slot) return;
@@ -16488,6 +16502,12 @@ function qpIosGuide(force) {
   align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border-radius:24px;border:0;cursor:pointer;
   background:var(--primary);color:#fff;font:600 15px/1 var(--font-sans,system-ui);box-shadow:0 6px 18px rgba(15,23,42,.25);}
 #hc-fab i{font-size:22px;}
+/* owner 18 Dec: once the retailer scrolls, Help shrinks to a round icon so it stops covering buttons/lists at the right edge (phones only) */
+@media (max-width:639px){
+  #hc-fab{transition:width .18s ease,padding .18s ease;}
+  #hc-fab.hc-compact{font-size:0;gap:0;padding:0;width:48px;justify-content:center;}
+}
+@media (prefers-reduced-motion:reduce){#hc-fab{transition:none;}}
 body.hc-on #app-shell.active ~ #hc-fab{display:flex;}
 body:not(.hc-on) .hc-entry{display:none !important;}
 body.is-apiuser #hc-fab,body.is-channel #hc-fab,body.hc-open #hc-fab{display:none !important;}
