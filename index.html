@@ -11267,6 +11267,7 @@ function openUpiSheet(source) {
   renderDirectApps();
 }
 function hideUpiSheet() {
+  upiStartSeq++;
   const card = document.getElementById("upi-form-card");
   const backdrop = document.getElementById("upi-sheet-backdrop");
   if (card) card.classList.remove("show");
@@ -11604,6 +11605,23 @@ function payHdfcWith(app) {
 }
 // GPay / PhonePe reject the HDFC sub-VPA via a direct intent, but they DO
 // accept it when the same string is scanned as a QR. So show the QR in-app.
+function showIciciQr() {
+  qpLog("upi_qr", "info", "ICICI QR shown", { pg: "icici" });
+  var url = state.upi.iciciIntent;
+  if (!url) { showIciciBusy(); return; }
+  var box = document.getElementById("hdfc-qr");
+  if (!box || typeof QRCode === "undefined") { showToast("Could not show QR. Please try again."); return; }
+  box.innerHTML = "";
+  try {
+    new QRCode(box, { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.L });
+  } catch (e) { showToast("Could not show QR. Please try again."); return; }
+  var wrap = document.getElementById("hdfc-qr-box");
+  if (wrap) wrap.style.display = "";
+  state.upi.paymentUrl = url;
+  state.upi.bannerMode = false;
+  saveUpiSession();
+  startUpiPolling();
+}
 function showHdfcQr() {
   qpLog("upi_qr", "info", "HDFC QR shown", { pg: "hdfc" });
   var mob = String(state.upi.mob || state.mobile || "").replace(/\D/g, "");
@@ -11714,6 +11732,14 @@ function renderUpiAppChooser(pg) {
   if (qrBox) qrBox.style.display = "none";
   var title = document.getElementById("upi-redir-title");
   if (title) title.textContent = "Choose your UPI app";
+  if (pg === "icici" && state.upi.source === "wallet" && state.routes) {
+    // Wallet QR served by ICICI (admin routing): the per-payment ICICI order as a QR.
+    box.innerHTML = "";
+    box.style.display = "none";
+    if (title) title.textContent = "Scan QR to pay";
+    showIciciQr();
+    return;
+  }
   if (pg === "hdfc" && state.upi.source === "wallet") {
     // Wallet UPI / QR: HDFC QR only, no app buttons.
     box.innerHTML = "";
@@ -11796,14 +11822,41 @@ function setUpiPg(pg) {
 // Which payment gateways the admin has turned ON (Settings -> Payment Gateway).
 // Default: ICICI + HDFC on, API Station off, until the backend says otherwise.
 async function apiGetUpiConfig() {
+  const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
   try {
-    const res = await fetch(API_BASE + "/api/upi/config", { headers: authHeaders() });
+    const res = await fetch(API_BASE + "/api/upi/config", { headers: authHeaders(), signal: ctrl ? ctrl.signal : undefined, cache: "no-store" });
     const body = await res.json();
     if (body && body.status === "success" && body.gateways) {
       state.pgConfig = body.gateways;
+      // Admin payment routing (18 Dec 2026): per-button bank chosen by the server
+      // for THIS account. Absent (old server / not logged in) = legacy rules below.
+      state.routes = (body.routes && typeof body.routes === "object") ? body.routes : null;
+      state.routesFor = state.mobile;
+      state.pgConfigAt = Date.now();
     }
-  } catch (e) {}
+  } catch (e) {} finally { if (timer) clearTimeout(timer); }
   return state.pgConfig;
+}
+// One fresh look at the routing right when the retailer taps Proceed (so an admin
+// switch made a minute ago is honoured). Config older than 60 s is re-fetched; if
+// that fails we only go on with a copy no older than 10 minutes.
+async function qpFreshRouteConfig() {
+  if (state.pgConfigAt && Date.now() - state.pgConfigAt < 60000) return true;
+  await apiGetUpiConfig();
+  return !!(state.pgConfigAt && Date.now() - state.pgConfigAt < 600000);
+}
+function qpRoute(surface) {
+  const r = state.routes;
+  if (!r || state.routesFor !== state.mobile) return null;
+  return r[surface] || { gateway: null, action: null };
+}
+function qpSurfaceOf(app) {
+  return app === "paytm" ? "app_paytm" : app === "phonepe" ? "app_phonepe" : app === "gpay" ? "app_gpay" : "app_other";
+}
+var upiStartBusy = false, upiStartSeq = 0;   // one start at a time; a late reply from a closed/changed sheet is dropped
+function qpAmountOk(a) {
+  return typeof a === "number" && isFinite(a) && a >= 10 && a <= 50000 && Math.round(a * 100) / 100 === a;
 }
 // Show only the enabled PG chips; if the selected one is now off, switch to the
 // first enabled gateway.
@@ -11849,10 +11902,26 @@ async function apiPostIciciInitiate(amount) {
   return { httpStatus: res.status, body: data };
 }
 async function proceedUpiPay() {
-  if (directAppsOn()) return proceedHomeUpi();
+  if (upiStartBusy) return;
+  upiStartBusy = true;
+  const seq = ++upiStartSeq;
+  try {
+    if (directAppsOn()) return await proceedHomeUpiInner(seq);
+    return await proceedUpiPayInner(seq);
+  } finally { upiStartBusy = false; }
+}
+async function proceedUpiPayInner(seq) {
   const amount = parseFloat(document.getElementById("upi-amount").value);
   if (!amount || amount < 10) { showToast("Minimum UPI top-up is ₹10"); return; }
   if (amount > 50000) { showToast("Maximum UPI top-up is ₹50,000"); return; }
+  if (!qpAmountOk(amount)) { showToast("Enter an amount with at most 2 decimals"); return; }
+  if (!(await qpFreshRouteConfig())) { showToast("Could not check payment options. Please check your internet and try again."); return; }
+  if (seq !== upiStartSeq) return;
+  const wr = qpRoute("wallet_qr");
+  if (wr) {
+    if (!wr.gateway) { showUpiNoRoute(); return; }
+    setUpiPg(wr.gateway);
+  }
   const pg = state.upi.pg || "icici";
   if (pg === "apistation") { return proceedUpiPayApiStation(amount); }
   // Bank intents (icici / hdfc): native UPI app chooser.
@@ -11895,6 +11964,7 @@ async function proceedUpiPay() {
       } catch (e) {}
     }
     if (btn) { btn.disabled = false; btn.textContent = "Proceed to Pay"; }
+    if (seq !== upiStartSeq) return;   // sheet closed / restarted while the bank was answering
     if (!state.upi.iciciDirect && iciciNoFallback()) { showIciciBusy(); return; }
   }
   saveUpiSession();
@@ -11909,6 +11979,8 @@ async function proceedUpiPay() {
    "UPI / QR" card keeps the bank chips and the HDFC QR. */
 function directAppsOn() { return state.upi.source !== "wallet"; }
 function directAppBank(app) {
+  const rt = qpRoute(qpSurfaceOf(app));
+  if (rt) return rt.gateway || "";
   const cfg = state.pgConfig || { icici: true, hdfc: true };
   const want = (app === "paytm" || app === "phonepe") ? "hdfc" : "icici";
   if (cfg[want]) return want;
@@ -11919,6 +11991,14 @@ function directAppBank(app) {
 function renderDirectApps() {
   // Owner, 16 Dec 2026: the Wallet screen's UPI / QR is always the HDFC QR
   // (bank chips only come back if HDFC is switched off).
+  const wr = !directAppsOn() ? qpRoute("wallet_qr") : null;
+  if (wr) {
+    // Routing on: one bank for the wallet QR, chosen by the admin; no chips.
+    const pgf = document.getElementById("upi-pg-field");
+    if (pgf) pgf.style.display = "none";
+    if (wr.gateway) { setUpiPg(wr.gateway); hideIciciBusy(); } else { showUpiNoRoute(); }
+    return;
+  }
   const walletQr = !directAppsOn() && (!state.pgConfig || !!state.pgConfig.hdfc);
   if (walletQr) setUpiPg("hdfc");
   const pgField = document.getElementById("upi-pg-field");
@@ -11928,9 +12008,18 @@ var UPI_LIST_TOP = [["paytm", "Paytm", "#00BAF2"], ["phonepe", "PhonePe", "#5F25
 // Home "Proceed to Pay": get the ICICI order ready, then list the apps.
 // Each row is its own tap, so every app opens straight away.
 async function proceedHomeUpi() {
+  if (upiStartBusy) return;
+  upiStartBusy = true;
+  const seq = ++upiStartSeq;
+  try { return await proceedHomeUpiInner(seq); } finally { upiStartBusy = false; }
+}
+async function proceedHomeUpiInner(seq) {
   const amount = parseFloat(document.getElementById("upi-amount").value);
   if (!amount || amount < 10) { showToast("Minimum UPI top-up is ₹10"); return; }
   if (amount > 50000) { showToast("Maximum UPI top-up is ₹50,000"); return; }
+  if (!qpAmountOk(amount)) { showToast("Enter an amount with at most 2 decimals"); return; }
+  if (!(await qpFreshRouteConfig())) { showToast("Could not check payment options. Please check your internet and try again."); return; }
+  if (seq !== upiStartSeq) return;
   const mob = String(state.mobile || "").replace(/\D/g, "");
   if (mob.length !== 10) { showToast("Your mobile number is missing. Please log in again."); return; }
   const btn = document.getElementById("upi-proceed-btn");
@@ -11944,7 +12033,12 @@ async function proceedHomeUpi() {
   Object.assign(state.upi, { collectId: null, mob: mob, amount: amount, baseline: baseline, polls: 0,
     paymentUrl: null, bannerMode: false, iciciDirect: false, iciciIntent: null, iciciOrderId: null });
   const cfg = state.pgConfig || { icici: true, hdfc: true };
-  if (cfg.icici) {
+  // ICICI order only when some button actually resolves to ICICI for this account
+  // (Paytm on HDFC must not create an ICICI order - review T09).
+  const needIcici = state.routes
+    ? ["paytm", "phonepe", "gpay", "all"].some(function (a) { return directAppBank(a) === "icici"; })
+    : !!cfg.icici;
+  if (needIcici) {
     for (let i = 0; i < 2 && !state.upi.iciciDirect; i++) {
       try {
         const { httpStatus, body } = await apiPostIciciInitiate(amount);
@@ -11958,7 +12052,11 @@ async function proceedHomeUpi() {
     }
   }
   if (btn) { btn.disabled = false; btn.textContent = "Proceed to Pay"; }
-  if (!state.upi.iciciDirect && !cfg.hdfc) { showIciciBusy(); return; }
+  if (seq !== upiStartSeq) return;
+  const anyOffered = state.routes
+    ? ["paytm", "phonepe", "gpay", "all"].some(function (a) { return !!directAppBank(a) && (directAppBank(a) !== "icici" || state.upi.iciciDirect); })
+    : (state.upi.iciciDirect || cfg.hdfc);
+  if (!anyOffered) { showIciciBusy(); return; }
   showUpiAppList();
 }
 function upiAppAvailable(app) {
@@ -12037,10 +12135,18 @@ function payFromList(app) {
   saveUpiSession();
   payWithApp(app);
 }
+function showUpiNoRoute() {
+  const box = document.getElementById("upi-icici-busy");
+  if (!box) return;
+  box.innerHTML = '<div class="upi-busy-msg"><i class="ti ti-alert-triangle" aria-hidden="true"></i> Adding money by UPI is not available right now. No money was taken. Please try again later.</div>';
+  box.hidden = false;
+  const pb = document.getElementById("upi-proceed-btn");
+  if (pb) pb.style.display = "none";
+}
 function showIciciBusy() {
   const box = document.getElementById("upi-icici-busy");
   if (!box) return;
-  const hdfcOn = !!(state.pgConfig ? state.pgConfig.hdfc : true);
+  const hdfcOn = state.routes ? false : !!(state.pgConfig ? state.pgConfig.hdfc : true);
   box.innerHTML = '<div class="upi-busy-msg"><i class="ti ti-alert-triangle" aria-hidden="true"></i> ICICI is not answering right now. No money was taken. Try again in a moment'
     + (hdfcOn ? " or pay with HDFC." : ".") + "</div>"
     + '<button type="button" class="btn primary block" style="min-height:44px;" onclick="proceedUpiPay()">Try again</button>'
@@ -12253,7 +12359,7 @@ async function checkUpiStatus(manual) {
     }
     const newMain = Number(body.main_balance) || 0;
     const baseline = Number(state.upi.baseline) || 0;
-    if (newMain > baseline + 0.009) {
+    if (newMain >= baseline + Number(state.upi.amount || 0) - 0.009 && newMain > baseline + 0.009) {
       const creditedAmt = state.upi.amount;
       clearUpiSession();
       state.wallets = { main: body.main_balance, commission: body.commission_balance, dmr: body.dmr_balance, total: body.total_balance };
