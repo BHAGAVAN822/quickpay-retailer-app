@@ -6692,18 +6692,23 @@ function qpWatchLoad() { try { return JSON.parse(localStorage.getItem(qpWatchKey
 function qpWatchSave(o) { try { localStorage.setItem(qpWatchKey(), JSON.stringify(o)); } catch (e) {} }
 function qpWatchEval() {
   const d = QPH.data; if (!d) return qpWatchLoad();
-  const st = qpWatchLoad(), now = Date.now(), mine = {}, glob = {};
+  const st = qpWatchLoad(), now = Date.now(), mine = {}, glob = {}, rec = {};
   (d.mine || []).forEach((m) => { mine[m.operator_code] = m; });
   (d.operators || []).forEach((o) => { glob[o.operator_code] = o.level; });
+  (d.recent || []).forEach((r) => { rec[r.operator_code] = r.state; });
   Object.keys(st).forEach((k) => { if (now - st[k].at > 864e5) delete st[k]; });
+  // operator is down for everyone: its last 3 recharges all failed, or (slower) 5+ of the last 10 failed
+  const down = (code) => rec[code] === "down" || ((glob[code] === "red" || glob[code] === "orange") && rec[code] !== "ok");
+  const back = (code) => rec[code] === "ok" || (glob[code] === "green" && rec[code] !== "down");
   Object.keys(mine).forEach((code) => {
-    const m = mine[code], g = glob[code] || "", cur = st[code];
-    const bad = m.n >= 3 && m.fails / m.n >= 0.6 && (g === "red" || g === "orange");
-    if (bad && (!cur || cur.s === "ok")) st[code] = { s: "bad", at: now, x: 0 };
-    else if (!bad && cur && cur.s === "bad" && g === "green") st[code] = { s: "ok", at: now, x: 0 };
+    const m = mine[code], cur = st[code];
+    // this retailer's own latest recharge on it failed (within 6 h), or 3 of his last 5 failed
+    const own = (m.last_bad && m.last_age_min <= 360) || (m.n >= 3 && m.fails / m.n >= 0.6);
+    if (own && down(code) && (!cur || cur.s === "ok")) st[code] = { s: "bad", at: now, x: 0 };
+    else if (cur && cur.s === "bad" && back(code)) st[code] = { s: "ok", at: now, x: 0 };
   });
   Object.keys(st).forEach((code) => {
-    if (!mine[code] && st[code].s === "bad" && glob[code] === "green") st[code] = { s: "ok", at: now, x: 0 };
+    if (!mine[code] && st[code].s === "bad" && back(code)) st[code] = { s: "ok", at: now, x: 0 };
   });
   qpWatchSave(st);
   return st;
