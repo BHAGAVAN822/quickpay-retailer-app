@@ -2837,7 +2837,13 @@ body.on-home .wallet-pill{display:none !important;}
 .dash-hero-row > .dash-slot{grid-area:banner;min-width:0;align-self:end;display:flex;flex-direction:column;gap:10px;}
 .dash-slot > .dash-cmp-notices{margin:0;}
 .dash-slot:not(:has(> :not(.hidden))){display:none;}
-.dash-health{background:var(--color-bg-card,#fff);border:1px solid var(--color-border,#E5E7EB);border-radius:14px;padding:12px 14px;}
+.dash-health{background:none;border:0;padding:0;}
+.wt-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:12px;font-size:13.5px;line-height:1.4;margin-bottom:8px;border:1px solid transparent;}
+.wt-row:last-child{margin-bottom:0;}
+.wt-row.hl-orange{background:#FFF1E0;border-color:#F5C58B;color:#9A3A00;}
+.wt-row.hl-green{background:#E7F7EC;border-color:#A8DDB8;color:#17623A;}
+.wt-txt{flex:1;min-width:0;}
+.wt-x{flex:0 0 auto;border:none;background:transparent;color:inherit;font-size:22px;line-height:1;width:32px;height:32px;margin:-6px -6px 0 0;cursor:pointer;opacity:.7;}
 .dash-health .hl-title{font-size:13px;font-weight:600;color:var(--color-text-primary);margin-bottom:8px;}
 .dash-health .hl-sub{font-size:11.5px;color:var(--color-text-secondary);margin-top:8px;}
 .hl-row{display:flex;flex-wrap:wrap;gap:6px;}
@@ -6678,10 +6684,52 @@ function operatorDisplayNameByCode(code) {
   const op = all.find((o) => (o.code || o.operator_code) === code);
   return op ? op.name : ({ VI: "Vi", JIO: "Jio", AIRTEL: "Airtel", BSNL: "BSNL" }[String(code).toUpperCase()] || "");
 }
+/* Personal service alert on Home (owner 18 Dec): shown only to a retailer whose OWN recent recharges on an operator mostly failed
+   while that operator is failing for everyone; later "service is working again" once the operator is stable. Each can be closed (X).
+   State per retailer + operator in localStorage: {s:"bad"|"ok", at:ms, x:1 when closed}; everything expires after 24 h. */
+function qpWatchKey() { return "qp_watch_v1_" + (localStorage.getItem("qp_partner_id") || ""); }
+function qpWatchLoad() { try { return JSON.parse(localStorage.getItem(qpWatchKey()) || "{}") || {}; } catch (e) { return {}; } }
+function qpWatchSave(o) { try { localStorage.setItem(qpWatchKey(), JSON.stringify(o)); } catch (e) {} }
+function qpWatchEval() {
+  const d = QPH.data; if (!d) return qpWatchLoad();
+  const st = qpWatchLoad(), now = Date.now(), mine = {}, glob = {};
+  (d.mine || []).forEach((m) => { mine[m.operator_code] = m; });
+  (d.operators || []).forEach((o) => { glob[o.operator_code] = o.level; });
+  Object.keys(st).forEach((k) => { if (now - st[k].at > 864e5) delete st[k]; });
+  Object.keys(mine).forEach((code) => {
+    const m = mine[code], g = glob[code] || "", cur = st[code];
+    const bad = m.n >= 3 && m.fails / m.n >= 0.6 && (g === "red" || g === "orange");
+    if (bad && (!cur || cur.s === "ok")) st[code] = { s: "bad", at: now, x: 0 };
+    else if (!bad && cur && cur.s === "bad" && g === "green") st[code] = { s: "ok", at: now, x: 0 };
+  });
+  Object.keys(st).forEach((code) => {
+    if (!mine[code] && st[code].s === "bad" && glob[code] === "green") st[code] = { s: "ok", at: now, x: 0 };
+  });
+  qpWatchSave(st);
+  return st;
+}
+function qpWatchDismiss(code) {
+  const st = qpWatchLoad();
+  if (st[code]) { st[code].x = 1; qpWatchSave(st); }
+  qpHealthRender();
+}
 function qpHealthRender() {
-  // The Home "Recharge watch" card was removed (owner 18 Dec): the colours + notes live on the recharge screen only.
   const card = document.getElementById("dash-health");
-  if (card) { card.innerHTML = ""; card.classList.add("hidden"); }
+  if (card) {
+    const st = qpWatchEval();
+    const rows = Object.keys(st).filter((c) => !st[c].x).sort();
+    if (!rows.length) { card.innerHTML = ""; card.classList.add("hidden"); }
+    else {
+      card.innerHTML = rows.map((c) => {
+        const name = escapeHtml(operatorDisplayNameByCode(c) || c), ok = st[c].s === "ok";
+        return '<div class="wt-row ' + (ok ? "hl-green" : "hl-orange") + '"><span class="wt-txt">'
+          + (ok ? "<b>" + name + "</b> service is working again. You can recharge now."
+                : "<b>" + name + "</b> recharges are failing for you right now. If a recharge fails, the money comes back to your wallet. Try again after a little while.")
+          + '</span><button type="button" class="wt-x" aria-label="Close" onclick="qpWatchDismiss(\'' + escapeHtml(c) + '\')">&times;</button></div>';
+      }).join("");
+      card.classList.remove("hidden");
+    }
+  }
   qpHealthAfterHome();
 }
 function qpHealthAfterHome() {
