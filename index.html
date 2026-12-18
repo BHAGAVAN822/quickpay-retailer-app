@@ -11263,7 +11263,7 @@ function openUpiSheet(source) {
   if (backdrop) backdrop.hidden = false;
   if (card) card.classList.add("show");
   try { document.body.style.overflow = "hidden"; } catch (e) {}
-  apiGetUpiConfig().then(function () { applyPgChips(); renderDirectApps(); }).catch(function () {});
+  apiGetUpiConfig().then(function () { if (upiStartBusy) return; applyPgChips(); renderDirectApps(); }).catch(function () {});
   renderDirectApps();
 }
 function hideUpiSheet() {
@@ -11354,6 +11354,7 @@ function clearUpiSession() {
     sessionStorage.removeItem("upi_order_id");
     sessionStorage.removeItem("upi_payment_url");
     sessionStorage.removeItem("upi_baseline");
+    sessionStorage.removeItem("upi_owner");
     sessionStorage.removeItem("upi_pg");
   } catch (e) {}
 }
@@ -11365,6 +11366,7 @@ function saveUpiSession() {
     if (state.upi.paymentUrl) sessionStorage.setItem("upi_payment_url", String(state.upi.paymentUrl));
     if (state.upi.baseline != null) sessionStorage.setItem("upi_baseline", String(state.upi.baseline));
     if (state.upi.pg) sessionStorage.setItem("upi_pg", String(state.upi.pg));
+    sessionStorage.setItem("upi_owner", String(state.mobile || ""));
   } catch (e) {}
 }
 function toggleUpiForm() {
@@ -11822,17 +11824,19 @@ function setUpiPg(pg) {
 // Which payment gateways the admin has turned ON (Settings -> Payment Gateway).
 // Default: ICICI + HDFC on, API Station off, until the backend says otherwise.
 async function apiGetUpiConfig() {
+  const askedFor = state.mobile;   // answer belongs to THIS account only
   const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
   const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
   try {
     const res = await fetch(API_BASE + "/api/upi/config", { headers: authHeaders(), signal: ctrl ? ctrl.signal : undefined, cache: "no-store" });
     const body = await res.json();
+    if (askedFor !== state.mobile) return state.pgConfig;   // account changed while waiting: drop the reply
     if (body && body.status === "success" && body.gateways) {
       state.pgConfig = body.gateways;
       // Admin payment routing (18 Dec 2026): per-button bank chosen by the server
       // for THIS account. Absent (old server / not logged in) = legacy rules below.
       state.routes = (body.routes && typeof body.routes === "object") ? body.routes : null;
-      state.routesFor = state.mobile;
+      state.routesFor = askedFor;
       state.pgConfigAt = Date.now();
     }
   } catch (e) {} finally { if (timer) clearTimeout(timer); }
@@ -11840,11 +11844,12 @@ async function apiGetUpiConfig() {
 }
 // One fresh look at the routing right when the retailer taps Proceed (so an admin
 // switch made a minute ago is honoured). Config older than 60 s is re-fetched; if
-// that fails we only go on with a copy no older than 10 minutes.
+// that fails the start is stopped (try again), never guessed.
 async function qpFreshRouteConfig() {
+  if (state.routesFor !== state.mobile) state.pgConfigAt = 0;   // other account's copy is never used
   if (state.pgConfigAt && Date.now() - state.pgConfigAt < 60000) return true;
   await apiGetUpiConfig();
-  return !!(state.pgConfigAt && Date.now() - state.pgConfigAt < 600000);
+  return !!(state.pgConfigAt && Date.now() - state.pgConfigAt < 60000 && state.routesFor === state.mobile);
 }
 function qpRoute(surface) {
   const r = state.routes;
@@ -11934,6 +11939,7 @@ async function proceedUpiPayInner(seq) {
     if (httpStatus === 401) return handleAuthFailure();
     if (body && body.status === "success") baseline = Number(body.main_balance) || baseline;
   } catch (e) {}
+  if (seq !== upiStartSeq) return;
   state.upi.pg = pg;
   state.upi.collectId = null;
   state.upi.mob = mob;
@@ -11951,7 +11957,7 @@ async function proceedUpiPayInner(seq) {
     const btn = document.getElementById("upi-proceed-btn");
     if (btn) { btn.disabled = true; btn.textContent = "Starting…"; }
     hideIciciBusy();
-    const tries = iciciNoFallback() ? 2 : 1;   // one quiet retry: most failures last a few seconds
+    const tries = 1;   // no blind retry: a lost reply could hide an order that was made (review 18 Dec)
     for (let i = 0; i < tries && !state.upi.iciciDirect; i++) {
       try {
         const { httpStatus, body } = await apiPostIciciInitiate(amount);
@@ -12030,6 +12036,7 @@ async function proceedHomeUpiInner(seq) {
     if (httpStatus === 401) return handleAuthFailure();
     if (body && body.status === "success") baseline = Number(body.main_balance) || baseline;
   } catch (e) {}
+  if (seq !== upiStartSeq) { if (btn) { btn.disabled = false; btn.textContent = "Proceed to Pay"; } return; }
   Object.assign(state.upi, { collectId: null, mob: mob, amount: amount, baseline: baseline, polls: 0,
     paymentUrl: null, bannerMode: false, iciciDirect: false, iciciIntent: null, iciciOrderId: null });
   const cfg = state.pgConfig || { icici: true, hdfc: true };
@@ -12039,10 +12046,11 @@ async function proceedHomeUpiInner(seq) {
     ? ["paytm", "phonepe", "gpay", "all"].some(function (a) { return directAppBank(a) === "icici"; })
     : !!cfg.icici;
   if (needIcici) {
-    for (let i = 0; i < 2 && !state.upi.iciciDirect; i++) {
+    for (let i = 0; i < 1 && !state.upi.iciciDirect; i++) {
       try {
         const { httpStatus, body } = await apiPostIciciInitiate(amount);
         if (httpStatus === 401) return handleAuthFailure();
+        if (seq !== upiStartSeq) return;   // sheet closed / restarted: ignore this order's reply
         if (body && body.status === "success" && body.intent) {
           state.upi.iciciDirect = true;
           state.upi.iciciIntent = body.intent;
@@ -12242,6 +12250,8 @@ function resumePendingUpiPayment(opts) {
     oid = sessionStorage.getItem("upi_order_id");
     pg = sessionStorage.getItem("upi_pg");
     cid = sessionStorage.getItem("upi_collect_id");
+    const owner = sessionStorage.getItem("upi_owner");
+    if (owner && owner !== String(state.mobile || "")) { clearUpiSession(); return false; }   // another account's payment
   } catch (e) {}
   state.upi.amount = Number(amt) || 0;
   if (!state.upi.amount) return false;
