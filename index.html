@@ -6679,21 +6679,9 @@ function operatorDisplayNameByCode(code) {
   return op ? op.name : ({ VI: "Vi", JIO: "Jio", AIRTEL: "Airtel", BSNL: "BSNL" }[String(code).toUpperCase()] || "");
 }
 function qpHealthRender() {
-  // Home card
+  // The Home "Recharge watch" card was removed (owner 18 Dec): the colours + notes live on the recharge screen only.
   const card = document.getElementById("dash-health");
-  if (card && QPH.data) {
-    const rows = (QPH.data.amounts || []).filter((x) => x.level === "red" || x.level === "orange")
-      .sort((a, b) => (a.level === b.level ? b.fails - a.fails : (a.level === "red" ? -1 : 1))).slice(0, 8);
-    if (!rows.length) {
-      card.innerHTML = ""; card.classList.add("hidden"); return qpHealthAfterHome();
-    } else {
-      card.innerHTML = '<div class="hl-title">Recharge watch: these amounts are failing now</div><div class="hl-row">'
-        + rows.map((r) => '<span class="hl-tag hl-' + r.level + '">' + escapeHtml(operatorDisplayNameByCode(r.operator_code) || r.operator_code)
-          + " " + escapeHtml("₹" + Number(r.amount)) + " · " + r.fails + "/" + r.n + " failed</span>").join("")
-        + '</div><div class="hl-sub">Red = 8 or more of the last 10 failed, orange = 5 to 7. Try another amount or wait a little.</div>';
-      card.classList.remove("hidden");
-    }
-  }
+  if (card) { card.innerHTML = ""; card.classList.add("hidden"); }
   qpHealthAfterHome();
 }
 function qpHealthAfterHome() {
