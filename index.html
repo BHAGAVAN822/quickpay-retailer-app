@@ -2943,7 +2943,7 @@ body.on-home .wallet-pill{display:none !important;}
 .op-avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex-shrink:0;
   color:#fff;font-weight:800;letter-spacing:-.02em;line-height:1;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);}
 .op-avatar.logo{background:transparent;box-shadow:none;border-radius:0;overflow:visible;}
-.op-avatar.logo img{width:100%;height:100%;object-fit:contain;}
+.op-avatar.logo img{width:100%;height:100%;object-fit:contain;object-position:center;}
 .op-field{width:100%;display:flex;align-items:center;gap:12px;margin-top:4px;padding:8px 12px;min-height:52px;
   border-radius:12px;border:1.5px solid var(--color-border-brand);background:var(--color-bg-brand-subtle);
   font:inherit;text-align:left;cursor:pointer;box-sizing:border-box;}
@@ -7987,7 +7987,7 @@ function renderOperatorPills() {
 function operatorAvatar(op, code, size) {
   const px = size || 32;
   if (op && op.logo_url) {
-    return '<span class="op-avatar logo" style="width:' + px + "px;height:" + px + 'px;">'
+    return '<span class="op-avatar logo" style="width:' + Math.round(px * 2) + "px;height:" + px + 'px;">'
       + '<img src="' + escapeHtml(API_BASE + op.logo_url) + '" alt=""></span>';
   }
   const key = String(code || "").toUpperCase();
