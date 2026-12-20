@@ -3652,6 +3652,14 @@ body.qp-locked{overflow:hidden;}
             </div>
             </div>
             <div class="dash-freq hidden" id="dash-freq" aria-label="Frequent customers" style="display:none !important"></div>
+            <div class="dash-info-banner pending hidden" id="dash-vpn-strip" role="alert">
+              <div class="info-icon"><i class="ti ti-shield-off" aria-hidden="true"></i></div>
+              <div class="info-body">
+                <div class="info-title">VPN detected</div>
+                <div class="info-msg">Please close your VPN and use QuickPay.</div>
+              </div>
+              <button type="button" class="dash-strip-link" onclick="checkVpn()">Check again</button>
+            </div>
             <div class="dash-info-banner pending hidden" id="dash-pending-strip" role="status">
               <div class="info-icon"><i class="ti ti-clock-hour-4" aria-hidden="true"></i></div>
               <div class="info-body">
@@ -7507,7 +7515,22 @@ function dashQuickRecharge(ev) {
   goTo("recharge", { serviceType: "mobile" });
 }
 
+// Server says whether this connection comes from outside India (usually a VPN).
+// Notice only: nothing is blocked, and any error keeps it hidden.
+async function checkVpn() {
+  const strip = document.getElementById("dash-vpn-strip");
+  if (!strip) return;
+  try {
+    const r = await fetch(API_BASE + "/api/net-check", { cache: "no-store" });
+    const d = r.ok ? await r.json() : null;
+    strip.classList.toggle("hidden", !(d && d.abroad === true));
+  } catch (e) {
+    strip.classList.add("hidden");
+  }
+}
+
 async function loadDashboard() {
+  checkVpn();
   loadVerifiedBadge();
   const now = new Date();
   const hr = now.getHours();
