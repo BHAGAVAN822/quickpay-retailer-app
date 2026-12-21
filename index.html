@@ -3245,6 +3245,7 @@ body.on-home .wallet-pill{display:none !important;}
 
 /* Confirm screen: plan benefits */
 .rc-confirm-plan{border:1px solid var(--color-border-default);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:#fff;}
+.rc-confirm-box .rc-amt-suggest{margin:0 0 12px;text-align:left;}
 .cpb-title{font-size:12.5px;font-weight:700;color:var(--color-text-primary);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
 .cpb-cat{font-size:11px;font-weight:600;color:var(--color-text-brand);background:var(--color-bg-brand-subtle);border-radius:6px;padding:1px 6px;}
 .cpb-row{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--color-text-primary);line-height:1.4;margin:3px 0;}
@@ -8395,20 +8396,30 @@ function renderAmountSuggest() {
   const rule = map && amt ? map[String(amt)] : null;
   box.classList.toggle("hidden", !rule);
   if (!rule) { box.innerHTML = ""; return; }
+  box.innerHTML = '<div class="ras-head"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>'
+    + escapeHtml(rule.text) + ((rule.suggest || []).length ? '. ग्राहकाला विचारून रक्कम निवडा:' : '.') + '</span></div>'
+    + amountOptionsHtml(rule, "setQuickAmount");
+}
+
+function amountRule() {
+  const map = state.rc.operator ? state.amountSuggest[state.rc.operator] : null;
+  const amt = Number(state.rc.amount) || 0;
+  return map && amt ? map[String(amt)] || null : null;
+}
+
+function amountOptionsHtml(rule, pick) {
   const data = currentPlans();
   const planOf = (a) => {
     if (!data) return null;
     for (const c of data.categories) { const f = c.plans.find((p) => Number(p.amount) === Number(a)); if (f) return f; }
     return null;
   };
-  box.innerHTML = '<div class="ras-head"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>'
-    + escapeHtml(rule.text) + '. ग्राहकाला विचारून रक्कम निवडा:</span></div>'
-    + (rule.suggest || []).map((a) => {
+  return (rule.suggest || []).map((a) => {
       const p = planOf(a);
       const facts = p ? [p.validity, p.data, p.calls].filter(Boolean).concat((p.description || []).filter((d) => [p.validity, p.data, p.calls].indexOf(d) < 0)) : [];
       return '<div class="ras-opt"><div class="ras-amt">₹' + a + '</div><div class="ras-facts">'
         + (facts.length ? escapeHtml(facts.join(" · ")) : "Plan details not available")
-        + '</div><button type="button" class="btn primary" onclick="setQuickAmount(' + Number(a) + ')">₹' + a + ' निवडा</button></div>';
+        + '</div><button type="button" class="btn primary" onclick="' + pick + '(' + Number(a) + ')">₹' + a + ' निवडा</button></div>';
     }).join("");
 }
 
@@ -8780,7 +8791,9 @@ async function openRechargeConfirm() {
   box.innerHTML = '<div class="spinner"></div><div class="result-title" id="rc-modal-title">Loading current balance...</div><div class="rc-result-sub">Wallet balance is refreshed from the server.</div>';
   openRcModalBackdrop();
   try {
-    await refreshWalletBalance();
+    // The admin may have closed an amount since this operator was picked.
+    delete state.popularAmounts[state.rc.operator];
+    await Promise.all([refreshWalletBalance(), loadPopularAmounts(state.rc.operator)]);
   } catch (e) {}
   updateRcSummary();
 
@@ -8821,6 +8834,25 @@ function confirmPlanBenefitsHtml() {
     + "</div>";
 }
 
+/* Closed / suggested amounts on the confirm screen (owner, 21 Dec 2026). */
+function confirmAmountRuleHtml() {
+  const rule = amountRule();
+  if (!rule) return "";
+  return '<div class="rc-amt-suggest' + (rule.closed ? " closed" : "") + '" role="alert"><div class="ras-head">'
+    + '<i class="ti ti-' + (rule.closed ? "ban" : "alert-triangle") + '" aria-hidden="true"></i><span>'
+    + escapeHtml(rule.text) + "</span></div>" + amountOptionsHtml(rule, "pickConfirmAmount") + "</div>";
+}
+function confirmButtonHtml() {
+  const rule = amountRule();
+  if (rule && rule.closed) return " disabled>Amount closed";
+  const money = formatMoney(state.rc.amount);
+  return ">" + (rule && (rule.suggest || []).length ? "Recharge " + money + " anyway" : "Confirm " + money);
+}
+function pickConfirmAmount(a) {
+  setQuickAmount(a);
+  openRechargeConfirm();
+}
+
 function renderRechargeConfirmModal() {
   const available = Number(state.wallets.main) || 0;
   const after = available - state.rc.amount;
@@ -8838,6 +8870,7 @@ function renderRechargeConfirmModal() {
     + escapeHtml(operatorDisplayName()) + "</div>"
     + '<div class="rc-confirm-amount">' + formatMoney(state.rc.amount) + "</div>"
     + "</div>"
+    + confirmAmountRuleHtml()
     + confirmPlanBenefitsHtml()
     + (est ? '<div class="rc-confirm-details">'
       + '<div class="modal-row"><span class="k">Estimated commission</span><span class="v" style="color:var(--color-text-success);">≈ ' + escapeHtml(formatMoney(est.amount)) + "</span></div>"
@@ -8847,7 +8880,7 @@ function renderRechargeConfirmModal() {
     + '<div class="modal-warn">A successful recharge cannot be reversed. Please match the number with the customer.</div>'
     + '<div class="modal-actions">'
     + '<button type="button" class="btn" id="rc-cancel-btn" onclick="closeRcModal()">Edit</button>'
-    + '<button type="button" class="btn primary lg-confirm" id="rc-confirm-btn" onclick="submitRecharge()">Confirm ' + formatMoney(state.rc.amount) + "</button></div>";
+    + '<button type="button" class="btn primary lg-confirm" id="rc-confirm-btn" onclick="submitRecharge()"' + confirmButtonHtml() + "</button></div>";
   openRcModalBackdrop();
   const btn = document.getElementById("rc-confirm-btn");
   if (btn) btn.focus();
