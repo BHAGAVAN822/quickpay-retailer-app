@@ -2844,6 +2844,14 @@ body.on-home .wallet-pill{display:none !important;}
 .wt-row.hl-green{background:#E7F7EC;border-color:#A8DDB8;color:#17623A;}
 .wt-txt{flex:1;min-width:0;}
 .wt-x{flex:0 0 auto;border:none;background:transparent;color:inherit;font-size:22px;line-height:1;width:32px;height:32px;margin:-6px -6px 0 0;cursor:pointer;opacity:.7;}
+/* "service is back" notice (owner, 21 Dec 2026): on every screen, above the bottom bar, below pop-ups */
+.qp-back{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:260;max-width:460px;margin:0 auto;
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#E7F7EC;border:1px solid #A8DDB8;color:#17623A;
+  font-size:14px;line-height:1.4;box-shadow:0 8px 24px rgba(15,23,42,.18);}
+.qp-back.hidden{display:none;}
+.qp-back-txt{flex:1;min-width:0;}
+.qp-back-ok{flex:0 0 auto;min-width:56px;min-height:44px;border:none;border-radius:10px;background:#17623A;color:#fff;font:inherit;font-weight:600;cursor:pointer;}
+.rc-svc-note{text-align:left;}
 .dash-health .hl-title{font-size:13px;font-weight:600;color:var(--color-text-primary);margin-bottom:8px;}
 .dash-health .hl-sub{font-size:11.5px;color:var(--color-text-secondary);margin-top:8px;}
 .hl-row{display:flex;flex-wrap:wrap;gap:6px;}
@@ -6157,6 +6165,7 @@ function doLogout() {
 function goTo(screen, opts) {
   opts = opts || {};
   document.getElementById("profile-menu").classList.remove("open");
+  qpBackRender();   // the works-again notice goes with the account
   if (screen === "login") {
     document.getElementById("app-shell").classList.remove("active");
     document.getElementById("screen-login-wrap").style.display = "flex";
@@ -6665,11 +6674,12 @@ async function qpHealthLoad(force) {
   if (!state.token || QPH.busy) return;
   if (!force && Date.now() - QPH.at < 60000) return;
   QPH.busy = true;
+  const who = localStorage.getItem("qp_partner_id") || "";
   try {
     const res = await fetch(API_BASE + "/api/app/health", { headers: authHeaders() });
     if (res.status === 200) {
       const body = await res.json();
-      if (body && body.status === "success") { QPH.data = body; QPH.at = Date.now(); qpHealthRender(); }
+      if (body && body.status === "success") { QPH.data = body; QPH.who = who; QPH.at = Date.now(); qpHealthRender(); qpBackRender(); }
     }
   } catch (e) { /* the colours simply stay as they were */ }
   finally { QPH.busy = false; }
@@ -6719,8 +6729,80 @@ function qpWatchEval() {
   Object.keys(st).forEach((code) => {
     if (!mine[code] && st[code].s === "bad" && back(code)) st[code] = { s: "ok", at: now, x: 0 };
   });
+  // mobile operators: "working again" is told only by qpBackRender (same amount proven), never by this strip
+  if (d.restored) ["JIO", "AIRTEL", "VI", "BSNL"].forEach((code) => { if (st[code] && st[code].s === "ok") delete st[code]; });
   qpWatchSave(st);
   return st;
+}
+/* Owner, 21 Dec 2026. A recharge that failed because of the operator's / vendor's trouble:
+   1) the failed screen says so (qpSvcIssueNote);
+   2) when the same amount really goes through again, a notice on every screen until OK (qpBackRender).
+   The server decides both afresh each time ("issues" / "restored" in /api/app/health), so a notice that is
+   no longer true goes away by itself. OK is kept per account on this phone; shown / OK go to App Activity. */
+function qpBackKey() { return "qp_back_v1_" + (localStorage.getItem("qp_partner_id") || ""); }
+function qpBackLoad() { try { return JSON.parse(localStorage.getItem(qpBackKey()) || "{}") || {}; } catch (e) { return {}; } }
+function qpBackSave(o) {
+  const old = Date.now() - 864e5;
+  Object.keys(o).forEach((k) => { if (o[k].at < old) delete o[k]; });
+  try { localStorage.setItem(qpBackKey(), JSON.stringify(o)); } catch (e) {}
+}
+function qpBackRows() {
+  const seen = qpBackLoad();
+  if (!state.token || QPH.who !== (localStorage.getItem("qp_partner_id") || "")) return [];   // another account's answer
+  return ((QPH.data && QPH.data.restored) || []).filter((r) => !(seen[r.recharge_id] && seen[r.recharge_id].ok));
+}
+function qpBackRender() {
+  let el = document.getElementById("qp-back");
+  const rows = qpBackRows();
+  if (!rows.length) { if (el) el.classList.add("hidden"); return; }
+  if (!el) {
+    el = document.createElement("div"); el.id = "qp-back"; el.className = "qp-back notranslate";
+    el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); document.body.appendChild(el);
+  }
+  const byOp = {};
+  rows.forEach((r) => { (byOp[r.operator_code] = byOp[r.operator_code] || []).push(Number(r.amount)); });
+  const lines = Object.keys(byOp).map((c) => "<b>" + escapeHtml(operatorDisplayNameByCode(c) || c) + " "
+    + byOp[c].sort((a, b) => a - b).map((a) => "₹" + a).join(", ") + "</b>");
+  el.innerHTML = '<i class="ti ti-circle-check" aria-hidden="true" style="font-size:22px"></i><div class="qp-back-txt">' + lines.join(" and ")
+    + " recharges are going through again. You can recharge now.</div>"
+    + '<button type="button" class="qp-back-ok" onclick="qpBackOk()">OK</button>';
+  el.classList.remove("hidden");
+  if (document.visibilityState !== "visible") return;
+  const seen = qpBackLoad();
+  rows.forEach((r) => {
+    if (seen[r.recharge_id]) return;
+    seen[r.recharge_id] = { at: Date.now() };
+    qpLog("svc_back_shown", "info", r.operator_code + " ₹" + Number(r.amount), { id: r.recharge_id });
+  });
+  qpBackSave(seen);
+}
+function qpBackOk() {
+  const seen = qpBackLoad();
+  qpBackRows().forEach((r) => {
+    seen[r.recharge_id] = { at: Date.now(), ok: 1 };
+    qpLog("svc_back_ok", "info", r.operator_code + " ₹" + Number(r.amount), { id: r.recharge_id });
+  });
+  qpBackSave(seen);
+  qpBackRender();
+}
+async function qpSvcIssueNote(rechargeId) {
+  if (!rechargeId) return;
+  for (let i = 0; i < 10 && QPH.busy; i++) await new Promise((r) => setTimeout(r, 300));   // a refresh from before the failure
+  await qpHealthLoad(true);
+  const row = ((QPH.data && QPH.data.issues) || []).find((x) => Number(x.recharge_id) === Number(rechargeId));
+  const box = document.getElementById("rc-modal-box");
+  // only while this very recharge's failed screen is still open
+  const ref = box && box.querySelector(".rc-result-ref");
+  if (!row || !ref || ref.textContent.indexOf("QP-" + rechargeId) < 0 || !box.querySelector(".rc-status-badge.failed") || document.getElementById("rc-svc-note")) return;
+  const note = document.createElement("div");
+  note.id = "rc-svc-note"; note.className = "rc-result-note warning rc-svc-note notranslate";
+  note.innerHTML = "<b>" + escapeHtml(operatorDisplayNameByCode(row.operator_code) || row.operator_code)
+    + " recharge service is facing a temporary issue.</b> It is not your mistake."
+    + (row.money_back ? " Your ₹" + Number(row.amount) + " is back in your wallet." : "")
+    + " Please check here again after some time.";
+  const old = box.querySelector(".rc-result-note.danger");
+  if (old) old.replaceWith(note); else box.insertBefore(note, box.querySelector(".modal-actions"));
+  qpLog("svc_issue_shown", "info", row.operator_code + " ₹" + Number(row.amount), { id: row.recharge_id });
 }
 function qpWatchDismiss(code) {
   const st = qpWatchLoad();
@@ -9138,6 +9220,7 @@ function renderRechargeResult(kind, body, opts) {
 
   if (kind === "failed") {
     stopProcessingAnimation();
+    qpSvcIssueNote(body.recharge_id);
     const refunded = body.refund_status === "refunded";
     box.className = "modal-box rc-result-card result-card";
     if (refunded) {
