@@ -1462,6 +1462,48 @@ a:focus:not(:focus-visible),
   padding:8px 14px;font-size:13px;font-weight:500;color:var(--color-text-primary,#0F172A);
   cursor:pointer;min-height:32px;line-height:normal;
 }
+/* DMR = separate balance for finance services (owner, 28 Dec 2026): Main orange, DMR blue */
+:root{--dmr:#1D4ED8;--dmr-soft:#DBEAFE;--dmr-dark:#1E3A8A;}
+#wallet-card-dmr{background:var(--dmr);border-color:var(--dmr);color:#fff;}
+#wallet-card-dmr.active{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--dmr);}
+#wallet-card-dmr .label,#wallet-card-dmr .sub,#wallet-card-dmr .bal{color:#fff!important;}
+#wallet-card-dmr .wallet-bal-icon,#wallet-card-dmr .wallet-bal-chip{background:rgba(255,255,255,.18);color:#fff;}
+#wallet-card-dmr .btn{background:#fff;border-color:#fff;color:var(--dmr);flex:1;justify-content:center;}
+@media (max-width:1023px){
+  #wallet-bal-grid.dmr-on #wallet-card-dmr{grid-column:1 / -1;order:1;padding:16px;gap:10px;}
+  #wallet-bal-grid.dmr-on #wallet-card-dmr .bal{font-size:28px;line-height:34px;font-weight:700;}
+  #wallet-bal-grid.dmr-on #wallet-card-commission{grid-column:1 / -1;order:2;}
+}
+.w-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px;}
+.w-opt{text-align:left;min-height:58px;border-radius:10px;padding:8px 12px;font:inherit;color:var(--color-text-primary);background:#fff;border:1.5px solid #CBD5E1;cursor:pointer;}
+.w-opt b{display:block;font-size:15px;}
+.w-opt small{display:block;font-size:12.5px;color:var(--color-text-secondary);}
+.w-opt.on{border:2px solid var(--color-border-brand);padding:7.5px 11.5px;}.w-opt.on b{color:var(--color-text-brand);}
+.w-opt.dmr.on{border-color:var(--dmr);}.w-opt.dmr.on b{color:var(--dmr);}
+.w-opt:disabled{opacity:.55;cursor:not-allowed;}
+.btn.primary.dmr{background:var(--dmr);border-color:var(--dmr);color:#fff;}
+.dmr-note{background:var(--dmr-soft);color:var(--dmr-dark);border-radius:8px;padding:10px 12px;font-size:13.5px;margin:0 0 14px;}
+.dmr-warn{background:#FEE2E2;color:#991B1B;border-radius:8px;padding:10px 12px;font-size:13.5px;margin:8px 0 0;}
+.rc-chip.dmr,.net-tag.dmr{background:var(--dmr-soft);color:var(--dmr);text-transform:none;}
+.rc-chip.main{background:#FFEDD5;color:#9A3412;text-transform:none;}
+.po-wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px;}
+.po-bal{background:var(--dmr);color:#fff;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.po-bal span{display:flex;gap:8px;align-items:center;font-weight:600;}.po-bal b{font-size:20px;font-variant-numeric:tabular-nums;}
+.po-card{padding:16px;}.po-card .rc-field{margin-bottom:14px;}.po-card .field-error,#net-sheet .field-error{margin-bottom:8px;}
+#screen-dashboard #dash-qa-grid.four{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+.po-to{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}
+.po-to b{display:block;font-size:16px;overflow-wrap:anywhere;}.po-to small{display:block;font-size:13px;color:var(--color-text-secondary);overflow-wrap:anywhere;}
+.po-ok{color:#15803D!important;font-weight:600;}.po-bad{color:#B91C1C!important;font-weight:600;}
+.po-link{border:0;background:none;color:var(--dmr);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer;white-space:nowrap;}
+.po-sum{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;padding:12px;border:1px solid var(--color-border-default);border-radius:10px;font-size:14px;}
+.po-sum div{display:flex;justify-content:space-between;gap:12px;}.po-sum span{color:var(--color-text-secondary);}
+.po-sum b{font-variant-numeric:tabular-nums;}.po-sum .tot{border-top:1px solid var(--color-border-default);padding-top:8px;font-size:16px;font-weight:700;}
+.po-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--color-border-default);width:100%;text-align:left;background:none;border-width:1px 0 0;font:inherit;color:inherit;cursor:pointer;}
+.po-row:first-child{border-top:0;}.po-row b{display:block;font-size:14px;overflow-wrap:anywhere;}.po-row small{display:block;font-size:12.5px;color:var(--color-text-secondary);overflow-wrap:anywhere;}
+.po-row .r{text-align:right;flex:none;}
+.po-st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#FEF3C7;color:#92400E;}
+.po-st.success{background:#DCFCE7;color:#166534;}.po-st.failed,.po-st.returned{background:#FEE2E2;color:#991B1B;}
+.po-res{text-align:center;padding:8px 0 14px;}.po-res i{font-size:44px;}.po-res h4{margin:8px 0 4px;font-size:20px;}.po-res p{margin:0;font-size:14px;color:var(--color-text-secondary);}
 .upi-quick .upi-chip:hover{background:var(--color-bg-muted,#F1F5F9);}
 .upi-quick .upi-chip.active{
   background:var(--color-bg-brand-subtle,#ECFDF5);border:1.5px solid var(--color-border-brand,#059669);
@@ -4436,7 +4478,11 @@ body.qp-locked{overflow:hidden;}
             </div>
             <div class="label">DMR Wallet</div>
             <div class="bal" id="w-dmr">—</div>
-            <div class="sub" style="font-size:11.5px;color:var(--text-secondary);">Money transfer wallet</div>
+            <div class="sub" style="font-size:12.5px;">Payout and money transfer only. Separate from Main.</div>
+            <div class="wallet-balance-actions" onclick="event.stopPropagation()">
+              <button type="button" class="btn" id="dmr-request-btn" onclick="openFundForm('dmr')">Request DMR</button>
+              <button type="button" class="btn" id="dmr-payout-btn" onclick="goTo('payout')">Send Payout</button>
+            </div>
           </div>
         </div>
 
@@ -4483,6 +4529,10 @@ body.qp-locked{overflow:hidden;}
 
         <div class="card fund-form" id="fund-form-card">
           <h3 style="margin:0 0 16px;font-size:15px;">Request Fund</h3>
+          <div class="rc-field" id="fund-wallet-field" style="display:none;">
+            <label>Which wallet?</label>
+            <div class="w-opts" id="fund-wallet-opts"></div>
+          </div>
           <div class="rc-field">
             <label>Request To</label>
             <div class="upi-quick" id="fund-recipient-chips">
@@ -4520,6 +4570,7 @@ body.qp-locked{overflow:hidden;}
             <label for="fund-note">Note (optional)</label>
             <textarea id="fund-note" rows="2" style="width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:8px;resize:vertical;font:inherit;box-sizing:border-box;" aria-label="Optional note"></textarea>
           </div>
+          <div class="dmr-note" id="fund-dmr-note" style="display:none;">This goes to your <b>DMR Wallet</b> after approval. It cannot be used for recharge.</div>
           <button class="btn primary block" id="fund-submit-btn" onclick="submitFundRequest()" style="min-height:44px;">Submit Fund Request</button>
         </div>
 
@@ -4621,7 +4672,7 @@ body.qp-locked{overflow:hidden;}
           <div class="nh-hero-vs" id="nh-hero-vs"></div>
           <div class="nh-hero-row">
             <div class="nh-hero-mini"><span>Active retailers</span><b id="nh-hero-active">–</b><small id="nh-hero-active-sub"></small></div>
-            <div class="nh-hero-mini"><span>My balance</span><b id="nh-hero-bal">–</b><small id="nh-hero-bal-sub"></small></div>
+            <div class="nh-hero-mini"><span>My balance</span><b id="nh-hero-bal">–</b><small id="nh-hero-bal-sub"></small><small id="nh-hero-dmr"></small></div>
           </div>
         </div>
         <div class="card net-panel nh-phones-card" id="nh-phones-card" hidden>
@@ -4741,6 +4792,9 @@ body.qp-locked{overflow:hidden;}
         <div class="card net-panel" id="net-panel-transfers" hidden><div id="net-transfers"></div></div>
         <div class="card net-panel" id="net-panel-requests" hidden><div id="net-requests"></div></div>
       </div>
+
+      <!-- Express Payout (owner, 28 Dec 2026): only when the server says it is on for this retailer -->
+      <div class="screen hidden" id="screen-payout"><div class="po-wrap" id="po-body"></div></div>
 
       <div class="screen hidden" id="screen-support">
         <div class="support-page-intro">
@@ -6153,6 +6207,7 @@ function doLogout() {
   localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id");
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
+  state.dmr = { on: false, conf: null }; state.po = null;
   try {
     for (const k of Object.keys(supportApiMissCache)) delete supportApiMissCache[k];
   } catch (_e) {}
@@ -6179,6 +6234,7 @@ function goTo(screen, opts) {
   if (window.qpInstallShow) window.qpInstallShow();
   // API user: no recharge / bill screens (owner, 14 Nov 2026); the server refuses them too
   if (isApiUser() && (screen === "recharge" || screen === "bill")) screen = "dashboard";
+  if (screen === "payout" && !payoutOn()) screen = "wallet";
   // MD / DT: no recharge screens (owner, 24 Oct 2026) - their Home and Reports are network views
   if (isChannelRole()) {
     const chMap = { dashboard: "nethome", recharge: "nethome", transactions: "nethome", reports: "netreports" };
@@ -6199,7 +6255,7 @@ function goTo(screen, opts) {
     recharge: "Recharge",
     transactions: "Transactions", ledger: "Ledger", commission: "Commission Report",
     reports: "Reports", wallet: "Wallet", support: "Support", settings: "Settings", network: "My Network",
-    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill",
+    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill", payout: "Payout",
   };
   document.getElementById("page-title").textContent = titles[screen] || "QuickPay";
 
@@ -6234,6 +6290,7 @@ function goTo(screen, opts) {
     else if (screen === "network") loadNetworkScreen();
     else if (screen === "nethome") loadNetHome();
     else if (screen === "netreports") loadNetReports(opts);
+    else if (screen === "payout") loadPayoutScreen();
   } catch (e) {
     showToast("Something went wrong loading this screen. Please try again.");
   }
@@ -6516,6 +6573,8 @@ function renderQuickActions() {
     sub: "Pay electricity bill", soon: false,
     icon: "ti ti-bolt", tone: "tone-amber",
     onclick: "openService('electricity')" });
+  if (payoutOn()) tiles.push({ label: "Express Payout", short: "Payout", sub: "Send to bank or UPI", icon: "ti ti-building-bank", tone: "tone-blue", onclick: "goTo('payout')" });
+  grid.classList.toggle("four", tiles.length > 3);
 
   grid.innerHTML = tiles.slice(0, 4).map((t) => {
     const sub = '<div class="qa-sub">' + escapeHtml(t.sub || "") + "</div>" + (t.badge || "");
@@ -7638,6 +7697,7 @@ async function loadDashboard() {
       '<div style="padding:16px;">' + Array(3).fill('<div class="skel skel-line" style="width:90%;"></div>').join("") + "</div>";
   }
 
+  dmrLoad(); // independent; never blocks the dashboard
   if (!state.services.length) await loadServices();
   else { renderServiceNav(); renderQuickActions(); }
 
@@ -10934,6 +10994,7 @@ async function loadWalletScreen() {
     if (!isAuthError(e)) showToast("Could not load wallet balance.");
   }
   renderWalletSummary();
+  dmrLoad();
   await Promise.all([
     loadWalletTodaySummary(),
     loadWalletRecentActivity(),
@@ -10990,8 +11051,13 @@ function renderWalletSummary() {
     const dmrVal = Number(state.wallets.dmr) || 0;
     const dmrCard = document.getElementById("wallet-card-dmr");
     const balGrid = document.getElementById("wallet-bal-grid");
-    if (dmrCard) dmrCard.style.display = dmrVal > 0 ? "" : "none";
-    if (balGrid) balGrid.classList.toggle("dmr-hidden", !(dmrVal > 0));
+    const showDmr = dmrVal > 0 || dmrOn();
+    if (dmrCard) dmrCard.style.display = showDmr ? "" : "none";
+    if (balGrid) { balGrid.classList.toggle("dmr-hidden", !showDmr); balGrid.classList.toggle("dmr-on", showDmr); }
+    const poBtn = document.getElementById("dmr-payout-btn");
+    if (poBtn) poBtn.style.display = payoutOn() ? "" : "none";
+    const rqBtn = document.getElementById("dmr-request-btn");
+    if (rqBtn) rqBtn.style.display = dmrOn() ? "" : "none";
     const d = state.wallet.lastUpdated;
     setText("w-last-updated", "Last updated " + d.toLocaleString("en-IN", {
       day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
@@ -11316,7 +11382,7 @@ async function fetchAndRenderFundHistory() {
       const mode = parsed.mode || "—";
       return '<tr onclick="openFundRequestDetails(' + idx + ')">'
         + '<td class="muted">' + escapeHtml(formatDateTime(r.date)) + "</td>"
-        + '<td class="num">' + (r.amount != null ? formatMoney(r.amount) : "—") + "</td>"
+        + '<td class="num">' + (r.amount != null ? formatMoney(r.amount) : "—") + (r.wallet_type === "dmr" ? ' <span class="rc-chip dmr">DMR</span>' : "") + "</td>"
         + '<td>' + escapeHtml(ref) + "</td>"
         + '<td>' + fundStatusBadge(r.state_label) + "</td>"
         + "</tr>";
@@ -11325,7 +11391,7 @@ async function fetchAndRenderFundHistory() {
       const parsed = parseFundNotes(r.notes);
       const ref = r.reference || parsed.utr || "—";
       return '<div class="w-fr-card" onclick="openFundRequestDetails(' + idx + ')">'
-        + '<div class="w-fr-row1"><div><div class="w-fr-main">' + (r.amount != null ? formatMoney(r.amount) : "—") + "</div>"
+        + '<div class="w-fr-row1"><div><div class="w-fr-main">' + (r.amount != null ? formatMoney(r.amount) : "—") + (r.wallet_type === "dmr" ? ' <span class="rc-chip dmr">DMR</span>' : "") + "</div>"
         + '<div class="w-fr-meta">' + escapeHtml(formatDateTime(r.date)) + " · " + escapeHtml(ref) + "</div></div>"
         + fundStatusBadge(r.state_label) + "</div></div>";
     }).join("");
@@ -11450,7 +11516,7 @@ async function submitFundRequest() {
     }
     const reqBody = {
       amount: amount,
-      wallet_type: "main",
+      wallet_type: state.fundReq.wallet === "dmr" ? "dmr" : "main",
       requested_to_id: recipientId,
       payment_mode: payment_mode,
       notes: notes,
@@ -11518,6 +11584,7 @@ function toggleFundForm() {
   card.classList.toggle("show");
   document.getElementById("upi-form-card").classList.remove("show");
   if (opening) {
+    setFundWallet("main");
     setFundType("paid");
     loadFundRecipients();
     card.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -11537,6 +11604,18 @@ function setFundType(t) {
   if (creditNote) creditNote.style.display = isCredit ? "" : "none";
   const btn = document.getElementById("fund-submit-btn");
   if (btn) btn.textContent = isCredit ? "Send Credit Request" : "Submit Fund Request";
+}
+function openFundForm(wallet) {
+  if (!document.getElementById("fund-form-card").classList.contains("show")) toggleFundForm();
+  setFundWallet(wallet);
+}
+function setFundWallet(w) {
+  state.fundReq.wallet = (w === "dmr" && dmrOn()) ? "dmr" : "main";
+  const dmr = state.fundReq.wallet === "dmr";
+  document.getElementById("fund-wallet-field").style.display = dmrOn() ? "" : "none";
+  document.getElementById("fund-wallet-opts").innerHTML = walletOpts(state.fundReq.wallet, "setFundWallet", "Recharge, bills", "Payout, transfer");
+  document.getElementById("fund-dmr-note").style.display = dmr ? "" : "none";
+  document.getElementById("fund-submit-btn").classList.toggle("dmr", dmr);
 }
 function setFundRecipient(id) {
   state.fundReq.recipientId = id;
@@ -13478,9 +13557,253 @@ async function netCall(path, body) {
   const res = await fetch(API_BASE + "/api/channel" + path, opts);
   const data = await res.json().catch(() => null);
   if (res.status === 200 && data && data.status === "success") return data;
-  throw new Error((data && data.message) || "Something went wrong. Try again.");
+  throw new Error(plainError(data && data.message) || "Something went wrong. Try again.");
 }
 function netMoney(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+
+/* ===== DMR wallet + Express Payout (owner, 28 Dec 2026) =====
+   DMR is bought separately and used only for finance services. Everything here stays
+   hidden until the server says it is on, so an older server changes nothing. */
+state.dmr = { on: false, conf: null };
+state.po = null;
+function dmrOn() { return !!state.dmr.on; }
+function payoutOn() { return !!(state.dmr.conf && state.dmr.conf.enabled) && !isChannelRole(); }
+// Two money entries on one wallet at the same moment: the server cancels one fully; the person only needs to try again.
+function plainError(m) { return /serialize access|concurrent update|deadlock/i.test(m || "") ? "Another entry was running on this wallet. Nothing was sent. Please try again." : m; }
+function newRef() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random(); }
+function walletOpts(on, fn, mainText, dmrText, dmrOff) {
+  return [["main", "Main", mainText], ["dmr", "DMR", dmrText]].map(([k, l, t]) =>
+    '<button type="button" class="w-opt ' + k + (on === k ? " on" : "") + '" aria-pressed="' + (on === k) + '"' + (k === "dmr" && dmrOff ? " disabled" : "")
+    + ' onclick="' + fn + "('" + k + "')\"><b>" + l + "</b><small>" + escapeHtml(t) + "</small></button>").join("");
+}
+async function poCall(path, body) {
+  const opts = body === undefined ? { headers: authHeaders() }
+    : { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()), body: JSON.stringify(body) };
+  const res = await fetch(API_BASE + "/api/payout" + path, opts);
+  if (res.status === 401) { handleAuthFailure(); throw new Error("Please log in again."); }
+  const data = await res.json().catch(() => null);
+  if (data && data.status === "success") return data;
+  const text = (data && data.message) || "";
+  const err = new Error(plainError(text) || "Something went wrong. Try again.");
+  err.refused = !!data && res.status < 500 && plainError(text) === text;  // the server answered "no": nothing was sent
+  throw err;
+}
+async function dmrLoad() {
+  const token = state.token;
+  if (!token || isApiUser()) return;
+  try {
+    let on, conf = null;
+    if (isChannelRole()) on = !!(await netCall("/summary")).dmr_on;
+    else {
+      const res = await fetch(API_BASE + "/api/payout/config", { headers: authHeaders() });
+      if (res.status === 200) conf = await res.json();
+      on = !!(conf && conf.enabled);
+    }
+    if (state.token !== token) return;   // another account logged in meanwhile
+    state.dmr = { on: on, conf: conf };
+  } catch (e) { return; }
+  renderQuickActions(); renderWalletSummary();
+}
+
+const PO_STATE = { sending: "Sending", pending: "Pending", manual_review: "Being checked", success: "Success", failed: "Failed", returned: "Returned" };
+function poOpen(t) { return ["sending", "pending", "manual_review"].includes(t.state); }
+function poName(b) { return b.verified_name || b.name; }
+function poBadge(t) { return '<span class="po-st ' + t.state + '">' + (PO_STATE[t.state] || t.state) + "</span>"; }
+async function loadPayoutScreen() {
+  state.po = state.po || { bens: [], list: [], sel: null, mode: "", amount: "", quote: null, refs: {} };
+  const box = document.getElementById("po-body");
+  if (!state.po.bens.length) box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
+  try {
+    const [conf, b, t] = await Promise.all([poCall("/config"), poCall("/beneficiaries"), poCall("/transfers")]);
+    state.dmr = { on: !!conf.enabled, conf: conf };
+    state.po.bens = b.beneficiaries; state.po.list = t.transfers;
+    const ok = b.beneficiaries.filter((x) => x.state === "verified");
+    if (!ok.some((x) => x.id === state.po.sel)) state.po.sel = ok.length ? ok[0].id : null;
+    renderPayout();
+  } catch (e) {
+    box.innerHTML = '<div class="card po-card"><p>' + escapeHtml(e.message) + '</p><button type="button" class="btn block" onclick="loadPayoutScreen()">Try again</button></div>';
+  }
+}
+function poModes(b) { return state.dmr.conf.modes.filter((m) => (m === "upi") === (b.kind === "upi")); }
+function renderPayout() {
+  const c = state.dmr.conf, po = state.po, b = po.bens.find((x) => x.id === po.sel);
+  let html = '<div class="po-bal"><span><i class="ti ti-building-bank" aria-hidden="true"></i> DMR Wallet</span><b>' + formatMoney(c.wallet_balance) + "</b></div>";
+  if (!c.enabled) html += '<div class="card po-card">Express Payout is not switched on for your account. Please contact QuickPay.</div>';
+  else if (!c.pin_set) {
+    html += '<div class="card po-card"><h3 style="margin:0 0 6px;font-size:16px">Set your payout PIN</h3><p class="hint" style="margin:0 0 12px">You need this 4-digit PIN for every payout. Do not share it.</p>'
+      + '<div class="settings-field"><label for="po-pw">App login password</label><input id="po-pw" type="password" autocomplete="current-password"></div>'
+      + '<div class="settings-field net-pin"><label for="po-n1">New 4-digit PIN</label><input id="po-n1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+      + '<div class="settings-field net-pin"><label for="po-n2">Type the PIN again</label><input id="po-n2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+      + '<div class="field-error" id="po-pin-err"></div><button type="button" class="btn primary block dmr" id="po-pin-btn" onclick="poSetPin()">Save PIN</button></div>';
+  } else if (!b) {
+    html += '<div class="card po-card"><h3 style="margin:0 0 6px;font-size:16px">Who do you want to pay?</h3><p class="hint" style="margin:0 0 12px">Add the bank account or UPI ID. We check the name with the bank first ('
+      + netMoney(c.verify_charge) + ' from DMR).</p>' + (po.bens.length ? '<button type="button" class="btn block" style="margin-bottom:8px" onclick="poPick()">Choose from my list</button>' : "")
+      + '<button type="button" class="btn primary block dmr" onclick="poAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Add account</button></div>';
+  } else {
+    const modes = poModes(b);
+    if (!modes.includes(po.mode)) po.mode = modes[0] || "";
+    html += '<div class="card po-card"><div class="po-to"><div><small>Send to</small><b>' + escapeHtml(poName(b)) + "</b><small>" + escapeHtml(b.destination)
+      + '</small><small class="po-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> Name checked with bank</small></div><button type="button" class="po-link" onclick="poPick()">Change</button></div></div>'
+      + '<div class="card po-card">' + (!modes.length ? '<div class="dmr-warn">' + (b.kind === "upi" ? "UPI" : "Bank") + " payout is not available right now.</div>" : "")
+      + (modes.length > 1 ? '<div class="upi-quick" style="margin-top:0">' + modes.map((m) => '<button type="button" class="upi-chip' + (m === po.mode ? " active" : "") + '" onclick="state.po.mode=\'' + m + "';renderPayout()\">" + m.toUpperCase() + "</button>").join("") + "</div>" : "")
+      + '<div class="rc-field"><label for="po-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="po-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escapeHtml(String(po.amount)) + '" oninput="poAmount(this.value)"></div>'
+      + '<div class="hint">' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + (modes.length === 1 ? " by " + modes[0].toUpperCase() : "") + " · you can still send " + netMoney(c.left_today) + ' today</div></div><div id="po-sum"></div>'
+      + '<div class="settings-field net-pin"><label for="po-pin">4-digit PIN</label><input id="po-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+      + '<div class="field-error" id="po-err"></div><button type="button" class="btn primary block dmr" id="po-btn" onclick="poSend()"></button></div>';
+  }
+  html += '<div class="card po-card"><div class="po-to" style="align-items:center"><h3 style="margin:0;font-size:15px">Recent payouts</h3><button type="button" class="po-link" onclick="loadPayoutScreen()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button></div>'
+    + (po.list.length ? po.list.map((t) => '<button type="button" class="po-row" onclick="poShow(' + t.id + ')"><span><b>' + (t.kind === "verify" ? "Account check · " : "") + escapeHtml(poName(t.beneficiary)) + "</b><small>"
+      + escapeHtml(poWhen(t.date) + " · " + (t.utr ? "UTR " + t.utr : t.name)) + '</small></span><span class="r"><b>' + formatMoney(t.kind === "verify" ? t.charge : t.amount) + "</b>" + poBadge(t) + "</span></button>").join("")
+      : '<div class="hint">No payouts yet.</div>') + "</div>";
+  document.getElementById("po-body").innerHTML = html;
+  if (document.getElementById("po-btn")) poSum();
+}
+function poWhen(d) { try { return new Date(d.replace(" ", "T") + "Z").toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return d; } }
+async function poSetPin() {
+  const n1 = document.getElementById("po-n1").value, n2 = document.getElementById("po-n2").value, pw = document.getElementById("po-pw").value;
+  hideFieldError("po-pin-err");
+  if (!pw) return showFieldError("po-pin-err", "Enter your app login password.");
+  if (!/^\d{4}$/.test(n1)) return showFieldError("po-pin-err", "PIN must be 4 digits.");
+  if (n1 !== n2) return showFieldError("po-pin-err", "The two PINs do not match.");
+  const btn = document.getElementById("po-pin-btn"); btn.disabled = true;
+  try { await poCall("/pin", { password: pw, new_pin: n1 }); showToast("PIN saved.", "success"); loadPayoutScreen(); }
+  catch (e) { showFieldError("po-pin-err", e.message); btn.disabled = false; }
+}
+let poTimer = null;
+function poAmount(v) {
+  state.po.amount = v; state.po.quote = null; poSum();
+  clearTimeout(poTimer); poTimer = setTimeout(poQuote, 350);
+}
+async function poQuote() {
+  const po = state.po, amt = po.amount, mode = po.mode;
+  if (!poAmountOk()) return;
+  try {
+    const q = await poCall("/quote?amount=" + encodeURIComponent(amt) + "&mode=" + mode);
+    if (state.po === po && po.amount === amt && po.mode === mode) { po.quote = Object.assign(q, { mode: mode }); poSum(); }
+  } catch (e) { if (state.po === po && document.getElementById("po-err")) showFieldError("po-err", e.message); }
+}
+function poAmountOk() {
+  const a = Number(state.po.amount), c = state.dmr.conf;
+  return a >= c.min_amount && a <= c.max_amount;
+}
+function poSum() {
+  const po = state.po, c = state.dmr.conf, box = document.getElementById("po-sum"), btn = document.getElementById("po-btn");
+  if (!box || !btn) return;
+  const b = po.bens.find((x) => x.id === po.sel), a = Number(po.amount), q = po.quote && po.quote.mode === po.mode ? po.quote : null;
+  let html = "", ready = false;
+  if (po.amount !== "" && !poAmountOk()) html = '<div class="dmr-warn" style="margin:0 0 14px">Amount must be from ' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + ".</div>";
+  else if (a > c.left_today) html = '<div class="dmr-warn" style="margin:0 0 14px">You can send only ' + netMoney(c.left_today) + " more today.</div>";
+  else if (q) {
+    const left = c.wallet_balance - q.total;
+    html = '<div class="po-sum"><div><span>Payout</span><b>' + formatMoney(q.amount) + "</b></div><div><span>Charge</span><b>" + formatMoney(q.charge) + '</b></div><div class="tot"><span style="color:inherit">Cut from DMR Wallet</span><b>' + formatMoney(q.total) + "</b></div>"
+      + (left >= 0 ? "<div><span>DMR balance after this</span><b>" + formatMoney(left) + "</b></div>" : "") + "</div>"
+      + (left < 0 ? '<div class="dmr-warn" style="margin:0 0 14px">DMR balance is ' + netMoney(-left) + " short. Request DMR balance first.</div>" : "");
+    ready = left >= 0;
+  } else if (po.amount !== "") { if (!po.asked || po.asked !== po.amount + po.mode) { po.asked = po.amount + po.mode; clearTimeout(poTimer); poTimer = setTimeout(poQuote, 350); } }
+  box.innerHTML = html;
+  if (po.busy) return;
+  btn.disabled = !ready;
+  btn.textContent = ready ? "Send " + netMoney(a) + " to " + poName(b) : "Send";
+}
+async function poSend() {
+  const po = state.po, pin = document.getElementById("po-pin").value, btn = document.getElementById("po-btn");
+  hideFieldError("po-err");
+  if (!/^\d{4}$/.test(pin)) return showFieldError("po-err", "Enter your 4-digit PIN.");
+  if (po.busy) return;
+  // Same person + amount + type keeps one reference until the server has answered: a retry never pays twice.
+  const key = [po.sel, Number(po.amount), po.mode].join("|");
+  if (!po.refs[key]) po.refs[key] = newRef();
+  po.busy = true; btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    const r = await poCall("/transfers", { beneficiary_id: po.sel, amount: Number(po.amount), mode: po.mode, pin: pin, client_ref: po.refs[key] });
+    delete po.refs[key]; po.amount = ""; po.quote = null; po.asked = ""; po.busy = false;
+    poResult(r.transfer); loadPayoutScreen();
+  } catch (e) {
+    po.busy = false;
+    if (e.refused) { document.getElementById("po-pin").value = ""; showFieldError("po-err", e.message); poSum(); }
+    else {
+      try { po.list = (await poCall("/transfers")).transfers; if (state.po === po) renderPayout(); } catch (e2) {}
+      if (!document.getElementById("po-err")) return;
+      showFieldError("po-err", "We could not confirm this payout. Check Recent payouts below. If it is not there, press Send again - it will not be paid twice.");
+      poSum();
+    }
+  }
+}
+function poShow(id) { const t = state.po.list.find((x) => x.id === id); if (t) poResult(t); }
+function poResult(t) {
+  const good = t.state === "success", bad = t.state === "failed" || t.state === "returned", verify = t.kind === "verify";
+  const named = verify && good && t.beneficiary.state !== "verified";
+  const head = verify ? (named ? "Name not found" : good ? "Account checked" : bad ? "Check failed" : "Checking with the bank") : good ? "Payout successful" : t.state === "returned" ? "Returned by bank" : bad ? "Payout failed" : "Payout is pending";
+  const text = bad ? formatMoney(t.total) + " is back in your DMR Wallet." : named ? "The bank did not give a name. Please check the account number." : good ? "" : "The bank has not confirmed yet. Do not send it again - this page updates by itself.";
+  const row = (a, b) => b ? "<div><span>" + a + "</span><b>" + escapeHtml(b) + "</b></div>" : "";
+  netSheet(verify ? "Account check" : "Express Payout",
+    '<div class="po-res"><i class="ti ti-' + (good && !named ? "circle-check" : bad || named ? "x" : "clock") + '" style="color:' + (good && !named ? "#15803D" : bad || named ? "#B91C1C" : "#B45309") + '" aria-hidden="true"></i><h4>' + head + "</h4><p>" + escapeHtml(text) + "</p></div>"
+    + '<div class="po-sum">' + row("To", poName(t.beneficiary)) + row("Account", t.beneficiary.destination) + (verify ? "" : row("Amount", formatMoney(t.amount))) + row("Charge", formatMoney(t.charge))
+    + row("UTR", t.utr) + row("Payout No.", t.name) + row("Date", poWhen(t.date)) + (bad ? row("Reason", t.message) : "") + "</div>"
+    + '<button type="button" class="btn block" onclick="closeNetSheet()">Close</button><span id="po-live" data-id="' + t.id + '" hidden></span>');
+  if (poOpen(t)) poWatch(t.id, 0);
+}
+function poWatch(id, n) {
+  // asks again while this result is open: 24 times, every 5 seconds
+  setTimeout(async () => {
+    const live = document.getElementById("po-live"), sheet = document.getElementById("net-sheet");
+    if (!live || Number(live.dataset.id) !== id || sheet.hasAttribute("hidden") || n >= 24 || !state.po) return;
+    try {
+      const t = (await poCall("/transfers/" + id)).transfer;
+      if (document.getElementById("po-live") !== live || sheet.hasAttribute("hidden")) return;
+      if (!poOpen(t)) { poResult(t); loadPayoutScreen(); return; }
+    } catch (e) {}
+    poWatch(id, n + 1);
+  }, 5000);
+}
+function poPick() {
+  const c = state.dmr.conf;
+  netSheet("Send to", state.po.bens.map((b) => '<button type="button" class="po-row" onclick="' + (b.state === "verified" ? "poSelect(" + b.id + ")" : "poCheck(" + b.id + ")") + '"><span><b>' + escapeHtml(poName(b)) + "</b><small>" + escapeHtml(b.destination) + "</small>"
+      + (b.state === "verified" ? '<small class="po-ok">Name checked</small>' : b.state === "failed" ? '<small class="po-bad">Name not found. Tap to check again</small>' : "<small>Tap to check the name (" + netMoney(c.verify_charge) + ")</small>")
+      + '</span><span class="r"><i class="ti ti-chevron-right" aria-hidden="true"></i></span></button>').join("")
+    + '<button type="button" class="btn primary block dmr" style="margin-top:12px" onclick="poAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Add account</button>');
+}
+function poSelect(id) { state.po.sel = id; state.po.quote = null; state.po.asked = ""; closeNetSheet(); renderPayout(); }
+function poAdd(kind) {
+  const bank = state.dmr.conf.modes.some((m) => m !== "upi"), upi = state.dmr.conf.modes.includes("upi");
+  kind = kind || (bank ? "bank" : "upi");
+  const f = (id, l, extra) => '<div class="settings-field"><label for="' + id + '">' + l + '</label><input id="' + id + '" autocomplete="off" ' + extra + "></div>";
+  netSheet("Add account",
+    (bank && upi ? '<div class="upi-quick" style="margin-top:0">' + [["bank", "Bank account"], ["upi", "UPI ID"]].map(([k, l]) => '<button type="button" class="upi-chip' + (k === kind ? " active" : "") + '" onclick="poAdd(\'' + k + "')\">" + l + "</button>").join("") + "</div>" : "")
+    + f("po-b-name", "Account holder's name", 'maxlength="80"')
+    + (kind === "bank" ? f("po-b-ac", "Account number", 'inputmode="numeric" maxlength="20"') + f("po-b-ac2", "Account number again", 'inputmode="numeric" maxlength="20"') + f("po-b-ifsc", "IFSC", 'maxlength="11" placeholder="SBIN0001234" style="text-transform:uppercase"')
+      : f("po-b-vpa", "UPI ID", 'inputmode="email" autocapitalize="none" placeholder="name@bank"'))
+    + '<div class="field-error" id="po-b-err"></div><button type="button" class="btn primary block dmr" id="po-b-btn">Save and check name</button>');
+  document.getElementById("po-b-btn").onclick = async (ev) => {
+    const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+    hideFieldError("po-b-err");
+    if (kind === "bank" && v("po-b-ac") !== v("po-b-ac2")) return showFieldError("po-b-err", "The two account numbers do not match.");
+    ev.target.disabled = true;
+    try {
+      const r = await poCall("/beneficiaries", { kind: kind, name: v("po-b-name"), account_number: v("po-b-ac"), ifsc: v("po-b-ifsc"), vpa: v("po-b-vpa") });
+      state.po.bens.unshift(r.beneficiary); poCheck(r.beneficiary.id);
+    } catch (e) { showFieldError("po-b-err", e.message); ev.target.disabled = false; }
+  };
+}
+function poCheck(id) {
+  const b = state.po.bens.find((x) => x.id === id), ref = newRef();
+  netSheet("Check the name",
+    '<div class="po-sum"><div><span>Account</span><b>' + escapeHtml(b.destination) + '</b></div><div class="tot"><span style="color:inherit">Cut from DMR Wallet</span><b>' + formatMoney(state.dmr.conf.verify_charge) + "</b></div></div>"
+    + '<div class="hint" style="margin-bottom:12px">The bank tells us the account holder\'s name. If the check fails, the charge comes back.</div>'
+    + '<div class="settings-field net-pin"><label for="po-c-pin">4-digit PIN</label><input id="po-c-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+    + '<div class="field-error" id="po-c-err"></div><button type="button" class="btn primary block dmr" id="po-c-btn">Check name</button>');
+  document.getElementById("po-c-btn").onclick = async (ev) => {
+    const pin = document.getElementById("po-c-pin").value;
+    hideFieldError("po-c-err");
+    if (!/^\d{4}$/.test(pin)) return showFieldError("po-c-err", "Enter your 4-digit PIN.");
+    ev.target.disabled = true; ev.target.textContent = "Checking…";
+    try {
+      const r = await poCall("/beneficiaries/" + id + "/verify", { pin: pin, client_ref: ref });
+      if (r.transfer.beneficiary.state === "verified") state.po.sel = id;
+      poResult(r.transfer); loadPayoutScreen();
+    } catch (e) { showFieldError("po-c-err", e.message); ev.target.disabled = false; ev.target.textContent = "Check name"; }
+  };
+}
 
 async function loadNetworkScreen() {
   if (!isChannelRole()) { goTo("dashboard"); return; }
@@ -13501,7 +13824,7 @@ function renderNetKpis() {
   if (!s) return;
   // owner 9 Dec 2026: today's numbers live on Home; here only the balance you send from
   document.getElementById("net-kpis").innerHTML =
-    '<div class="net-strip-main"><span>My balance</span><b>' + netMoney(s.balance) + "</b></div>"
+    '<div class="net-strip-main"><span>My balance</span><b>' + netMoney(s.balance) + "</b>" + (s.dmr_on ? '<span>DMR <b style="display:inline;font-size:15px">' + netMoney(s.dmr_balance) + "</b></span>" : "") + "</div>"
     + '<div class="net-strip-side"><b>' + s.retailer_count + (s.network_count > s.retailer_count ? " + " + (s.network_count - s.retailer_count) + " DT" : "") + "</b><span>retailers</span>"
     + '<button type="button" class="net-strip-add" onclick="openNetAddRetailer()"><i class="ti ti-user-plus" aria-hidden="true"></i> Add retailer</button></div>';
   const c = document.getElementById("net-req-count");
@@ -13688,22 +14011,29 @@ function openNetSetPin(after) {
   };
 }
 
-function openNetSend(pid) {
+function openNetSend(pid, wallet, amount) {
   const p = state.net.people.find((x) => x.id === pid);
   const s = state.net.summary;
   if (!p || !s) return;
-  if (!s.pin_set) { openNetSetPin(() => openNetSend(pid)); return; }
+  if (!s.pin_set) { openNetSetPin(() => openNetSend(pid, wallet, amount)); return; }
+  const dmr = wallet === "dmr" && !!s.dmr_on && !!p.dmr_ok, word = dmr ? " DMR" : "";
+  const mine = dmr ? s.dmr_balance : s.balance;
   const quick = [500, 1000, 2000, 5000].filter((a) => a <= s.max_transfer);
+  state.net.sendTo = pid;
   netSheet("Send balance",
     '<div class="net-row" style="padding-top:0"><div class="net-main"><div class="net-name">' + escapeHtml(p.name) + '</div><div class="net-sub">' + escapeHtml(p.mobile)
-      + " · balance " + netMoney(p.balance) + "</div></div></div>"
+      + (s.dmr_on ? " · Main " + netMoney(p.balance) + " · DMR " + netMoney(p.dmr_balance) : " · balance " + netMoney(p.balance)) + "</div></div></div>"
+    + (s.dmr_on ? '<div class="settings-field" style="margin-bottom:6px"><label>Send from which wallet?</label></div><div class="w-opts">'
+        + walletOpts(dmr ? "dmr" : "main", "netSendWallet", "You have " + netMoney(s.balance), p.dmr_ok ? "You have " + netMoney(s.dmr_balance) : "Payout is off for this shop", !p.dmr_ok) + "</div>" : "")
     + '<div class="settings-field"><label>Amount (max ' + netMoney(s.max_transfer) + ")</label><input id=\"net-amt\" type=\"number\" inputmode=\"numeric\" min=\"1\" step=\"1\"></div>"
     + '<div class="net-quick">' + quick.map((a) => '<button type="button" onclick="document.getElementById(\'net-amt\').value=' + a + '">₹' + a + "</button>").join("") + "</div>"
+    + (dmr ? '<div class="dmr-note"><b>Your DMR → their DMR Wallet.</b> Works for payout and money transfer, not for recharge.</div>' : "")
     + '<div class="settings-field net-pin"><label>Transaction PIN</label><input id="net-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
-    + '<div class="hint">Your balance: ' + netMoney(s.balance) + '. Money moves instantly. Only QuickPay admin can reverse a transfer.</div>'
-    + '<div class="field-error" id="net-send-err"></div><button type="button" class="btn primary block" id="net-send-btn">Send</button>'
+    + '<div class="hint">Your' + word + " balance: " + netMoney(mine) + '. Money moves instantly. Only QuickPay admin can reverse a transfer.</div>'
+    + '<div class="field-error" id="net-send-err"></div><button type="button" class="btn primary block' + (dmr ? " dmr" : "") + '" id="net-send-btn">Send' + word + "</button>"
     + '<button type="button" class="btn block" style="margin-top:8px" onclick="openNetSetPin()">Forgot / change PIN</button>');
-  const ref = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();
+  if (amount) document.getElementById("net-amt").value = amount;
+  const ref = newRef();
   document.getElementById("net-send-btn").onclick = async (ev) => {
     const amt = Number(document.getElementById("net-amt").value), pin = document.getElementById("net-pin").value;
     hideFieldError("net-send-err");
@@ -13712,16 +14042,20 @@ function openNetSend(pid) {
     if (!/^\d{4}$/.test(pin)) return showFieldError("net-send-err", "Enter your 4-digit PIN.");
     ev.target.disabled = true; ev.target.textContent = "Sending…";
     try {
-      const r = await netCall("/transfer", { to_partner_id: pid, amount: amt, pin: pin, client_ref: ref });
-      s.balance = r.balance; p.balance = r.receiver_balance; p.low = p.role === "retailer" && p.balance < 500;
+      const body = { to_partner_id: pid, amount: amt, pin: pin, client_ref: ref };
+      if (dmr) body.wallet = "dmr";
+      const r = await netCall("/transfer", body);
+      if (dmr) { s.dmr_balance = r.balance; p.dmr_balance = r.receiver_balance; }
+      else { s.balance = r.balance; p.balance = r.receiver_balance; p.low = p.role === "retailer" && p.balance < 500; }
       closeNetSheet(); renderNetKpis(); renderNetPeople();
-      showToast(netMoney(amt) + " sent to " + p.name + ".", "success", 5000);
+      showToast(netMoney(amt) + word + " sent to " + p.name + ".", "success", 5000);
     } catch (e) {
       showFieldError("net-send-err", e.message);
-      ev.target.disabled = false; ev.target.textContent = "Send";
+      ev.target.disabled = false; ev.target.textContent = "Send" + word;
     }
   };
 }
+function netSendWallet(w) { openNetSend(state.net.sendTo, w, document.getElementById("net-amt").value); }
 
 async function loadNetTransfers() {
   const box = document.getElementById("net-transfers");
@@ -13736,7 +14070,7 @@ async function loadNetTransfers() {
     const st = label[t.reverse_state] ? " · " + label[t.reverse_state] : "";
     const btn = t.reverse_state === "none"
       ? '<button type="button" class="btn sm" onclick="netReverse(' + t.id + ')">Reverse?</button>' : "";
-    return '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(t.to) + (t.source === "auto" ? '<span class="net-tag">AUTO</span>' : "") + '</div><div class="net-sub">'
+    return '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(t.to) + (t.source === "auto" ? '<span class="net-tag">AUTO</span>' : "") + (t.wallet === "dmr" ? '<span class="net-tag dmr">DMR</span>' : "") + '</div><div class="net-sub">'
       + escapeHtml(when + st) + "</div></div><div class=\"net-bal\">" + netMoney(t.amount) + "</div>" + btn + "</div>";
   }).join("");
 }
@@ -13763,13 +14097,17 @@ function renderNetRequests() {
   setText("nh-tile-req-sub", list.length ? netMoney(total) + " waiting" : "nothing waiting");
   const tile = document.getElementById("nh-tile-req");
   if (tile) tile.classList.toggle("alert", list.length > 0);
+  const sm = state.net.summary || {};
+  const short = (r) => r.wallet === "dmr" ? Math.max(0, r.amount - (sm.dmr_balance || 0)) : 0;
   const html = !list.length ? '<div class="net-empty">No pending fund requests.</div>' : list.map((r) => '<div class="rq"><div class="rq-top"><div class="rc-av sm" aria-hidden="true">' + escapeHtml(rtInitials(r.from)) + '</div><div class="rq-who"><div class="rc-name">' + escapeHtml(r.from) + "</div>"
     + '<div class="rc-sub">' + (netTelOk(r.mobile) ? '<span class="rc-mob">' + r.mobile + "</span>" : "") + (r.mode ? '<span class="rc-chip' + (r.mode === "credit" ? " warn" : "") + '">' + escapeHtml(r.mode) + "</span>" : "")
+    + (sm.dmr_on || r.wallet === "dmr" ? (r.wallet === "dmr" ? '<span class="rc-chip dmr">DMR</span>' : '<span class="rc-chip main">Main</span>') : "")
     + (r.can_approve ? "" : '<span class="rc-chip">admin only</span>') + "</div></div>"
     + '<div class="rq-amt">' + netMoney(r.amount) + "</div></div>"
+    + (short(r) ? '<div class="dmr-warn">Your DMR balance is ' + netMoney(short(r)) + " short. Take DMR balance from QuickPay first.</div>" : "")
     + '<div class="rc-act">' + netCallBtn(r.mobile, r.from)
     + '<button type="button" class="rc-btn" onclick="netReject(' + r.id + ')"><i class="ti ti-x" aria-hidden="true"></i> Reject</button>'
-    + (r.can_approve ? '<button type="button" class="rc-btn ok" onclick="netApprove(' + r.id + ')"><i class="ti ti-check" aria-hidden="true"></i> Approve</button>' : "")
+    + (r.can_approve && !short(r) ? '<button type="button" class="rc-btn ok" onclick="netApprove(' + r.id + ')"><i class="ti ti-check" aria-hidden="true"></i> Approve</button>' : "")
     + "</div></div>").join("");
   ["net-requests", "nh-req"].forEach((id) => { const b = document.getElementById(id); if (b) b.innerHTML = html; });
 }
@@ -13778,13 +14116,13 @@ function netApprove(rid) {
   const r = state.net.requests.find((x) => x.id === rid);
   if (!state.net.summary.pin_set) { openNetSetPin(() => netApprove(rid)); return; }
   netSheet("Approve request",
-    '<div class="hint">' + netMoney(r.amount) + " goes from your balance to " + escapeHtml(r.from) + ".</div>"
+    '<div class="hint">' + netMoney(r.amount) + " goes from your " + (r.wallet === "dmr" ? "DMR " : "") + "balance to " + escapeHtml(r.from) + ".</div>"
     + '<div class="settings-field net-pin"><label>Transaction PIN</label><input id="net-ap-pin" type="password" inputmode="numeric" maxlength="4"></div>'
     + '<div class="field-error" id="net-ap-err"></div><button type="button" class="btn primary block" id="net-ap-btn">Approve</button>');
   document.getElementById("net-ap-btn").onclick = async () => {
     try {
       const res = await netCall("/fund-requests/" + rid + "/approve", { pin: document.getElementById("net-ap-pin").value });
-      state.net.summary.balance = res.balance; state.net.summary.pending_requests = Math.max(0, state.net.summary.pending_requests - 1);
+      state.net.summary[res.wallet === "dmr" ? "dmr_balance" : "balance"] = res.balance; state.net.summary.pending_requests = Math.max(0, state.net.summary.pending_requests - 1);
       state.net.requests = state.net.requests.filter((x) => x.id !== rid);
       closeNetSheet(); renderNetKpis(); renderNetRequests(); showToast("Approved.", "success");
     } catch (e) { showFieldError("net-ap-err", e.message); }
@@ -14209,6 +14547,8 @@ function renderNetHome(d) {
   setText("nh-hero-active", d.active_today + " / " + d.retailers);
   setText("nh-hero-active-sub", d.recharges_today + " recharges today");
   setText("nh-hero-bal", netMoney(d.balance));
+  state.dmr.on = !!d.dmr_on;
+  setText("nh-hero-dmr", d.dmr_on ? "DMR " + netMoney(d.dmr_balance) : "");
   setText("nh-hero-bal-sub", "Given today " + netMoney(d.given_today));
   const empty = (t) => '<div class="net-empty">' + t + "</div>";
   // MD: distributors tile + list
@@ -14580,7 +14920,7 @@ function renderNrTransfers(d) {
   setText("nr-label", d.label + (state.nr.treceiver ? " · " + state.nr.treceiver.name : ""));
   const k = (label, val, sub) => '<div class="net-kpi"><span>' + label + "</span><b>" + val + "</b>" + (sub || "") + "</div>";
   document.getElementById("nr-kpis").innerHTML =
-    k("Total given", netMoney(t.amount), "<small>" + t.count + " transfers · " + t.receivers + " shops</small>")
+    k("Total given", netMoney(t.amount), "<small>" + t.count + " transfers · " + t.receivers + " shops</small>" + (t.dmr ? "<small>DMR " + netMoney(t.dmr) + " · Main " + netMoney(t.amount - t.dmr) + "</small>" : ""))
     + k("By hand", netMoney(t.manual)) + k("Auto Sale", netMoney(t.auto))
     + k("Fund requests", netMoney(t.request), "<small>approved by you</small>")
     + k("Reversed", netMoney(t.reversed), "<small>not counted</small>");
@@ -14602,6 +14942,7 @@ function renderNrTransfers(d) {
     const note = r.reversed ? " · Reversed" : (r.reverse_state === "requested" ? " · Reverse requested" : "");
     return '<div class="net-row"' + (r.reversed ? ' style="opacity:.55"' : "") + '><div class="net-main"><div class="net-name">' + escapeHtml(r.to)
       + (r.kind === "auto" ? '<span class="net-tag auto">AUTO</span>' : r.kind === "request" ? '<span class="net-tag">REQUEST</span>' : "")
+      + (r.wallet === "dmr" ? '<span class="net-tag dmr">DMR</span>' : "")
       + '</div><div class="net-sub">' + escapeHtml(nrWhen(r.at) + " · " + how + (r.mode ? " (" + r.mode + ")" : "") + note) + '</div></div><div class="net-bal">'
       + (r.reversed ? "<s>" + netMoney(r.amount) + "</s>" : netMoney(r.amount)) + "</div>"
       + ((r.kind === "manual" || r.kind === "auto") && !r.reversed && !r.reverse_state && /^t\d+$/.test(String(r.id))
