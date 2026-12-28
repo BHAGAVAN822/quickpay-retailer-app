@@ -3236,7 +3236,10 @@ body.on-home .wallet-pill{display:none !important;}
 .dth-info-row + .dth-info-row{border-top:1px solid var(--color-border-default,#e2e8f0);}
 .dth-info-row .k{color:var(--color-text-muted,#64748b);}
 .dth-info-row .v{font-weight:600;text-align:right;}
-.dth-info-row .v.low{color:#B91C1C;}
+.dth-info-row .k{flex:none;}
+.dth-info-row .v{min-width:0;overflow-wrap:anywhere;}
+.dth-info-row .v.low,.dth-info-row .v .low{color:#B91C1C;}
+.dth-info-row .v .ok{color:#15803D;}
 .dth-info-tag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#FEF2F2;color:#B91C1C;}
 .dth-info-foot{margin-top:12px;font-size:12px;color:var(--color-text-muted,#64748b);}
 .dth-info-refresh{margin-top:16px;padding-top:14px;border-top:1px dashed var(--color-border-default,#e2e8f0);}
@@ -8594,8 +8597,10 @@ function closePlansSheet() {
 }
 
 /* ===== DTH Info: customer details from Plan Connect (GET /api/dth-info) =====
-   In place of Browse Plans on the DTH screen: name, balance, next recharge date;
-   asks the server once per operator + number (server reuses it for 10 min). */
+   In place of Browse Plans on the DTH screen: name, balance, next recharge date,
+   and monthly recharge / status / plan where the provider sends them. Every open
+   asks our server, which answers from today's stored details; it uses a new paid
+   hit only when the number was recharged after that (owner, 28 Dec 2026). */
 state.dthInfo = {};   // "OP|number" -> "loading" | {ok, body|message}
 function dthInfoKey() { return (state.rc.operator || "") + "|" + (state.rc.mobile || ""); }
 function currentDthInfo() { return state.dthInfo[dthInfoKey()]; }
@@ -8608,6 +8613,9 @@ function dthInfoHtml(b) {
     row("Current balance", '<span class="' + (isFinite(bal) && bal < 50 ? "low" : "") + '">₹' + escapeHtml(b.balance) + "</span>");
   }
   if (b.next_recharge_date) row("Next recharge date", escapeHtml(b.next_recharge_date), b.next_recharge_date_passed ? '<span class="dth-info-tag">Date passed</span>' : "");
+  if (b.monthly_recharge) row("Monthly recharge", "₹" + escapeHtml(b.monthly_recharge));
+  if (b.customer_status) row("Status", '<span class="' + (/^active$/i.test(b.customer_status) ? "ok" : "low") + '">' + escapeHtml(b.customer_status) + "</span>");
+  if (b.plan) row("Plan", escapeHtml(b.plan));
   let html = '<div class="dth-info-name"><i class="ti ti-user-circle" aria-hidden="true"></i>' + escapeHtml(b.name || "Customer") + "</div>";
   if (rows.length) html += '<div class="dth-info-rows">' + rows.join("") + "</div>";
   if (!rows.length) html += '<div class="plans-placeholder">Only the name is available for this customer.</div>';
@@ -8689,7 +8697,7 @@ function openDthInfo() {
   el.removeAttribute("hidden");
   requestAnimationFrame(() => el.classList.add("show"));
   const prev = currentDthInfo();
-  if (prev === undefined || (prev !== "loading" && !prev.ok)) loadDthInfo();  // a failed lookup is asked again
+  if (prev !== "loading") loadDthInfo();  // the server decides: today's stored answer, or a new one after a recharge
   renderDthInfoSheet();
 }
 
@@ -9090,6 +9098,7 @@ async function submitRecharge() {
       renderRechargeResult("rejected", body);
       return;
     }
+    delete state.dthInfo[dthInfoKey()];  // the balance shown before this recharge is old now
     // Wallet is authoritative from the server after every recharge - never
     // computed client-side. Track whether post-txn refresh succeeded so Success
     // does not present a stale/pre-recharge balance as final.
