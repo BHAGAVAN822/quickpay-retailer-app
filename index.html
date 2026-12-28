@@ -1462,8 +1462,9 @@ a:focus:not(:focus-visible),
   padding:8px 14px;font-size:13px;font-weight:500;color:var(--color-text-primary,#0F172A);
   cursor:pointer;min-height:32px;line-height:normal;
 }
-/* DMR = separate balance for finance services (owner, 28 Dec 2026): Main orange, DMR blue */
-:root{--dmr:#1D4ED8;--dmr-soft:#DBEAFE;--dmr-dark:#1E3A8A;}
+/* DMR = separate balance for finance services (owner, 28 Dec 2026): Main orange, DMR purple (owner choice) */
+:root{--dmr:#6B2A6E;--dmr-soft:#F3E6F4;--dmr-dark:#4F1D52;}
+.qa-icon.tone-dmr{background:var(--dmr-soft);color:var(--dmr);}
 #wallet-card-dmr{background:var(--dmr);border-color:var(--dmr);color:#fff;}
 #wallet-card-dmr.active{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--dmr);}
 #wallet-card-dmr .label,#wallet-card-dmr .sub,#wallet-card-dmr .bal{color:#fff!important;}
@@ -6573,7 +6574,7 @@ function renderQuickActions() {
     sub: "Pay electricity bill", soon: false,
     icon: "ti ti-bolt", tone: "tone-amber",
     onclick: "openService('electricity')" });
-  if (payoutOn()) tiles.push({ label: "Express Payout", short: "Payout", sub: "Send to bank or UPI", icon: "ti ti-building-bank", tone: "tone-blue", onclick: "goTo('payout')" });
+  if (payoutOn()) tiles.push({ label: "Express Payout", short: "Payout", sub: "Send to bank or UPI", icon: "ti ti-building-bank", tone: "tone-dmr", onclick: "goTo('payout')" });
   grid.classList.toggle("four", tiles.length > 3);
 
   grid.innerHTML = tiles.slice(0, 4).map((t) => {
