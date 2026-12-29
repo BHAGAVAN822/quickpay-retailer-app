@@ -3460,7 +3460,7 @@ body.qp-locked{overflow:hidden;}
       <h3>New phone - waiting for approval</h3>
       <p id="lp-msg">This is a new phone for your account. Your distributor has to approve it first.</p>
       <div id="lp-otp" class="lp-otp" hidden>
-        <button type="button" class="btn primary block lg" id="lp-otp-send" onclick="pendingOtpSend()"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Get OTP on WhatsApp</button>
+        <button type="button" class="btn primary block lg" id="lp-otp-send" onclick="pendingOtpSend()">Get OTP</button>
         <div id="lp-otp-entry" hidden>
           <input type="text" id="lp-otp-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit OTP" aria-label="OTP">
           <button type="button" class="btn primary block lg" id="lp-otp-verify" onclick="pendingOtpVerify()">Verify &amp; open</button>
@@ -3473,7 +3473,7 @@ body.qp-locked{overflow:hidden;}
     </div>
     <div id="login-forgot" class="login-forgot" hidden>
       <h3>Forgot password</h3>
-      <p class="lf-sub">We send an OTP to your registered number's WhatsApp.</p>
+      <p class="lf-sub">We send an OTP to your registered number's WhatsApp, and to your Gmail if you linked it.</p>
       <p class="lf-sub lf-wiped"><i class="ti ti-info-circle" aria-hidden="true"></i> Tip: QuickPay opens with your 4-digit PIN. If it asks to log in again, a cleaner app or "Clear data" in Chrome removed QuickPay's data.</p>
       <div class="field-group"><label for="lf-mobile">Mobile Number</label>
         <input type="tel" id="lf-mobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number"></div>
@@ -3506,7 +3506,7 @@ body.qp-locked{overflow:hidden;}
       <div id="lo-step2" hidden>
         <p class="lo-to" id="lo-to"></p>
         <p class="lf-sub lf-wiped"><i class="ti ti-shield-lock" aria-hidden="true"></i> Do not tell this OTP to anyone. QuickPay never calls you to ask for it.</p>
-        <div class="field-group"><label for="lo-otp">OTP from WhatsApp</label>
+        <div class="field-group"><label for="lo-otp">OTP from WhatsApp or Gmail</label>
           <input type="text" id="lo-otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------"></div>
         <button type="button" class="btn primary block lg" id="lo-verify" onclick="otpLoginVerify()">Log in</button>
       </div>
@@ -15881,7 +15881,7 @@ async function pendingOtpVerify() {
   LOGIN_ACCT = mob;
   const code = document.getElementById("lp-otp-code").value.replace(/\D/g, "");
   const note = document.getElementById("lp-note"), btn = document.getElementById("lp-otp-verify");
-  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
+  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP."; return; }
   btn.disabled = true; note.textContent = "Checking...";
   try {
     const r = await lockApi("/api/app-lock/otp/verify", { ticket: t, ref: pendingOtpRef, otp: code });
@@ -16145,7 +16145,8 @@ async function otpLoginSend() {
     if (r.ok) {
       otpLoginRef = r.ref;
       document.getElementById("lo-step2").hidden = false;
-      document.getElementById("lo-to").textContent = "OTP sent to the WhatsApp of " + (r.to || mobile) + ". It works for 5 minutes.";
+      document.getElementById("lo-to").textContent = r.by === "gmail" ? r.message + " It works for 5 minutes."
+        : "OTP sent to the WhatsApp of " + (r.to || mobile) + ", and to your Gmail if you linked it. It works for 5 minutes.";
       note.textContent = "No OTP in 1 minute? Check the number, then tap \"Send OTP again\".";
       btn.innerHTML = '<i class="ti ti-refresh" aria-hidden="true"></i> Send OTP again';
       btn.classList.remove("primary");
@@ -16162,7 +16163,7 @@ async function otpLoginVerify() {
   const mobile = document.getElementById("login-mobile").value.replace(/\D/g, "");
   const code = document.getElementById("lo-otp").value.replace(/\D/g, "");
   const note = document.getElementById("lo-note"), btn = document.getElementById("lo-verify");
-  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
+  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP."; return; }
   btn.disabled = true; btn.textContent = "Logging in..."; note.textContent = "";
   LOGIN_ACCT = mobile;
   try {
@@ -16287,7 +16288,7 @@ async function forgotVerify() {
   const code = document.getElementById("lf-otp").value.replace(/\D/g, "");
   const pw = document.getElementById("lf-pw").value, pw2 = document.getElementById("lf-pw2").value;
   const note = document.getElementById("lf-note"), btn = document.getElementById("lf-save");
-  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP from WhatsApp."; return; }
+  if (code.length !== 6) { note.textContent = "Enter the 6-digit OTP."; return; }
   if (!pwRulesPass("lf-pw", "lf-pw2", "lf-rules", "forgot", mobile)) {
     note.textContent = pwRulesHint("lf-pw", "lf-pw2");
     LF_BLOCKS += 1;
