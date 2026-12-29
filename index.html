@@ -1462,6 +1462,71 @@ a:focus:not(:focus-visible),
   padding:8px 14px;font-size:13px;font-weight:500;color:var(--color-text-primary,#0F172A);
   cursor:pointer;min-height:32px;line-height:normal;
 }
+/* DMR = separate balance for finance services (owner, 28 Dec 2026): Main orange, DMR purple (owner choice) */
+:root{--dmr:#6B2A6E;--dmr-soft:#F3E6F4;--dmr-dark:#4F1D52;}
+.qa-icon.tone-dmr{background:var(--dmr-soft);color:var(--dmr);}
+#wallet-card-dmr{background:var(--dmr);border-color:var(--dmr);color:#fff;}
+#wallet-card-dmr.active{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--dmr);}
+#wallet-card-dmr .label,#wallet-card-dmr .sub,#wallet-card-dmr .bal{color:#fff!important;}
+#wallet-card-dmr .wallet-bal-icon,#wallet-card-dmr .wallet-bal-chip{background:rgba(255,255,255,.18);color:#fff;}
+#wallet-card-dmr .btn{background:#fff;border-color:#fff;color:var(--dmr);flex:1;justify-content:center;white-space:nowrap;}
+#wallet-card-dmr .wallet-balance-actions{flex-wrap:wrap;}
+@media (max-width:1023px){
+  #wallet-bal-grid.dmr-on #wallet-card-dmr{grid-column:1 / -1;order:1;padding:16px;gap:10px;}
+  #wallet-bal-grid.dmr-on #wallet-card-dmr .bal{font-size:28px;line-height:34px;font-weight:700;}
+  #wallet-bal-grid.dmr-on #wallet-card-commission{grid-column:1 / -1;order:2;}
+}
+.w-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px;}
+.w-opt{text-align:left;min-height:58px;border-radius:10px;padding:8px 12px;font:inherit;color:var(--color-text-primary);background:#fff;border:1.5px solid #CBD5E1;cursor:pointer;}
+.w-opt b{display:block;font-size:15px;}
+.w-opt small{display:block;font-size:12.5px;color:var(--color-text-secondary);}
+.w-opt.on{border:2px solid var(--color-border-brand);padding:7.5px 11.5px;}.w-opt.on b{color:var(--color-text-brand);}
+.w-opt.dmr.on{border-color:var(--dmr);}.w-opt.dmr.on b{color:var(--dmr);}
+.w-opt:disabled{opacity:.55;cursor:not-allowed;}
+.btn.primary.dmr{background:var(--dmr);border-color:var(--dmr);color:#fff;}
+.dmr-note{background:var(--dmr-soft);color:var(--dmr-dark);border-radius:8px;padding:10px 12px;font-size:13.5px;margin:0 0 14px;}
+.dmr-warn{background:#FEE2E2;color:#991B1B;border-radius:8px;padding:10px 12px;font-size:13.5px;margin:8px 0 0;}
+.rc-chip.dmr,.net-tag.dmr{background:var(--dmr-soft);color:var(--dmr);text-transform:none;}
+.rc-chip.main{background:#FFEDD5;color:#9A3412;text-transform:none;}
+/* Money Transfer (DMT, owner 29 Dec 2026): same purple DMR look as Payout */
+#screen-dashboard #dash-qa-grid.five{grid-template-columns:repeat(6,minmax(0,1fr)) !important;}
+#dash-qa-grid.five>*{grid-column:span 2;}#dash-qa-grid.five>*:nth-child(n+4){grid-column:span 3;}
+.mt-head{display:flex;align-items:center;gap:4px;margin:-4px 0;}.mt-head h2{margin:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere;}
+.mt-back{width:44px;height:44px;border:0;background:none;color:var(--dmr);font-size:22px;cursor:pointer;flex:none;margin-left:-10px;}
+.po-card h3.mt-h{margin:0 0 10px;font-size:16px;}
+.mt-rec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--color-border-default);}
+.mt-rec:first-of-type{border-top:0;}.mt-rec>span{min-width:0;}.mt-rec b{display:block;font-size:15px;overflow-wrap:anywhere;}.mt-rec small{display:block;font-size:12.5px;color:var(--color-text-secondary);overflow-wrap:anywhere;}
+.mt-rec .btn{flex:none;min-width:84px;justify-content:center;}
+.mt-otp{letter-spacing:6px!important;font-size:20px!important;font-weight:600;}
+.mt-warn{background:#FEF3C7;color:#78350F;border-radius:8px;padding:10px 12px;font-size:13.5px;}
+.po-st.refund_due{background:#FFEDD5;color:#9A3412;}
+.mt-amt{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;}
+#mt-body .btn.block+.btn.block{margin-top:8px;}
+#mt-body .upi-chip.active,#po-body .upi-chip.active,.net-sheet-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
+/* UPI ATM (owner, 29 Dec 2026): same purple DMR look; green only for "give cash" */
+#screen-dashboard #dash-qa-grid.six{grid-template-columns:repeat(3,minmax(0,1fr)) !important;}
+.ua-bar{height:8px;border-radius:999px;background:var(--dmr-soft);overflow:hidden;margin:0 0 6px;}.ua-bar i{display:block;height:100%;background:var(--dmr);}
+.ua-mid{text-align:center;}#ua-qr{display:flex;justify-content:center;margin:12px 0 10px;}#ua-qr img,#ua-qr canvas{max-width:100%;padding:8px;background:#fff;}
+.ua-give{background:#15803D;color:#fff;border-radius:14px;padding:22px 12px;text-align:center;}.ua-give i{font-size:52px;display:block;}.ua-give span{display:block;font-size:21px;font-weight:700;}.ua-give b{display:block;font-size:42px;line-height:1.15;font-variant-numeric:tabular-nums;}
+#ua-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
+.po-wrap{max-width:520px;margin:0 auto;padding-top:14px;display:flex;flex-direction:column;gap:14px;}
+.po-bal{background:var(--dmr);color:#fff;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.po-bal span{display:flex;gap:8px;align-items:center;font-weight:600;}.po-bal b{font-size:20px;font-variant-numeric:tabular-nums;}
+.po-card{padding:16px;}.po-card .rc-field{margin-bottom:14px;}.po-card .field-error,#net-sheet .field-error{margin-bottom:8px;}
+#screen-dashboard #dash-qa-grid.four{grid-template-columns:repeat(2,minmax(0,1fr)) !important;}
+.po-to{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}
+.po-to b{display:block;font-size:16px;overflow-wrap:anywhere;}.po-to small{display:block;font-size:13px;color:var(--color-text-secondary);overflow-wrap:anywhere;}
+.po-ok{color:#15803D!important;font-weight:600;}.po-bad{color:#B91C1C!important;font-weight:600;}
+.po-link{border:0;background:none;color:var(--dmr);font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 4px;cursor:pointer;white-space:nowrap;}
+.po-sum{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;padding:12px;border:1px solid var(--color-border-default);border-radius:10px;font-size:14px;}
+.po-sum div{display:flex;justify-content:space-between;gap:12px;}.po-sum span{color:var(--color-text-secondary);}
+.po-sum b{font-variant-numeric:tabular-nums;}.po-sum .tot{border-top:1px solid var(--color-border-default);padding-top:8px;font-size:16px;font-weight:700;}
+.po-row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--color-border-default);width:100%;text-align:left;background:none;border-width:1px 0 0;font:inherit;color:inherit;cursor:pointer;}
+.po-row:first-child{border-top:0;}.po-row b{display:block;font-size:14px;overflow-wrap:anywhere;}.po-row small{display:block;font-size:12.5px;color:var(--color-text-secondary);overflow-wrap:anywhere;}
+.po-row .r{text-align:right;flex:none;}
+.po-st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;background:#FEF3C7;color:#92400E;}
+.po-st.success{background:#DCFCE7;color:#166534;}.po-st.failed,.po-st.returned{background:#FEE2E2;color:#991B1B;}
+.po-res{text-align:center;padding:8px 0 14px;}.po-res i{font-size:44px;}.po-res h4{margin:8px 0 4px;font-size:20px;}.po-res p{margin:0;font-size:14px;color:var(--color-text-secondary);}
 .upi-quick .upi-chip:hover{background:var(--color-bg-muted,#F1F5F9);}
 .upi-quick .upi-chip.active{
   background:var(--color-bg-brand-subtle,#ECFDF5);border:1.5px solid var(--color-border-brand,#059669);
@@ -2423,6 +2488,8 @@ body.qp-fest-on #content-area:has(#screen-dashboard:not(.hidden)),body.qp-fest-o
 .kyc-doc .redo{color:#b91c1c;font-size:12px;font-weight:700;}
 .kyc-doc .no{color:var(--text-secondary);font-size:12px;}
 .kyc-doc .redo-note{display:block;color:#b91c1c;font-size:12px;font-weight:400;margin-top:2px;}
+.kyc-svc{background:var(--dmr-soft);border-radius:12px;padding:12px 14px;margin:0 0 14px;}.kyc-svc .mt-rec:first-of-type{border-top:0;}
+.kyc-svc-form{background:var(--color-bg-surface,#fff);border-radius:10px;padding:12px;margin-top:6px;}.kyc-svc .hint{margin-top:4px;}.kyc-svc .field-error{margin:8px 0;}.kyc-svc .po-st{flex:none;}.kyc-svc .btn.dmr{background:var(--dmr);border-color:var(--dmr);color:#fff;}
 .kyc-score{margin:4px 0 12px;}
 .verified-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:999px;padding:3px 10px;vertical-align:middle;white-space:nowrap;}
 .verified-chip i{font-size:14px;}
@@ -4452,7 +4519,13 @@ body.qp-locked{overflow:hidden;}
             </div>
             <div class="label">DMR Wallet</div>
             <div class="bal" id="w-dmr">—</div>
-            <div class="sub" style="font-size:11.5px;color:var(--text-secondary);">Money transfer wallet</div>
+            <div class="sub" id="dmr-sub" style="font-size:12.5px;">Payout and money transfer only. Separate from Main.</div>
+            <div class="wallet-balance-actions" onclick="event.stopPropagation()">
+              <button type="button" class="btn" id="dmr-request-btn" onclick="openFundForm('dmr')">Request DMR</button>
+              <button type="button" class="btn" id="dmr-payout-btn" onclick="goTo('payout')">Send Payout</button>
+              <button type="button" class="btn" id="dmr-dmt-btn" onclick="goTo('dmt')">Money Transfer</button>
+              <button type="button" class="btn" id="dmr-ua-btn" onclick="goTo('cashout')">UPI ATM</button>
+            </div>
           </div>
         </div>
 
@@ -4499,6 +4572,10 @@ body.qp-locked{overflow:hidden;}
 
         <div class="card fund-form" id="fund-form-card">
           <h3 style="margin:0 0 16px;font-size:15px;">Request Fund</h3>
+          <div class="rc-field" id="fund-wallet-field" style="display:none;">
+            <label>Which wallet?</label>
+            <div class="w-opts" id="fund-wallet-opts"></div>
+          </div>
           <div class="rc-field">
             <label>Request To</label>
             <div class="upi-quick" id="fund-recipient-chips">
@@ -4536,6 +4613,7 @@ body.qp-locked{overflow:hidden;}
             <label for="fund-note">Note (optional)</label>
             <textarea id="fund-note" rows="2" style="width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:8px;resize:vertical;font:inherit;box-sizing:border-box;" aria-label="Optional note"></textarea>
           </div>
+          <div class="dmr-note" id="fund-dmr-note" style="display:none;">This goes to your <b>DMR Wallet</b> after approval. It cannot be used for recharge.</div>
           <button class="btn primary block" id="fund-submit-btn" onclick="submitFundRequest()" style="min-height:44px;">Submit Fund Request</button>
         </div>
 
@@ -4637,7 +4715,7 @@ body.qp-locked{overflow:hidden;}
           <div class="nh-hero-vs" id="nh-hero-vs"></div>
           <div class="nh-hero-row">
             <div class="nh-hero-mini"><span>Active retailers</span><b id="nh-hero-active">–</b><small id="nh-hero-active-sub"></small></div>
-            <div class="nh-hero-mini"><span>My balance</span><b id="nh-hero-bal">–</b><small id="nh-hero-bal-sub"></small></div>
+            <div class="nh-hero-mini"><span>My balance</span><b id="nh-hero-bal">–</b><small id="nh-hero-bal-sub"></small><small id="nh-hero-dmr"></small></div>
           </div>
         </div>
         <div class="card net-panel nh-phones-card" id="nh-phones-card" hidden>
@@ -4757,6 +4835,13 @@ body.qp-locked{overflow:hidden;}
         <div class="card net-panel" id="net-panel-transfers" hidden><div id="net-transfers"></div></div>
         <div class="card net-panel" id="net-panel-requests" hidden><div id="net-requests"></div></div>
       </div>
+
+      <!-- Express Payout (owner, 28 Dec 2026): only when the server says it is on for this retailer -->
+      <div class="screen hidden" id="screen-payout"><div class="po-wrap" id="po-body"></div></div>
+      <!-- Money Transfer (owner, 29 Dec 2026): only when the server says it is on for this retailer -->
+      <div class="screen hidden notranslate" translate="no" id="screen-dmt"><div class="po-wrap" id="mt-body" oninput="hideFieldError('mt-err')"></div></div>
+      <!-- UPI ATM (owner, 29 Dec 2026): only when the server says it is on for this retailer -->
+      <div class="screen hidden notranslate" translate="no" id="screen-cashout"><div class="po-wrap" id="ua-body" oninput="hideFieldError('ua-err')"></div></div>
 
       <div class="screen hidden" id="screen-support">
         <div class="support-page-intro">
@@ -4957,6 +5042,8 @@ body.qp-locked{overflow:hidden;}
                 <div class="kyc-score-bar"><span id="kyc-score-fill" style="width:0%"></span></div>
               </div>
               <div class="kyc-reject" id="kyc-reject" hidden></div>
+              <!-- one KYC for every service (owner, 29 Dec 2026): each service is switched on from here -->
+              <div id="kyc-services" class="notranslate" translate="no" hidden></div>
               <div id="kyc-doc-rows"></div>
               <div id="kyc-form">
                 <div class="settings-field"><label for="kyc-f-name">Name (as on PAN)</label><input id="kyc-f-name" autocomplete="name"></div>
@@ -4967,6 +5054,10 @@ body.qp-locked{overflow:hidden;}
                 <div class="settings-field-row">
                   <div class="settings-field"><label for="kyc-f-a4">Aadhaar – last 4 digits only</label><input id="kyc-f-a4" inputmode="numeric" maxlength="4" placeholder="1234"></div>
                   <div class="settings-field"><label for="kyc-f-shop">Shop name</label><input id="kyc-f-shop"></div>
+                </div>
+                <div class="settings-field-row">
+                  <div class="settings-field"><label for="kyc-f-gender">Gender</label><select id="kyc-f-gender"><option value="">Choose</option><option value="M">Male</option><option value="F">Female</option></select></div>
+                  <div class="settings-field"><label for="kyc-f-email">Email</label><input id="kyc-f-email" type="email" maxlength="120" autocomplete="email"></div>
                 </div>
                 <div class="settings-field"><label for="kyc-f-addr">Shop address</label><input id="kyc-f-addr"></div>
                 <div class="settings-field-row">
@@ -5756,6 +5847,8 @@ function errMsg(e) {
   return "Please check your connection and try again.";
 }
 function friendlyError() { return "Please check your connection and try again."; }
+// For text inside value="...": escapeHtml leaves quotes as they are
+function escAttr(str) { return escapeHtml(str).replace(/"/g, "&quot;"); }
 function escapeHtml(str) {
   const div = document.createElement("div");
   div.textContent = str == null ? "" : String(str);
@@ -6171,6 +6264,9 @@ function doLogout() {
   localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id");
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
+  state.dmr = { on: false, conf: null, dmt: null, ua: null }; state.po = null; state.mt = null; state.ua = null;
+  ["po-body", "mt-body", "ua-body"].forEach((id) => { document.getElementById(id).innerHTML = ""; });   // nothing typed stays for the next person
+  kycSvcClear();
   try {
     for (const k of Object.keys(supportApiMissCache)) delete supportApiMissCache[k];
   } catch (_e) {}
@@ -6197,6 +6293,9 @@ function goTo(screen, opts) {
   if (window.qpInstallShow) window.qpInstallShow();
   // API user: no recharge / bill screens (owner, 14 Nov 2026); the server refuses them too
   if (isApiUser() && (screen === "recharge" || screen === "bill")) screen = "dashboard";
+  if ((screen === "payout" && !payoutOn()) || (screen === "dmt" && !dmtOn()) || (screen === "cashout" && !cashoutOn())) screen = "wallet";
+  if (screen !== "settings") kycSvcClear();
+  if (screen === "payout" || screen === "dmt") document.getElementById(screen === "dmt" ? "po-body" : "mt-body").innerHTML = "";  // both use the same PIN form
   // MD / DT: no recharge screens (owner, 24 Oct 2026) - their Home and Reports are network views
   if (isChannelRole()) {
     const chMap = { dashboard: "nethome", recharge: "nethome", transactions: "nethome", reports: "netreports" };
@@ -6217,7 +6316,7 @@ function goTo(screen, opts) {
     recharge: "Recharge",
     transactions: "Transactions", ledger: "Ledger", commission: "Commission Report",
     reports: "Reports", wallet: "Wallet", support: "Support", settings: "Settings", network: "My Network",
-    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill",
+    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill", payout: "Payout", dmt: "Transfer", cashout: "UPI ATM",
   };
   document.getElementById("page-title").textContent = titles[screen] || "QuickPay";
 
@@ -6252,6 +6351,9 @@ function goTo(screen, opts) {
     else if (screen === "network") loadNetworkScreen();
     else if (screen === "nethome") loadNetHome();
     else if (screen === "netreports") loadNetReports(opts);
+    else if (screen === "payout") loadPayoutScreen();
+    else if (screen === "dmt") loadDmtScreen();
+    else if (screen === "cashout") loadCashoutScreen();
   } catch (e) {
     showToast("Something went wrong loading this screen. Please try again.");
   }
@@ -6534,8 +6636,12 @@ function renderQuickActions() {
     sub: "Pay electricity bill", soon: false,
     icon: "ti ti-bolt", tone: "tone-amber",
     onclick: "openService('electricity')" });
+  if (payoutOn()) tiles.push({ label: "Express Payout", short: "Payout", sub: "Send to bank or UPI", icon: "ti ti-building-bank", tone: "tone-dmr", onclick: "goTo('payout')" });
+  if (dmtOn()) tiles.push({ label: "Money Transfer", short: "Transfer", sub: "Cash to any bank account", icon: "ti ti-cash-banknote", tone: "tone-dmr", onclick: "goTo('dmt')" });
+  if (cashoutOn()) tiles.push({ label: "UPI ATM", sub: "Customer scans, you give cash", icon: "ti ti-qrcode", tone: "tone-dmr", onclick: "goTo('cashout')" });
+  grid.classList.toggle("four", tiles.length === 4); grid.classList.toggle("five", tiles.length === 5); grid.classList.toggle("six", tiles.length === 6);
 
-  grid.innerHTML = tiles.slice(0, 4).map((t) => {
+  grid.innerHTML = tiles.slice(0, 6).map((t) => {
     const sub = '<div class="qa-sub">' + escapeHtml(t.sub || "") + "</div>" + (t.badge || "");
     const info = '<div class="qa-info"><div class="qa-label"><span class="qa-l-full">' + escapeHtml(t.label)
       + '</span><span class="qa-l-short">' + escapeHtml(t.short || t.label) + "</span></div>" + sub + "</div>";
@@ -7656,6 +7762,7 @@ async function loadDashboard() {
       '<div style="padding:16px;">' + Array(3).fill('<div class="skel skel-line" style="width:90%;"></div>').join("") + "</div>";
   }
 
+  dmrLoad(); // independent; never blocks the dashboard
   if (!state.services.length) await loadServices();
   else { renderServiceNav(); renderQuickActions(); }
 
@@ -10958,6 +11065,7 @@ async function loadWalletScreen() {
     if (!isAuthError(e)) showToast("Could not load wallet balance.");
   }
   renderWalletSummary();
+  dmrLoad();
   await Promise.all([
     loadWalletTodaySummary(),
     loadWalletRecentActivity(),
@@ -11014,8 +11122,18 @@ function renderWalletSummary() {
     const dmrVal = Number(state.wallets.dmr) || 0;
     const dmrCard = document.getElementById("wallet-card-dmr");
     const balGrid = document.getElementById("wallet-bal-grid");
-    if (dmrCard) dmrCard.style.display = dmrVal > 0 ? "" : "none";
-    if (balGrid) balGrid.classList.toggle("dmr-hidden", !(dmrVal > 0));
+    const showDmr = dmrVal > 0 || dmrOn();
+    if (dmrCard) dmrCard.style.display = showDmr ? "" : "none";
+    if (balGrid) { balGrid.classList.toggle("dmr-hidden", !showDmr); balGrid.classList.toggle("dmr-on", showDmr); }
+    const poBtn = document.getElementById("dmr-payout-btn");
+    if (poBtn) poBtn.style.display = payoutOn() ? "" : "none";
+    const mtBtn = document.getElementById("dmr-dmt-btn");
+    if (mtBtn) mtBtn.style.display = dmtOn() ? "" : "none";
+    const uaBtn = document.getElementById("dmr-ua-btn");
+    if (uaBtn) uaBtn.style.display = cashoutOn() ? "" : "none";
+    if (cashoutOn()) setText("dmr-sub", "Payout, money transfer and UPI ATM. Separate from Main.");
+    const rqBtn = document.getElementById("dmr-request-btn");
+    if (rqBtn) rqBtn.style.display = dmrOn() ? "" : "none";
     const d = state.wallet.lastUpdated;
     setText("w-last-updated", "Last updated " + d.toLocaleString("en-IN", {
       day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
@@ -11340,7 +11458,7 @@ async function fetchAndRenderFundHistory() {
       const mode = parsed.mode || "—";
       return '<tr onclick="openFundRequestDetails(' + idx + ')">'
         + '<td class="muted">' + escapeHtml(formatDateTime(r.date)) + "</td>"
-        + '<td class="num">' + (r.amount != null ? formatMoney(r.amount) : "—") + "</td>"
+        + '<td class="num">' + (r.amount != null ? formatMoney(r.amount) : "—") + (r.wallet_type === "dmr" ? ' <span class="rc-chip dmr">DMR</span>' : "") + "</td>"
         + '<td>' + escapeHtml(ref) + "</td>"
         + '<td>' + fundStatusBadge(r.state_label) + "</td>"
         + "</tr>";
@@ -11349,7 +11467,7 @@ async function fetchAndRenderFundHistory() {
       const parsed = parseFundNotes(r.notes);
       const ref = r.reference || parsed.utr || "—";
       return '<div class="w-fr-card" onclick="openFundRequestDetails(' + idx + ')">'
-        + '<div class="w-fr-row1"><div><div class="w-fr-main">' + (r.amount != null ? formatMoney(r.amount) : "—") + "</div>"
+        + '<div class="w-fr-row1"><div><div class="w-fr-main">' + (r.amount != null ? formatMoney(r.amount) : "—") + (r.wallet_type === "dmr" ? ' <span class="rc-chip dmr">DMR</span>' : "") + "</div>"
         + '<div class="w-fr-meta">' + escapeHtml(formatDateTime(r.date)) + " · " + escapeHtml(ref) + "</div></div>"
         + fundStatusBadge(r.state_label) + "</div></div>";
     }).join("");
@@ -11474,7 +11592,7 @@ async function submitFundRequest() {
     }
     const reqBody = {
       amount: amount,
-      wallet_type: "main",
+      wallet_type: state.fundReq.wallet === "dmr" ? "dmr" : "main",
       requested_to_id: recipientId,
       payment_mode: payment_mode,
       notes: notes,
@@ -11542,6 +11660,7 @@ function toggleFundForm() {
   card.classList.toggle("show");
   document.getElementById("upi-form-card").classList.remove("show");
   if (opening) {
+    setFundWallet("main");
     setFundType("paid");
     loadFundRecipients();
     card.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -11561,6 +11680,18 @@ function setFundType(t) {
   if (creditNote) creditNote.style.display = isCredit ? "" : "none";
   const btn = document.getElementById("fund-submit-btn");
   if (btn) btn.textContent = isCredit ? "Send Credit Request" : "Submit Fund Request";
+}
+function openFundForm(wallet) {
+  if (!document.getElementById("fund-form-card").classList.contains("show")) toggleFundForm();
+  setFundWallet(wallet);
+}
+function setFundWallet(w) {
+  state.fundReq.wallet = (w === "dmr" && dmrOn()) ? "dmr" : "main";
+  const dmr = state.fundReq.wallet === "dmr";
+  document.getElementById("fund-wallet-field").style.display = dmrOn() ? "" : "none";
+  document.getElementById("fund-wallet-opts").innerHTML = walletOpts(state.fundReq.wallet, "setFundWallet", "Recharge, bills", "Payout, transfer");
+  document.getElementById("fund-dmr-note").style.display = dmr ? "" : "none";
+  document.getElementById("fund-submit-btn").classList.toggle("dmr", dmr);
 }
 function setFundRecipient(id) {
   state.fundReq.recipientId = id;
@@ -13502,9 +13633,949 @@ async function netCall(path, body) {
   const res = await fetch(API_BASE + "/api/channel" + path, opts);
   const data = await res.json().catch(() => null);
   if (res.status === 200 && data && data.status === "success") return data;
-  throw new Error((data && data.message) || "Something went wrong. Try again.");
+  throw new Error(plainError(data && data.message) || "Something went wrong. Try again.");
 }
 function netMoney(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+
+/* ===== DMR wallet + Express Payout (owner, 28 Dec 2026) =====
+   DMR is bought separately and used only for finance services. Everything here stays
+   hidden until the server says it is on, so an older server changes nothing. */
+state.dmr = { on: false, conf: null, dmt: null, ua: null };
+state.po = null; state.mt = null; state.ua = null;
+function dmrOn() { return !!state.dmr.on; }
+function payoutOn() { return !!(state.dmr.conf && state.dmr.conf.enabled) && !isChannelRole(); }
+function dmtOn() { return !!(state.dmr.dmt && state.dmr.dmt.enabled) && !isChannelRole(); }
+function cashoutOn() { return !!(state.dmr.ua && state.dmr.ua.enabled) && !isChannelRole(); }
+// One service's fresh settings; the DMR wallet stays visible while any of them is on
+function finConf(key, conf) { const d = Object.assign({}, state.dmr, { [key]: conf }); d.on = [d.conf, d.dmt, d.ua].some((c) => c && c.enabled); state.dmr = d; }
+// Two money entries on one wallet at the same moment: the server cancels one fully; the person only needs to try again.
+function plainError(m) { return /serialize access|concurrent update|deadlock/i.test(m || "") ? "Another entry was running on this wallet. Nothing was sent. Please try again." : m; }
+function newRef() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random(); }
+function walletOpts(on, fn, mainText, dmrText, dmrOff) {
+  return [["main", "Main", mainText], ["dmr", "DMR", dmrText]].map(([k, l, t]) =>
+    '<button type="button" class="w-opt ' + k + (on === k ? " on" : "") + '" aria-pressed="' + (on === k) + '"' + (k === "dmr" && dmrOff ? " disabled" : "")
+    + ' onclick="' + fn + "('" + k + "')\"><b>" + l + "</b><small>" + escapeHtml(t) + "</small></button>").join("");
+}
+function poCall(path, body) { return finCall("/api/payout" + path, body); }
+function mtCall(path, body) { return finCall("/api/dmt" + path, body); }
+async function finCall(path, body) {
+  const opts = body === undefined ? { headers: authHeaders() }
+    : { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()), body: JSON.stringify(body) };
+  const res = await fetch(API_BASE + path, opts);
+  if (res.status === 401) { handleAuthFailure(); throw new Error("Please log in again."); }
+  const data = await res.json().catch(() => null);
+  if (data && data.status === "success") return data;
+  const text = (data && data.message) || "";
+  const err = new Error(plainError(text) || "Something went wrong. Try again.");
+  err.refused = !!data && res.status < 500 && plainError(text) === text;  // the server answered "no": nothing was sent
+  err.status = res.status;
+  throw err;
+}
+async function dmrLoad() {
+  const token = state.token;
+  if (!token || isApiUser()) return;
+  try {
+    let on, conf = null, dmt = null, ua = null;
+    if (isChannelRole()) on = !!(await netCall("/summary")).dmr_on;
+    else {
+      // Each service on its own: a server without one of them must not hide the other.
+      const ask = async (svc) => {
+        try { const res = await fetch(API_BASE + "/api/" + svc + "/config", { headers: authHeaders() }); return res.status === 200 ? await res.json() : null; }
+        catch (e) { return null; }
+      };
+      [conf, dmt, ua] = await Promise.all([ask("payout"), ask("dmt"), ask("cashout")]);
+      on = [conf, dmt, ua].some((c) => c && c.enabled);
+    }
+    if (state.token !== token) return;   // another account logged in meanwhile
+    state.dmr = { on: on, conf: conf, dmt: dmt, ua: ua };
+  } catch (e) { return; }
+  renderQuickActions(); renderWalletSummary();
+}
+
+const PO_STATE = { sending: "Sending", pending: "Pending", manual_review: "Being checked", refund_due: "Refund due", success: "Success", failed: "Failed", returned: "Returned" };
+function poOpen(t) { return ["sending", "pending", "manual_review"].includes(t.state); }
+function poName(b) { return b.verified_name || b.name; }
+function poBadge(t) { return '<span class="po-st ' + t.state + '">' + (PO_STATE[t.state] || t.state) + "</span>"; }
+async function loadPayoutScreen() {
+  state.po = state.po || { bens: [], list: [], sel: null, mode: "", amount: "", quote: null, refs: {} };
+  const box = document.getElementById("po-body");
+  if (!state.po.bens.length) box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
+  try {
+    const [conf, b, t] = await Promise.all([poCall("/config"), poCall("/beneficiaries"), poCall("/transfers")]);
+    finConf("conf", conf);
+    state.po.bens = b.beneficiaries; state.po.list = t.transfers;
+    const ok = b.beneficiaries.filter((x) => x.state === "verified");
+    if (!ok.some((x) => x.id === state.po.sel)) state.po.sel = ok.length ? ok[0].id : null;
+    renderPayout();
+  } catch (e) {
+    box.innerHTML = '<div class="card po-card"><p>' + escapeHtml(e.message) + '</p><button type="button" class="btn block" onclick="loadPayoutScreen()">Try again</button></div>';
+  }
+}
+function poModes(b) { return state.dmr.conf.modes.filter((m) => (m === "upi") === (b.kind === "upi")); }
+function poPinCard(title, use) {
+  return '<div class="card po-card"><h3 style="margin:0 0 6px;font-size:16px">' + title + '</h3><p class="hint" style="margin:0 0 12px">You need this 4-digit PIN for ' + use + '. Do not share it.</p>'
+      + '<div class="settings-field"><label for="po-pw">App login password</label><input id="po-pw" type="password" autocomplete="current-password"></div>'
+      + '<div class="settings-field net-pin"><label for="po-n1">New 4-digit PIN</label><input id="po-n1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+      + '<div class="settings-field net-pin"><label for="po-n2">Type the PIN again</label><input id="po-n2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+      + '<div class="field-error" id="po-pin-err"></div><button type="button" class="btn primary block dmr" id="po-pin-btn" onclick="poSetPin()">Save PIN</button></div>';
+}
+function renderPayout() {
+  const c = state.dmr.conf, po = state.po, b = po.bens.find((x) => x.id === po.sel);
+  let html = '<div class="po-bal"><span><i class="ti ti-building-bank" aria-hidden="true"></i> DMR Wallet</span><b>' + formatMoney(c.wallet_balance) + "</b></div>";
+  if (!c.enabled) html += '<div class="card po-card">Express Payout is not switched on for your account. Please contact QuickPay.</div>';
+  else if (!c.pin_set) {
+    html += poPinCard("Set your payout PIN", "every payout");
+  } else if (!b) {
+    html += '<div class="card po-card"><h3 style="margin:0 0 6px;font-size:16px">Who do you want to pay?</h3><p class="hint" style="margin:0 0 12px">Add the bank account or UPI ID. We check the name with the bank first ('
+      + netMoney(c.verify_charge) + ' from DMR).</p>' + (po.bens.length ? '<button type="button" class="btn block" style="margin-bottom:8px" onclick="poPick()">Choose from my list</button>' : "")
+      + '<button type="button" class="btn primary block dmr" onclick="poAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Add account</button></div>';
+  } else {
+    const modes = poModes(b);
+    if (!modes.includes(po.mode)) po.mode = modes[0] || "";
+    html += '<div class="card po-card"><div class="po-to"><div><small>Send to</small><b>' + escapeHtml(poName(b)) + "</b><small>" + escapeHtml(b.destination)
+      + '</small><small class="po-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> Name checked with bank</small></div><button type="button" class="po-link" onclick="poPick()">Change</button></div></div>'
+      + '<div class="card po-card">' + (!modes.length ? '<div class="dmr-warn">' + (b.kind === "upi" ? "UPI" : "Bank") + " payout is not available right now.</div>" : "")
+      + (modes.length > 1 ? '<div class="upi-quick" style="margin-top:0">' + modes.map((m) => '<button type="button" class="upi-chip' + (m === po.mode ? " active" : "") + '" onclick="state.po.mode=\'' + m + "';renderPayout()\">" + m.toUpperCase() + "</button>").join("") + "</div>" : "")
+      + '<div class="rc-field"><label for="po-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="po-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escAttr(String(po.amount)) + '" oninput="poAmount(this.value)"></div>'
+      + '<div class="hint">' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + (modes.length === 1 ? " by " + modes[0].toUpperCase() : "") + " · you can still send " + netMoney(c.left_today) + ' today</div></div><div id="po-sum"></div>'
+      + '<div class="settings-field net-pin"><label for="po-pin">4-digit PIN</label><input id="po-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+      + '<div class="field-error" id="po-err"></div><button type="button" class="btn primary block dmr" id="po-btn" onclick="poSend()"></button></div>';
+  }
+  html += '<div class="card po-card"><div class="po-to" style="align-items:center"><h3 style="margin:0;font-size:15px">Recent payouts</h3><button type="button" class="po-link" onclick="loadPayoutScreen()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button></div>'
+    + (po.list.length ? po.list.map((t) => '<button type="button" class="po-row" onclick="poShow(' + t.id + ')"><span><b>' + (t.kind === "verify" ? "Account check · " : "") + escapeHtml(poName(t.beneficiary)) + "</b><small>"
+      + escapeHtml(poWhen(t.date) + " · " + (t.utr ? "UTR " + t.utr : t.name)) + '</small></span><span class="r"><b>' + formatMoney(t.kind === "verify" ? t.charge : t.amount) + "</b>" + poBadge(t) + "</span></button>").join("")
+      : '<div class="hint">No payouts yet.</div>') + "</div>";
+  document.getElementById("po-body").innerHTML = html;
+  if (document.getElementById("po-btn")) poSum();
+}
+function poWhen(d) { try { return new Date(d.replace(" ", "T") + "Z").toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return d; } }
+async function poSetPin() {
+  const n1 = document.getElementById("po-n1").value, n2 = document.getElementById("po-n2").value, pw = document.getElementById("po-pw").value;
+  hideFieldError("po-pin-err");
+  if (!pw) return showFieldError("po-pin-err", "Enter your app login password.");
+  if (!/^\d{4}$/.test(n1)) return showFieldError("po-pin-err", "PIN must be 4 digits.");
+  if (n1 !== n2) return showFieldError("po-pin-err", "The two PINs do not match.");
+  const btn = document.getElementById("po-pin-btn"); btn.disabled = true;
+  try { await poCall("/pin", { password: pw, new_pin: n1 }); showToast("PIN saved.", "success"); (document.getElementById("mt-body").contains(btn) ? loadDmtScreen : loadPayoutScreen)(); }
+  catch (e) { showFieldError("po-pin-err", e.message); btn.disabled = false; }
+}
+let poTimer = null;
+function poAmount(v) {
+  state.po.amount = v; state.po.quote = null; poSum();
+  clearTimeout(poTimer); poTimer = setTimeout(poQuote, 350);
+}
+async function poQuote() {
+  const po = state.po, amt = po.amount, mode = po.mode;
+  if (!poAmountOk()) return;
+  try {
+    const q = await poCall("/quote?amount=" + encodeURIComponent(amt) + "&mode=" + mode);
+    if (state.po === po && po.amount === amt && po.mode === mode) { po.quote = Object.assign(q, { mode: mode }); poSum(); }
+  } catch (e) { if (state.po === po && document.getElementById("po-err")) showFieldError("po-err", e.message); }
+}
+function poAmountOk() {
+  const a = Number(state.po.amount), c = state.dmr.conf;
+  return a >= c.min_amount && a <= c.max_amount;
+}
+function poSum() {
+  const po = state.po, c = state.dmr.conf, box = document.getElementById("po-sum"), btn = document.getElementById("po-btn");
+  if (!box || !btn) return;
+  const b = po.bens.find((x) => x.id === po.sel), a = Number(po.amount), q = po.quote && po.quote.mode === po.mode ? po.quote : null;
+  let html = "", ready = false;
+  if (po.amount !== "" && !poAmountOk()) html = '<div class="dmr-warn" style="margin:0 0 14px">Amount must be from ' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + ".</div>";
+  else if (a > c.left_today) html = '<div class="dmr-warn" style="margin:0 0 14px">You can send only ' + netMoney(c.left_today) + " more today.</div>";
+  else if (q) {
+    const left = c.wallet_balance - q.total;
+    html = '<div class="po-sum"><div><span>Payout</span><b>' + formatMoney(q.amount) + "</b></div><div><span>Charge</span><b>" + formatMoney(q.charge) + '</b></div><div class="tot"><span style="color:inherit">Cut from DMR Wallet</span><b>' + formatMoney(q.total) + "</b></div>"
+      + (left >= 0 ? "<div><span>DMR balance after this</span><b>" + formatMoney(left) + "</b></div>" : "") + "</div>"
+      + (left < 0 ? '<div class="dmr-warn" style="margin:0 0 14px">DMR balance is ' + netMoney(-left) + " short. Request DMR balance first.</div>" : "");
+    ready = left >= 0;
+  } else if (po.amount !== "") { if (!po.asked || po.asked !== po.amount + po.mode) { po.asked = po.amount + po.mode; clearTimeout(poTimer); poTimer = setTimeout(poQuote, 350); } }
+  box.innerHTML = html;
+  if (po.busy) return;
+  btn.disabled = !ready;
+  btn.textContent = ready ? "Send " + netMoney(a) + " to " + poName(b) : "Send";
+}
+async function poSend() {
+  const po = state.po, pin = document.getElementById("po-pin").value, btn = document.getElementById("po-btn");
+  hideFieldError("po-err");
+  if (!/^\d{4}$/.test(pin)) return showFieldError("po-err", "Enter your 4-digit PIN.");
+  if (po.busy) return;
+  // Same person + amount + type keeps one reference until the server has answered: a retry never pays twice.
+  const key = [po.sel, Number(po.amount), po.mode].join("|");
+  if (!po.refs[key]) po.refs[key] = newRef();
+  po.busy = true; btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    const r = await poCall("/transfers", { beneficiary_id: po.sel, amount: Number(po.amount), mode: po.mode, pin: pin, client_ref: po.refs[key] });
+    delete po.refs[key]; po.amount = ""; po.quote = null; po.asked = ""; po.busy = false;
+    poResult(r.transfer); loadPayoutScreen();
+  } catch (e) {
+    po.busy = false;
+    if (e.refused) { document.getElementById("po-pin").value = ""; showFieldError("po-err", e.message); poSum(); }
+    else {
+      try { po.list = (await poCall("/transfers")).transfers; if (state.po === po) renderPayout(); } catch (e2) {}
+      if (!document.getElementById("po-err")) return;
+      showFieldError("po-err", "We could not confirm this payout. Check Recent payouts below. If it is not there, press Send again - it will not be paid twice.");
+      poSum();
+    }
+  }
+}
+function poShow(id) { const t = state.po.list.find((x) => x.id === id); if (t) poResult(t); }
+function poResult(t) {
+  const good = t.state === "success", bad = t.state === "failed" || t.state === "returned", verify = t.kind === "verify";
+  const named = verify && good && t.beneficiary.state !== "verified";
+  const head = verify ? (named ? "Name not found" : good ? "Account checked" : bad ? "Check failed" : "Checking with the bank") : good ? "Payout successful" : t.state === "returned" ? "Returned by bank" : bad ? "Payout failed" : "Payout is pending";
+  const text = bad ? formatMoney(t.total) + " is back in your DMR Wallet." : named ? "The bank did not give a name. Please check the account number." : good ? "" : "The bank has not confirmed yet. Do not send it again - this page updates by itself.";
+  const row = (a, b) => b ? "<div><span>" + a + "</span><b>" + escapeHtml(b) + "</b></div>" : "";
+  netSheet(verify ? "Account check" : "Express Payout",
+    '<div class="po-res"><i class="ti ti-' + (good && !named ? "circle-check" : bad || named ? "x" : "clock") + '" style="color:' + (good && !named ? "#15803D" : bad || named ? "#B91C1C" : "#B45309") + '" aria-hidden="true"></i><h4>' + head + "</h4><p>" + escapeHtml(text) + "</p></div>"
+    + '<div class="po-sum">' + row("To", poName(t.beneficiary)) + row("Account", t.beneficiary.destination) + (verify ? "" : row("Amount", formatMoney(t.amount))) + row("Charge", formatMoney(t.charge))
+    + row("UTR", t.utr) + row("Payout No.", t.name) + row("Date", poWhen(t.date)) + (bad ? row("Reason", t.message) : "") + "</div>"
+    + '<button type="button" class="btn block" onclick="closeNetSheet()">Close</button><span id="po-live" data-id="' + t.id + '" hidden></span>');
+  if (poOpen(t)) poWatch(t.id, 0);
+}
+function poWatch(id, n) {
+  // asks again while this result is open: 24 times, every 5 seconds
+  setTimeout(async () => {
+    const live = document.getElementById("po-live"), sheet = document.getElementById("net-sheet");
+    if (!live || Number(live.dataset.id) !== id || sheet.hasAttribute("hidden") || n >= 24 || !state.po) return;
+    try {
+      const t = (await poCall("/transfers/" + id)).transfer;
+      if (document.getElementById("po-live") !== live || sheet.hasAttribute("hidden")) return;
+      if (!poOpen(t)) { poResult(t); loadPayoutScreen(); return; }
+    } catch (e) {}
+    poWatch(id, n + 1);
+  }, 5000);
+}
+function poPick() {
+  const c = state.dmr.conf;
+  netSheet("Send to", state.po.bens.map((b) => '<button type="button" class="po-row" onclick="' + (b.state === "verified" ? "poSelect(" + b.id + ")" : "poCheck(" + b.id + ")") + '"><span><b>' + escapeHtml(poName(b)) + "</b><small>" + escapeHtml(b.destination) + "</small>"
+      + (b.state === "verified" ? '<small class="po-ok">Name checked</small>' : b.state === "failed" ? '<small class="po-bad">Name not found. Tap to check again</small>' : "<small>Tap to check the name (" + netMoney(c.verify_charge) + ")</small>")
+      + '</span><span class="r"><i class="ti ti-chevron-right" aria-hidden="true"></i></span></button>').join("")
+    + '<button type="button" class="btn primary block dmr" style="margin-top:12px" onclick="poAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Add account</button>');
+}
+function poSelect(id) { state.po.sel = id; state.po.quote = null; state.po.asked = ""; closeNetSheet(); renderPayout(); }
+function poAdd(kind) {
+  const bank = state.dmr.conf.modes.some((m) => m !== "upi"), upi = state.dmr.conf.modes.includes("upi");
+  kind = kind || (bank ? "bank" : "upi");
+  const f = (id, l, extra) => '<div class="settings-field"><label for="' + id + '">' + l + '</label><input id="' + id + '" autocomplete="off" ' + extra + "></div>";
+  netSheet("Add account",
+    (bank && upi ? '<div class="upi-quick" style="margin-top:0">' + [["bank", "Bank account"], ["upi", "UPI ID"]].map(([k, l]) => '<button type="button" class="upi-chip' + (k === kind ? " active" : "") + '" onclick="poAdd(\'' + k + "')\">" + l + "</button>").join("") + "</div>" : "")
+    + f("po-b-name", "Account holder's name", 'maxlength="80"')
+    + (kind === "bank" ? f("po-b-ac", "Account number", 'inputmode="numeric" maxlength="20"') + f("po-b-ac2", "Account number again", 'inputmode="numeric" maxlength="20"') + f("po-b-ifsc", "IFSC", 'maxlength="11" placeholder="SBIN0001234" style="text-transform:uppercase"')
+      : f("po-b-vpa", "UPI ID", 'inputmode="email" autocapitalize="none" placeholder="name@bank"'))
+    + '<div class="field-error" id="po-b-err"></div><button type="button" class="btn primary block dmr" id="po-b-btn">Save and check name</button>');
+  document.getElementById("po-b-btn").onclick = async (ev) => {
+    const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+    hideFieldError("po-b-err");
+    if (kind === "bank" && v("po-b-ac") !== v("po-b-ac2")) return showFieldError("po-b-err", "The two account numbers do not match.");
+    ev.target.disabled = true;
+    try {
+      const r = await poCall("/beneficiaries", { kind: kind, name: v("po-b-name"), account_number: v("po-b-ac"), ifsc: v("po-b-ifsc"), vpa: v("po-b-vpa") });
+      state.po.bens.unshift(r.beneficiary); poCheck(r.beneficiary.id);
+    } catch (e) { showFieldError("po-b-err", e.message); ev.target.disabled = false; }
+  };
+}
+function poCheck(id) {
+  const b = state.po.bens.find((x) => x.id === id), ref = newRef();
+  netSheet("Check the name",
+    '<div class="po-sum"><div><span>Account</span><b>' + escapeHtml(b.destination) + '</b></div><div class="tot"><span style="color:inherit">Cut from DMR Wallet</span><b>' + formatMoney(state.dmr.conf.verify_charge) + "</b></div></div>"
+    + '<div class="hint" style="margin-bottom:12px">The bank tells us the account holder\'s name. If the check fails, the charge comes back.</div>'
+    + '<div class="settings-field net-pin"><label for="po-c-pin">4-digit PIN</label><input id="po-c-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+    + '<div class="field-error" id="po-c-err"></div><button type="button" class="btn primary block dmr" id="po-c-btn">Check name</button>');
+  document.getElementById("po-c-btn").onclick = async (ev) => {
+    const pin = document.getElementById("po-c-pin").value;
+    hideFieldError("po-c-err");
+    if (!/^\d{4}$/.test(pin)) return showFieldError("po-c-err", "Enter your 4-digit PIN.");
+    ev.target.disabled = true; ev.target.textContent = "Checking…";
+    try {
+      const r = await poCall("/beneficiaries/" + id + "/verify", { pin: pin, client_ref: ref });
+      if (r.transfer.beneficiary.state === "verified") state.po.sel = id;
+      poResult(r.transfer); loadPayoutScreen();
+    } catch (e) { showFieldError("po-c-err", e.message); ev.target.disabled = false; ev.target.textContent = "Check name"; }
+  };
+}
+
+/* ===== Money Transfer / DMT (owner, 29 Dec 2026) =====
+   Customer's mobile -> receiver -> amount -> customer's OTP + retailer's PIN -> receipt.
+   The charge comes from the server and is only shown here. No Aadhaar, OTP or PIN is kept on the phone or the server. */
+const MT_BANKS = ["State Bank of India", "Bank of Maharashtra", "Bank of Baroda", "Bank of India", "Canara Bank", "Central Bank of India", "Indian Bank", "Indian Overseas Bank", "Punjab National Bank", "UCO Bank", "Union Bank of India", "Axis Bank", "HDFC Bank", "ICICI Bank", "IDBI Bank", "IDFC FIRST Bank", "IndusInd Bank", "Kotak Mahindra Bank", "Yes Bank", "Federal Bank", "RBL Bank", "Bandhan Bank", "AU Small Finance Bank", "Airtel Payments Bank", "India Post Payments Bank", "Maharashtra Gramin Bank"];
+function mtMobile(m) { return m.slice(0, 5) + " " + m.slice(5); }
+function mtVal(id) { const el = document.getElementById(id); return el ? el.value.trim() : ""; }
+function mtRec() { const mt = state.mt; return mt.cust && mt.cust.receivers.find((r) => r.id === mt.rec); }
+// true while the person is still on the same step of the same login
+function mtHere() { const mt = state.mt, n = mt.nav; return () => state.mt === mt && mt.nav === n; }
+function mtGo(view, more) { const mt = state.mt; if (!mt) return; Object.assign(mt, more || {}, { view: view }); mt.nav++; mtRender(); const box = document.getElementById("mt-body"); if (box.scrollIntoView) window.scrollTo(0, 0); }
+async function mtList(page) {
+  const mt = state.mt, r = await mtCall("/transfers?page=" + (page || 1));
+  if (state.mt !== mt) return;
+  const seen = new Set(r.transfers.map((t) => t.id));
+  mt.list = page > 1 ? mt.list.filter((t) => !seen.has(t.id)).concat(r.transfers) : r.transfers; mt.total = r.total; mt.page = r.page;
+}
+async function mtConf() { const mt = state.mt, c = await mtCall("/config"); if (state.mt === mt) finConf("dmt", c); }
+async function loadDmtScreen() {
+  const box = document.getElementById("mt-body");
+  if (state.mt && (state.mt.unsure || state.mt.busy)) { mtRender(); return; }   // one transfer is still without an answer: stay on it
+  const mt = state.mt = { view: "home", nav: 0, cust: null, list: [], total: 0, page: 1, rec: null, amount: "", mode: "", quote: null, step: null, unsure: null, busy: false, res: null, refs: {} };
+  box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
+  try { await Promise.all([mtConf(), mtList(1)]); if (state.mt === mt) mtRender(); }
+  catch (e) {
+    if (state.mt !== mt) return;
+    box.innerHTML = '<div class="card po-card"><p>' + escapeHtml(e.message) + '</p><button type="button" class="btn block" onclick="loadDmtScreen()">Try again</button></div>';
+  }
+}
+// After a money entry: the balance, today's limit and the list, without disturbing the open step.
+async function mtFresh() {
+  const mt = state.mt;
+  try { await Promise.all([mtConf(), mtList(1)]); } catch (e) {}
+  if (state.mt === mt && mt.view === "home" && !mtVal("mt-mob")) mtRender();
+}
+function mtHead(title, back) {
+  return '<div class="mt-head"><button type="button" class="mt-back" aria-label="Back" onclick="' + back + '"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><h2>' + escapeHtml(title) + "</h2></div>";
+}
+function mtBal() { return '<div class="po-bal"><span><i class="ti ti-building-bank" aria-hidden="true"></i> DMR Wallet</span><b>' + formatMoney(state.dmr.dmt.wallet_balance) + "</b></div>"; }
+function mtField(id, label, extra, hint) {
+  return '<div class="settings-field"><label for="' + id + '">' + label + '</label><input id="' + id + '" autocomplete="off" ' + (extra || "") + ">" + (hint ? '<div class="hint">' + hint + "</div>" : "") + "</div>";
+}
+function mtSumRow(a, b, cls) { return "<div" + (cls ? ' class="' + cls + '"' : "") + '><span' + (cls ? ' style="color:inherit"' : "") + ">" + a + "</span><b>" + escapeHtml(b) + "</b></div>"; }
+function mtBtn(id, text, fn) { return '<button type="button" class="btn primary block dmr" id="' + id + '" onclick="' + fn + '">' + text + "</button>"; }
+function mtOtpField(mobile, again) {
+  const s = state.mt.step;
+  if (!s || !s.otp_needed) return "";
+  return '<div class="settings-field"><label for="mt-otp">Customer\'s OTP</label><input id="mt-otp" class="mt-otp" inputmode="numeric" maxlength="8" autocomplete="off"><div class="hint">Sent to ' + escapeHtml(mtMobile(mobile)) + '. Ask the customer for it.</div>'
+    + '<button type="button" class="po-link" id="mt-again" onclick="' + again + '" disabled></button></div>';
+}
+function mtClock() {
+  clearTimeout(mtClock.t);
+  const el = document.getElementById("mt-again"), mt = state.mt;
+  if (!el || !mt || !mt.step) return;
+  const left = 30 - Math.floor((Date.now() - mt.step.at) / 1000);
+  el.disabled = left > 0 || mt.busy || !!mt.unsure;
+  el.textContent = left > 0 ? "Send OTP again in " + left + " s" : "Send OTP again";
+  mtClock.t = setTimeout(mtClock, 1000);
+}
+function mtStep(step) { return Object.assign({}, step, { at: Date.now() }); }
+// One tap = one request. The button shows what is happening and comes back if the server says no.
+async function mtDo(btnId, errId, busyText, work) {
+  const mt = state.mt, here = mtHere(), btn = document.getElementById(btnId);
+  if (!mt || mt.busy || !btn) return;
+  const text = btn.innerHTML;
+  hideFieldError(errId); mt.busy = true; btn.disabled = true; btn.textContent = busyText;
+  let fail = null;
+  try { await work(here); } catch (e) { fail = e; }
+  mt.busy = false;
+  if (!here()) return;
+  if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = text; }
+  if (fail) showFieldError(errId, fail.message);
+}
+
+function mtRender() {
+  const mt = state.mt, box = document.getElementById("mt-body");
+  if (!mt || !state.dmr.dmt) return;
+  const c = state.dmr.dmt;
+  if (!c.enabled && !["home", "result"].includes(mt.view)) mt.view = "home";
+  box.innerHTML = { home: mtHome, register: mtRegister, customer: mtCustomer, add: mtAdd, send: mtSendView, result: mtResult }[mt.view]();
+  if (mt.view === "send") mtSum();
+  mtClock();
+}
+
+/* ---- 1. customer's number + recent transfers ---- */
+function mtRow(t) {
+  const v = t.kind === "verify";
+  return '<button type="button" class="po-row" onclick="mtShow(' + t.id + ')"><span><b>' + (v ? "Name check · " : "") + escapeHtml(poName(t.beneficiary)) + "</b><small>"
+    + escapeHtml(poWhen(t.date) + " · from " + (t.customer.name || mtMobile(t.customer.mobile))) + '</small></span><span class="r"><b>' + formatMoney(v ? t.charge : t.amount) + "</b>" + poBadge(t) + "</span></button>";
+}
+function mtHome() {
+  const c = state.dmr.dmt, mt = state.mt;
+  let html = mtBal();
+  if (!c.enabled) html += '<div class="card po-card">Money Transfer is not switched on for your account. Please contact QuickPay.</div>';
+  else if (!c.pin_set) html += poPinCard("Set your transaction PIN", "every money transfer and payout");
+  else html += '<div class="card po-card"><h3 class="mt-h">Who is sending money?</h3>'
+    + mtField("mt-mob", "Customer's mobile number", 'inputmode="numeric" maxlength="10" onkeydown="if(event.key===\'Enter\')mtFind()"')
+    + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Continue", "mtFind()") + "</div>";
+  const due = mt.list.filter((t) => t.state === "refund_due").length;
+  if (due) html += '<div class="mt-warn"><b>' + due + (due > 1 ? " refunds are" : " refund is") + " waiting.</b> Open it below and ask the customer for the refund OTP.</div>";
+  return html + '<div class="card po-card"><div class="po-to" style="align-items:center"><h3 style="margin:0;font-size:15px">Recent transfers</h3><button type="button" class="po-link" onclick="mtRefresh()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button></div>'
+    + (mt.list.length ? mt.list.map(mtRow).join("") : '<div class="hint">No transfers yet.</div>')
+    + (mt.list.length < mt.total ? '<button type="button" class="btn block" id="mt-more" onclick="mtMore()">Show more</button>' : "") + "</div>";
+}
+async function mtRefresh() {
+  const here = mtHere(), typed = mtVal("mt-mob");
+  try { await Promise.all([mtConf(), mtList(1)]); } catch (e) { showToast(e.message, "error"); return; }
+  if (here()) { mtRender(); const el = document.getElementById("mt-mob"); if (el) el.value = typed; }
+}
+async function mtMore() {
+  const here = mtHere(), typed = mtVal("mt-mob"), btn = document.getElementById("mt-more"); btn.disabled = true;
+  try { await mtList(state.mt.page + 1); } catch (e) { showToast(e.message, "error"); btn.disabled = false; return; }
+  if (here()) { mtRender(); const el = document.getElementById("mt-mob"); if (el) el.value = typed; }
+}
+function mtFind() {
+  const mob = mtVal("mt-mob").replace(/\D/g, "");
+  if (!/^[6-9]\d{9}$/.test(mob)) return showFieldError("mt-err", "Enter the customer's 10-digit mobile number.");
+  mtDo("mt-btn", "mt-err", "Checking…", async (here) => {
+    const r = await mtCall("/customers", { mobile: mob });
+    if (here()) mtGo(r.customer.state === "new" ? "register" : "customer", { cust: r.customer, step: null, rec: null, newName: "", answers: null });
+  });
+}
+
+/* ---- 2. new customer ---- */
+function mtRegister() {
+  const mt = state.mt, c = mt.cust;
+  return mtHead("New customer", "mtGo('home')") + '<div class="card po-card">'
+    + (!mt.step ? '<p class="hint" style="margin:0 0 12px">' + escapeHtml(mtMobile(c.mobile)) + " is not registered yet.</p>"
+        + (mtForm().length ? mtForm().map(mtFormField).join("") + '<div class="hint" style="margin-bottom:12px">This goes to the bank for its check. QuickPay does not save it.</div>'
+          : mtField("mt-name", "Customer's full name", 'maxlength="80" value="' + escAttr(mt.newName || c.name || "") + '"', "In English letters, as on their ID."))
+        + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Send OTP", "mtRegisterOtp()")
+      : (mt.newName ? '<h3 class="mt-h">' + escapeHtml(mt.newName) + "</h3>" : "") + mtOtpField(c.mobile, "mtRegisterOtp()")
+        + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Verify OTP", "mtRegisterDone()")) + "</div>";
+}
+// The bank decides what it asks of a new customer; the server sends that list
+function mtForm() { return state.mt.cust.form || []; }
+function mtFormField(f, i) {
+  const id = "mt-f" + i, label = escapeHtml(f.label) + (f.required ? "" : " (optional)");
+  if (f.type === "biometric") return '<div class="mt-warn" style="margin-bottom:12px">The bank asks for this customer\'s fingerprint. It is not available in QuickPay yet.</div>';
+  if (f.options.length) return '<div class="settings-field"><label for="' + id + '">' + label + '</label><select id="' + id + '"><option value="">Choose</option>'
+    + f.options.map((o) => '<option value="' + escAttr(o.value) + '">' + escapeHtml(o.text) + "</option>").join("") + "</select></div>";
+  const digits = f.type === "numeric" || /^\^?(\\d|\[0-9\])/.test(f.pattern);
+  return mtField(id, label, (digits ? 'inputmode="numeric" ' : "") + (f.max ? 'maxlength="' + Number(f.max) + '"' : 'maxlength="200"'), escapeHtml(f.hint));
+}
+function mtFormRead() {
+  const out = {};
+  for (const [i, f] of mtForm().entries()) {
+    const v = mtVal("mt-f" + i);
+    let bad = f.required && !v;
+    if (v && (v.length < f.min)) bad = true;
+    if (v && f.pattern) try { if (!new RegExp(f.pattern).test(v)) bad = true; } catch (e) {}
+    if (bad) { showFieldError("mt-err", (v ? "Check this: " : "Enter: ") + f.label); return null; }
+    if (v) out[f.key] = v;
+  }
+  return out;
+}
+function mtRegisterOtp() {
+  const mt = state.mt, own = mtForm().length > 0, name = own ? "" : mt.step ? mt.newName : mtVal("mt-name");
+  if (!own && !name) return showFieldError("mt-err", "Enter the customer's name.");
+  if (!mt.step) mt.answers = own ? mtFormRead() : {};   // only in this open screen, for "Send OTP again"
+  if (!mt.answers) return;
+  mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
+    const r = await mtCall("/customers/" + mt.cust.id + "/register", { name: name, answers: mt.answers });
+    if (!here()) return;
+    if (r.step.done) return mtRegistered(r.customer);
+    mtGo("register", { step: mtStep(r.step), newName: name });
+  });
+}
+function mtRegisterDone() {
+  const mt = state.mt, otp = mtOtp(); if (otp === null) return;
+  mtDo("mt-btn", "mt-err", "Checking…", async (here) => {
+    const r = await mtCall("/steps/" + mt.step.id + "/confirm", { otp: otp });
+    if (here()) mtRegistered(r.customer);
+  });
+}
+function mtRegistered(cust) { state.mt.answers = null; if (cust.state === "verified") showToast("Customer registered.", "success"); mtGo("customer", { cust: cust, step: null }); }
+// The typed OTP, "" when this step needs none, null when it is not right yet
+function mtOtp() {
+  if (!state.mt.step.otp_needed) return "";
+  const otp = mtVal("mt-otp");
+  if (/^\d{4,8}$/.test(otp)) return otp;
+  showFieldError("mt-err", "Enter the OTP the customer received."); return null;
+}
+
+/* ---- 3. customer and receivers ---- */
+function mtCustomer() {
+  const c = state.mt.cust, conf = state.dmr.dmt, ok = c.state === "verified";
+  let html = mtHead(c.name || "Customer", "mtGo('home')") + '<div class="card po-card"><div class="po-to"><div><b>' + escapeHtml(mtMobile(c.mobile)) + "</b>"
+    + (ok && c.limit_left != null ? "<small>Can still send " + netMoney(c.limit_left) + " this month</small>" : "") + '</div><span class="po-st' + (ok ? " success" : "") + '">' + (ok ? "Registered" : "KYC needed") + "</span></div></div>";
+  if (!ok) return html + '<div class="mt-warn"><b>This customer\'s KYC is not complete.</b> KYC is not available in QuickPay yet, so money cannot be sent for this customer.</div>';
+  html += '<div class="card po-card"><h3 class="mt-h">Send to</h3>';
+  html += c.receivers.length ? c.receivers.map((r) => {
+    const need = r.registered && r.state !== "verified" && conf.name_check_required;
+    const note = !r.registered ? "<small>OTP was not completed</small>" : r.state === "verified" ? '<small class="po-ok">Name checked</small>'
+      : r.state === "failed" ? '<small class="po-bad">Name not found</small>' : "<small>Name not checked</small>";
+    return '<div class="mt-rec"><span><b>' + escapeHtml(poName(r)) + "</b><small>" + escapeHtml(r.destination) + "</small>" + note + "</span>"
+      + (!r.registered ? '<button type="button" class="btn" onclick="mtAddOpen(' + r.id + ')">Add again</button>'
+        : need ? '<button type="button" class="btn" onclick="mtCheck(' + r.id + ')">Check name</button>'
+        : '<button type="button" class="btn primary dmr" onclick="mtPay(' + r.id + ')">Send</button>') + "</div>";
+  }).join("") : '<div class="hint" style="margin-bottom:12px">No receiver yet. Add the bank account that should get the money.</div>';
+  return html + '<button type="button" class="btn block" style="margin-top:12px" onclick="mtAddOpen()"><i class="ti ti-plus" aria-hidden="true"></i> Add receiver</button></div>';
+}
+
+/* ---- 4. new receiver ---- */
+function mtAddOpen(id) {
+  const old = state.mt.cust.receivers.find((r) => r.id === id);
+  mtGo("add", { step: null, form: { name: old ? old.name : "", bank: "", account_number: "", ifsc: "", mobile: "" }, rec: null });
+}
+function mtAdd() {
+  const mt = state.mt, f = mt.form, v = (x) => 'value="' + escAttr(x) + '"';
+  if (mt.step) return mtHead("Add receiver", "mtGo('add',{step:null})") + '<div class="card po-card"><div class="po-to" style="margin-bottom:14px"><div><b>' + escapeHtml(f.name) + "</b><small>" + escapeHtml((f.bank || f.ifsc) + " · " + f.account_number) + "</small></div></div>"
+    + mtOtpField(mt.cust.mobile, "mtAddOtp()") + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Save receiver", "mtAddDone()") + "</div>";
+  return mtHead("Add receiver", "mtGo('customer')") + '<div class="card po-card">' + mtField("mt-r-name", "Account holder's name", 'maxlength="80" ' + v(f.name))
+    + mtField("mt-r-bank", "Bank", 'maxlength="80" list="mt-banks" ' + v(f.bank)) + '<datalist id="mt-banks">' + MT_BANKS.map((b) => '<option value="' + b + '">').join("") + "</datalist>"
+    + mtField("mt-r-ac", "Account number", 'inputmode="numeric" maxlength="20" ' + v(f.account_number)) + mtField("mt-r-ac2", "Account number again", 'inputmode="numeric" maxlength="20" ' + v(f.account_number))
+    + mtField("mt-r-ifsc", "IFSC", 'maxlength="11" placeholder="SBIN0001234" style="text-transform:uppercase" ' + v(f.ifsc))
+    + mtField("mt-r-mob", "Receiver's mobile number", 'inputmode="numeric" maxlength="10" ' + v(f.mobile))
+    + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Send OTP to customer", "mtAddOtp()") + "</div>";
+}
+function mtAddOtp() {
+  const mt = state.mt;
+  if (!mt.step) {
+    const f = { name: mtVal("mt-r-name"), bank: mtVal("mt-r-bank"), account_number: mtVal("mt-r-ac").replace(/\s/g, ""), ifsc: mtVal("mt-r-ifsc").toUpperCase(), mobile: mtVal("mt-r-mob").replace(/\D/g, "") };
+    if (!f.name) return showFieldError("mt-err", "Enter the account holder's name.");
+    if (!f.bank) return showFieldError("mt-err", "Choose the bank.");
+    if (!/^\d{6,20}$/.test(f.account_number)) return showFieldError("mt-err", "Enter a valid bank account number.");
+    if (f.account_number !== mtVal("mt-r-ac2").replace(/\s/g, "")) return showFieldError("mt-err", "The two account numbers do not match.");
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(f.ifsc)) return showFieldError("mt-err", "Enter a valid IFSC, for example SBIN0001234.");
+    if (!/^[6-9]\d{9}$/.test(f.mobile)) return showFieldError("mt-err", "Enter the receiver's 10-digit mobile number.");
+    mt.form = f;
+  }
+  mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
+    const r = await mtCall("/customers/" + mt.cust.id + "/receivers", mt.form);
+    if (!here()) return;
+    if (r.step.done) return mtAdded(null, r.receiver);
+    mtGo("add", { step: mtStep(r.step), rec: r.receiver.id });
+  });
+}
+function mtAddDone() {
+  const mt = state.mt, otp = mtOtp(); if (otp === null) return;
+  mtDo("mt-btn", "mt-err", "Saving…", async (here) => {
+    const r = await mtCall("/steps/" + mt.step.id + "/confirm", { otp: otp });
+    if (here()) mtAdded(r.customer, null);
+  });
+}
+function mtAdded(cust, rec) {
+  const mt = state.mt;
+  if (rec) { mt.rec = rec.id; cust = Object.assign({}, mt.cust, { receivers: [rec].concat(mt.cust.receivers.filter((r) => r.id !== rec.id)) }); }
+  showToast("Receiver added.", "success");
+  mtGo("customer", { cust: cust, step: null });
+  const r = mtRec();
+  if (r && r.state !== "verified" && state.dmr.dmt.name_check_required) mtCheck(r.id);
+}
+function mtCheck(id) {
+  const mt = state.mt, conf = state.dmr.dmt, r = mt.cust.receivers.find((x) => x.id === id), here = mtHere();
+  const fee = conf.name_check_charge;
+  netSheet("Check the name", '<div class="po-sum">' + mtSumRow("Account", r.destination) + (fee == null ? "" : mtSumRow("Cut from DMR Wallet", formatMoney(fee), "tot")) + "</div>"
+    + '<div class="hint" style="margin-bottom:12px">The bank tells us the account holder\'s name. If the check fails, the charge comes back.</div>'
+    + '<div class="settings-field net-pin"><label for="mt-c-pin">Your 4-digit PIN</label><input id="mt-c-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+    + '<div class="field-error" id="mt-c-err"></div>' + mtBtn("mt-c-btn", "Check name", ""));
+  document.getElementById("mt-c-btn").onclick = async (ev) => {
+    const btn = ev.currentTarget, pin = mtVal("mt-c-pin");
+    hideFieldError("mt-c-err");
+    if (!/^\d{4}$/.test(pin)) return showFieldError("mt-c-err", "Enter your 4-digit PIN.");
+    // The same reference until the server answers: a second tap is never charged twice.
+    const ref = mt.refs["c" + id] = mt.refs["c" + id] || newRef();
+    btn.disabled = true; btn.textContent = "Checking…";
+    try {
+      const t = (await mtCall("/receivers/" + id + "/verify", { pin: pin, client_ref: ref })).transfer;
+      delete mt.refs["c" + id];
+      if (state.mt !== mt) return;
+      mtFresh();
+      Object.assign(r, t.beneficiary);
+      if (here()) mtRender();
+      if (!document.body.contains(btn)) return;
+      if (t.state === "failed" || t.state === "returned") throw new Error((t.message || "The check failed.") + " The charge is back in your DMR Wallet.");
+      closeNetSheet();
+      if (poOpen(t)) showToast("The bank is still checking. Open this customer again in a few minutes.");
+      else if (r.state === "verified") showToast("Name at bank: " + r.verified_name, "success");
+      else showToast("The bank did not give a name. Please check the account number.", "error");
+    } catch (e) {
+      if (!document.body.contains(btn)) return;
+      showFieldError("mt-c-err", e.message); btn.disabled = false; btn.textContent = "Check name";
+    }
+  };
+}
+
+/* ---- 5. amount, OTP, send ---- */
+function mtPay(id, amount) { mtGo("send", { rec: id, amount: amount || "", quote: null, step: null }); if (amount) mtQuote(); }
+function mtSendView() {
+  const mt = state.mt, c = state.dmr.dmt, r = mtRec(), lock = !!mt.step;
+  if (!c.modes.includes(mt.mode)) mt.mode = c.modes[0] || "";
+  return mtHead("Send money", "mtSendBack()") + mtBal() + '<div class="card po-card"><div class="po-to"><div><small>From ' + escapeHtml(mt.cust.name || mtMobile(mt.cust.mobile)) + "</small><b>" + escapeHtml(poName(r)) + "</b><small>" + escapeHtml(r.destination) + "</small>"
+    + (r.state === "verified" ? '<small class="po-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> Name checked with bank</small>' : '<small class="po-bad">Name not checked</small>') + "</div>"
+    + (lock && !mt.unsure ? '<button type="button" class="po-link" onclick="mtSendBack()">Change amount</button>' : "") + "</div></div>"
+    + '<div class="card po-card">' + (!c.modes.length ? '<div class="dmr-warn" style="margin:0 0 14px">Money Transfer is not available right now.</div>' : "")
+    + (c.modes.length > 1 ? '<div class="upi-quick" style="margin-top:0">' + c.modes.map((m) => '<button type="button" class="upi-chip' + (m === mt.mode ? " active" : "") + '"' + (mt.unsure ? " disabled" : "") + ' onclick="mtMode(this,\'' + m + "')\">" + m.toUpperCase() + "</button>").join("") + "</div>" : "")
+    + (lock ? '<div class="mt-amt" style="margin-bottom:12px">' + netMoney(mt.quote.amount) + "</div>"
+      : '<div class="rc-field"><label for="mt-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="mt-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escAttr(String(mt.amount)) + '" oninput="mtAmount(this.value)"></div>'
+        + '<div class="hint">' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + " for one OTP · you can still send " + netMoney(c.left_today) + " today</div></div>")
+    + '<div id="mt-sum"></div>'
+    + (lock && !mt.unsure ? mtOtpField(mt.cust.mobile, "mtAskOtp()") + '<div class="settings-field net-pin"><label for="mt-pin">Your 4-digit PIN</label><input id="mt-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>' : "")
+    + '<div class="field-error" id="mt-err"></div>' + (mt.unsure ? '<div class="mt-warn" style="margin-bottom:12px"><b>We could not confirm this transfer.</b> Do not start a new one and do not return the cash. Tap Check again. It will not be paid twice.</div>' + mtBtn("mt-btn", "Check again", "mtPost()")
+      : mtBtn("mt-btn", lock ? "Send " + netMoney(mt.quote.amount) : "Send OTP to customer", lock ? "mtSend()" : "mtAskOtp()")) + "</div>";
+}
+// The payment type can change after the OTP without losing what is typed
+function mtMode(btn, m) { state.mt.mode = m; btn.parentNode.querySelectorAll(".upi-chip").forEach((b) => b.classList.toggle("active", b === btn)); }
+function mtSendBack() {
+  const mt = state.mt;
+  if (mt.busy || mt.unsure) return showToast("Please wait. This transfer has no answer yet.");
+  if (mt.step) { mtGo("send", { step: null }); return; }
+  mtGo("customer");
+}
+function mtAmountOk() { const a = Number(state.mt.amount), c = state.dmr.dmt; return Number.isInteger(a) && a >= c.min_amount && a <= c.max_amount; }
+function mtAmount(v) { const mt = state.mt; mt.amount = v; mt.quote = null; hideFieldError("mt-err"); mtSum(); clearTimeout(mtAmount.t); mtAmount.t = setTimeout(mtQuote, 350); }
+async function mtQuote() {
+  const mt = state.mt; if (!mt || mt.view !== "send" || !mtAmountOk()) return;
+  const here = mtHere(), amt = mt.amount;
+  try { const q = await mtCall("/quote?amount=" + encodeURIComponent(amt)); if (here() && mt.amount === amt) { mt.quote = q; mtSum(); } }
+  catch (e) { if (here() && mt.amount === amt) showFieldError("mt-err", e.message); }
+}
+function mtSum() {
+  const mt = state.mt, c = state.dmr.dmt, box = document.getElementById("mt-sum"), btn = document.getElementById("mt-btn");
+  if (!box || !btn) return;
+  const a = Number(mt.amount), q = mt.quote, left = mt.cust.limit_left, warn = (t) => '<div class="dmr-warn" style="margin:0 0 14px">' + t + "</div>";
+  let html = "", ready = !!mt.step;
+  if (!mt.step && mt.amount !== "" && !mtAmountOk()) html = warn(Number.isInteger(a) ? "Amount must be from " + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + "." : "Enter whole rupees only.");
+  else if (!mt.step && a > c.left_today) html = warn("You can send only " + netMoney(c.left_today) + " more today.");
+  else if (!mt.step && left != null && a > left) html = warn("This customer can send only " + netMoney(left) + " more this month.");
+  else if (q) {
+    const short = q.wallet_debit - c.wallet_balance;
+    html = '<div class="po-sum">' + mtSumRow("Charge", formatMoney(q.charge)) + mtSumRow("Take cash from customer", formatMoney(q.cash_from_customer), "tot")
+      + mtSumRow("Cut from DMR Wallet", formatMoney(q.wallet_debit)) + '<div><span>Your earning</span><b class="po-ok">' + formatMoney(q.earning) + "</b></div></div>"
+      + (!mt.step && short > 0 ? warn("DMR balance is " + netMoney(short) + " short. Request DMR balance first.") : "");
+    ready = ready || short <= 0;
+  }
+  box.innerHTML = html;
+  if (!mt.busy) btn.disabled = !ready || !mt.mode;
+}
+function mtAskOtp() {
+  const mt = state.mt, amt = mt.step ? mt.quote.amount : Number(mt.amount);
+  mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
+    const r = await mtCall("/otp", { receiver_id: mt.rec, amount: amt });
+    if (here()) mtGo("send", { step: mtStep(r.step), quote: r.quote });
+  });
+}
+function mtSend() {
+  const mt = state.mt, pin = mtVal("mt-pin"), otp = mtOtp();
+  hideFieldError("mt-err");
+  if (otp === null) return showFieldError("mt-err", "Enter the OTP the customer received.");
+  if (!/^\d{4}$/.test(pin)) return showFieldError("mt-err", "Enter your 4-digit PIN.");
+  const key = "s" + mt.step.id;
+  mt.refs[key] = mt.refs[key] || newRef();   // one OTP = one reference: it can never pay twice
+  mtPost({ step_id: mt.step.id, mode: mt.mode, pin: pin, otp: otp, client_ref: mt.refs[key] });
+}
+async function mtPost(body) {
+  const mt = state.mt, again = !body; body = body || mt.unsure;
+  if (mt.busy || !body) return;
+  const btn = document.getElementById("mt-btn");
+  mt.busy = true; btn.disabled = true; btn.textContent = again ? "Checking…" : "Sending…";
+  let t = null, fail = null;
+  try { t = (await mtCall("/transfers", body)).transfer; } catch (e) { fail = e; }
+  mt.busy = false;
+  if (state.mt !== mt) return;
+  if (t) { mt.unsure = null; mtGo("result", { res: t, step: null, amount: "" }); mtWatch(t.id, 0); mtFresh(); return; }
+  // On "Check again" only a plain 400 proves that the first try never reached us.
+  if (fail.refused && (!again || fail.status === 400)) {
+    const was = mt.unsure; mt.unsure = null;
+    if (was) mtGo("send"); else { btn.textContent = "Send " + netMoney(mt.quote.amount); mtSum(); }
+    const p = document.getElementById("mt-pin"); if (p) p.value = "";
+    showFieldError("mt-err", (was ? "The transfer was not sent. " : "") + fail.message);
+  } else { mt.unsure = body; mtGo("send"); if (again) showFieldError("mt-err", "Still no answer. Check your internet and try again."); }
+}
+
+/* ---- 6. receipt, pending, refund ----
+   The customer may look at the receipt, so it has no earning and no wallet amount. */
+function mtShow(id) { const t = state.mt.list.find((x) => x.id === id); if (t) { mtGo("result", { res: t, step: null }); mtWatch(id, 0); } }
+function mtResult() {
+  const mt = state.mt, t = mt.res, v = t.kind === "verify", good = t.state === "success", due = t.state === "refund_due", back = t.state === "failed" || t.state === "returned";
+  const noName = v && good && t.beneficiary.state !== "verified";
+  const head = v ? (noName ? "Name not found" : good ? "Name checked" : back ? "Check failed" : "Checking with the bank")
+    : good ? "Money sent" : due ? "Transfer failed - refund waiting" : t.state === "returned" ? "Refund complete" : back ? "Transfer failed" : "Waiting for the bank";
+  const ok = (good && !noName) || (!v && t.state === "returned"), bad = !ok && (back || due || noName), row = (a, b) => b ? mtSumRow(a, b) : "";
+  let html = mtHead(v ? "Name check" : good ? "Receipt" : due ? "Refund" : "Transfer status", "mtLeave()") + '<div class="card po-card"><div class="po-res"><i class="ti ti-' + (ok ? "circle-check" : bad ? "circle-x" : "clock") + '" style="color:' + (ok ? "#15803D" : bad ? "#B91C1C" : "#B45309") + '" aria-hidden="true"></i><h4>' + head + "</h4>"
+    + (v ? "" : '<div class="mt-amt">' + netMoney(t.amount) + "</div>") + "</div>"
+    + '<div class="po-sum" style="margin:0">' + row("To", poName(t.beneficiary)) + row("Account", t.beneficiary.destination) + row("From", t.customer.name || mtMobile(t.customer.mobile)) + row("Bank ref (UTR)", t.utr) + row("Transfer No.", t.name) + row("Time", poWhen(t.date))
+    + (v ? row("Charge", formatMoney(t.charge)) : row("Charge", formatMoney(t.charge)) + row(good ? "Cash taken" : "Cash from customer", formatMoney(t.cash_from_customer)) + (good ? "" : row(back ? "Back in DMR Wallet" : "Cut from DMR Wallet", formatMoney(t.total))))
+    + (back || due ? row("Reason", t.state === "returned" ? "" : t.message) : "") + "</div></div>";
+  if (due) html += '<div class="card po-card"><h3 class="mt-h">Return the money</h3>' + (!mt.step ? '<p class="hint" style="margin:0 0 12px">The customer gets a refund OTP on ' + escapeHtml(mtMobile(t.customer.mobile)) + ".</p>"
+      + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Send refund OTP", "mtRefundOtp()")
+    : mtOtpField(t.customer.mobile, "mtRefundOtp()") + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Complete refund", "mtRefundDone()"))
+    + '</div><div class="mt-warn">Give ' + formatMoney(t.cash_from_customer) + " back to the customer <b>only after the refund is complete</b>.</div>";
+  else if (!v && back) html += '<div class="mt-warn">' + formatMoney(t.total) + " is back in your DMR Wallet. " + (t.state === "returned" ? "Give " : "Try again, or give ") + formatMoney(t.cash_from_customer) + " cash back to the customer.</div>";
+  else if (!v && !good) html += '<div class="mt-warn"><b>Do not send again.</b> Do not return the cash yet. We keep asking the bank and this page updates by itself.</div>';
+  html += '<div>' + (!v && good ? mtBtn("mt-share", '<i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Share receipt', "mtShare()") : "")
+    + (poOpen(t) ? '<button type="button" class="btn block" id="mt-re" onclick="mtAsk()">Check again</button>' : "")
+    + (!v && !good && !back ? "" : '<button type="button" class="btn block" onclick="mtLeave(true)">' + (v ? "Open customer" : t.state === "failed" ? "Try again" : "Send more for this customer") + "</button>")   // no answer yet: do not invite a second transfer
+    + '<button type="button" class="btn block" onclick="mtLeave()">New customer</button></div>';
+  return html;
+}
+function mtLeave(sameCustomer) {
+  const mt = state.mt;
+  if (mt.busy) return;
+  if (!sameCustomer) return mtGo("home", { res: null, step: null, cust: null });
+  // Ask again, so the limit and the receivers are today's
+  const mob = mt.res.customer.mobile;
+  mtGo("home", { res: null, step: null, cust: null });
+  const el = document.getElementById("mt-mob"); if (el) { el.value = mob; mtFind(); }
+}
+async function mtAsk() {
+  const mt = state.mt, here = mtHere(), btn = document.getElementById("mt-re"); if (!btn) return;
+  btn.disabled = true;
+  try {
+    const t = (await mtCall("/transfers/" + mt.res.id)).transfer;
+    if (!here()) return;
+    if (t.state !== mt.res.state) { mtGo("result", { res: t }); mtFresh(); return; }
+    showToast("The bank has not answered yet.");
+  } catch (e) { showToast(e.message, "error"); }
+  btn.disabled = false;
+}
+// Asks again while this result is open: 24 times, every 5 seconds
+function mtWatch(id, n) {
+  const mt = state.mt, here = mtHere();
+  if (!mt.res || !poOpen(mt.res) || n >= 24) return;
+  setTimeout(async () => {
+    if (!here() || document.getElementById("screen-dmt").classList.contains("hidden")) return;
+    try {
+      const t = (await mtCall("/transfers/" + id)).transfer;
+      if (!here()) return;
+      if (t.state !== mt.res.state) { mtGo("result", { res: t }); mtFresh(); mtWatch(id, n + 1); return; }
+    } catch (e) {}
+    if (here()) mtWatch(id, n + 1);
+  }, 5000);
+}
+function mtRefundOtp() {
+  const mt = state.mt;
+  mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
+    const r = await mtCall("/transfers/" + mt.res.id + "/refund", {});
+    if (here()) mtGo("result", { step: mtStep(r.step) });
+  });
+}
+function mtRefundDone() {
+  const mt = state.mt, otp = mtOtp(); if (otp === null) return;
+  mtDo("mt-btn", "mt-err", "Completing…", async (here) => {
+    const r = await mtCall("/steps/" + mt.step.id + "/confirm", { otp: otp });
+    if (here()) { mtGo("result", { res: r.transfer, step: null }); mtFresh(); }
+  });
+}
+// The customer's copy: never shows the retailer's earning or wallet
+function mtShare() {
+  const t = state.mt.res, lines = ["QuickPay - Money sent", "", "Amount: " + formatMoney(t.amount), "To: " + poName(t.beneficiary), "Account: " + t.beneficiary.destination];
+  if (t.utr) lines.push("Bank ref (UTR): " + t.utr);
+  lines.push("Transfer No.: " + t.name, "Time: " + poWhen(t.date), "Charge: " + formatMoney(t.charge), "Cash paid: " + formatMoney(t.cash_from_customer));
+  if (state.retailerName) lines.push("", "Sent from: " + state.retailerName);
+  window.open("https://wa.me/91" + t.customer.mobile + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+}
+
+/* ===== UPI ATM (owner, 29 Dec 2026) =====
+   The customer pays a QR, the retailer gives cash, the amount goes to the DMR wallet.
+   Cash is given ONLY when the server says "success". Time over is not "failed": we keep asking. */
+const UA_STATE = { creating: "Checking", pending: "Checking", manual_review: "Being checked", success: "Success", failed: "Failed" };
+function uaCall(path, body) { return finCall("/api/cashout" + path, body); }
+function uaOpen(t) { return t.state === "pending" || t.state === "creating"; }
+function uaHidden(m) { return "XXXXXX" + String(m || "").slice(-4); }
+function uaHere() { const ua = state.ua, n = ua.nav; return () => state.ua === ua && ua.nav === n && !document.getElementById("screen-cashout").classList.contains("hidden"); }
+function uaGo(view, more) { const ua = state.ua; if (!ua) return; Object.assign(ua, more || {}, { view: view }); ua.nav++; uaRender(); window.scrollTo(0, 0); }
+async function uaConf() { const ua = state.ua, c = await uaCall("/config"); if (state.ua === ua) finConf("ua", c); }
+async function uaList(page) {
+  const ua = state.ua, r = await uaCall("/orders?page=" + page);
+  if (state.ua !== ua) return;
+  ua.list = page === 1 ? r.orders : ua.list.concat(r.orders.filter((t) => !ua.list.some((x) => x.id === t.id)));
+  ua.total = r.total; ua.page = page;
+}
+async function loadCashoutScreen() {
+  const box = document.getElementById("ua-body"), old = state.ua;
+  if (old && (old.busy || (old.order && uaOpen(old.order) && old.view === "order"))) { old.nav++; uaRender(); return; }   // a customer may be paying: stay on it
+  const ua = state.ua = { view: "home", nav: 0, list: [], total: 0, page: 1, amount: "", mobile: "", quote: null, order: null, live: false, refs: {}, busy: false, reg: null, kyc: "" };
+  box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
+  try {
+    await Promise.all([uaConf(), uaList(1)]);
+    if (state.ua === ua && state.dmr.ua.enabled && state.dmr.ua.registration !== "approved") {
+      const r = await uaCall("/registration");
+      ua.reg = r.registration; ua.kyc = r.kyc;
+    }
+    if (state.ua === ua) uaRender();
+  } catch (e) {
+    if (state.ua !== ua) return;
+    box.innerHTML = '<div class="card po-card"><p>' + escapeHtml(e.message) + '</p><button type="button" class="btn block" onclick="loadCashoutScreen()">Try again</button></div>';
+  }
+}
+function uaRender() {
+  const ua = state.ua, box = document.getElementById("ua-body");
+  clearTimeout(uaTick.t); clearTimeout(uaPoll.t);
+  if (!ua || !state.dmr.ua) return;
+  if (!state.dmr.ua.enabled && ua.view !== "order") ua.view = "home";
+  box.innerHTML = { home: uaHome, check: uaCheck, order: uaOrder }[ua.view]();
+  if (ua.view === "order") { uaQr(); uaTick(); }
+  if (ua.view === "order" ? uaOpen(ua.order) : ua.view === "home" && ua.list.some(uaOpen)) uaPoll.t = setTimeout(uaPoll, uaWait());
+}
+// One tap = one request; the button comes back if the server says no
+async function uaDo(busyText, work) {
+  const ua = state.ua, here = uaHere(), btn = document.getElementById("ua-btn");
+  if (!ua || ua.busy || !btn) return;
+  const text = btn.innerHTML;
+  hideFieldError("ua-err"); ua.busy = true; btn.disabled = true; btn.textContent = busyText;
+  let fail = null;
+  try { await work(here); } catch (e) { fail = e; }
+  ua.busy = false;
+  if (!here()) return;
+  if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = text; }
+  if (fail) showFieldError("ua-err", fail.message);
+}
+
+/* ---- 1. not registered yet: everything happens on the one KYC screen ---- */
+const UA_KYC = { approved: ["Switch on UPI ATM", "Your KYC is approved. No new form: UPI ATM uses the same KYC."], submitted: ["Your KYC is being checked", "UPI ATM can be switched on after QuickPay approves it."],
+  rejected: ["Your KYC needs a correction", "Correct it once. The same KYC works for every service."], draft: ["Complete your KYC first", "Do it once. The same KYC works for every service."] };
+function uaRegCard() {
+  const reg = state.ua.reg || { state: "new", message: "" }, s = reg.state;
+  const li = (a, b, tag, ok) => '<div class="mt-rec"><span><b>' + a + "</b><small>" + b + "</small></span>" + (tag ? '<span class="po-st' + (ok ? " success" : "") + '">' + tag + "</span>" : "") + "</div>";
+  const note = reg.message ? '<div class="mt-warn" style="margin-bottom:12px">' + escapeHtml(reg.message) + "</div>" : "";
+  if (s === "new") {
+    const t = UA_KYC[state.ua.kyc] || UA_KYC.draft;
+    return '<div class="card po-card"><h3 class="mt-h">' + t[0] + '</h3><p class="hint" style="margin:0 0 12px">' + t[1] + "</p>" + note + mtBtn("ua-btn", "Open KYC", "goToKyc()") + "</div>";
+  }
+  // Unclear: the shop may already be registered there, so the form is not offered again; QuickPay checks it first
+  if (s === "unclear") return '<div class="card po-card"><div class="po-res"><i class="ti ti-alert-triangle" style="color:#B45309" aria-hidden="true"></i><h4>Not confirmed yet</h4></div>'
+    + '<div class="mt-warn" style="margin-bottom:12px"><b>Do not send your details again.</b> The bank service did not confirm your registration. QuickPay is checking it.</div>'
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Check status again", "uaRegCheck()") + "</div>";
+  const sent = s !== "sending";
+  return '<div class="card po-card"><div class="po-res"><i class="ti ti-clock" style="color:#B45309" aria-hidden="true"></i><h4>' + (!sent ? "Sending your details" : s === "kyc" ? "One step left: identity check" : "Waiting for approval") + "</h4></div>"
+    + li("Your details", sent ? "Shop ID received" : "Not confirmed yet", sent ? "Done" : "Sending", sent) + li("Owner's identity check", "Fingerprint or face", s === "waiting" ? "Done" : "Needed", s === "waiting") + li("UPI ATM approval", "By the bank service", "Waiting")
+    + '<div style="height:12px"></div>' + note
+    + (s === "kyc" ? '<div class="mt-warn" style="margin-bottom:12px">Your registration is saved. You do not need to fill the form again. QuickPay will tell you how to complete the identity check.</div>' : "")
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Check status again", "uaRegCheck()") + "</div>";
+}
+function uaRegCheck() {
+  uaDo("Checking…", async (here) => {
+    const r = await uaCall("/registration/check", {});
+    if (!here()) return;
+    state.ua.reg = r.registration;
+    if (r.registration.state === "approved") { showToast("Your shop is approved.", "success"); await uaConf(); }
+    else showToast("No change yet.");
+    if (here()) uaRender();
+  });
+}
+
+/* ---- 2. amount and customer ---- */
+function uaRow(t) {
+  return '<button type="button" class="po-row" onclick="uaShow(' + t.id + ')"><span><b>' + escapeHtml(uaHidden(t.customer_mobile)) + "</b><small>" + escapeHtml(poWhen(t.date)) + '</small></span><span class="r"><b>' + netMoney(t.amount)
+    + '</b><span class="po-st ' + t.state + '">' + (UA_STATE[t.state] || t.state) + "</span></span></button>";
+}
+function uaListHtml() {
+  const ua = state.ua, open = ua.list.filter(uaOpen).length;
+  return (open ? '<div class="mt-warn" style="margin-bottom:12px"><b>' + open + (open > 1 ? " payments are" : " payment is") + " being checked.</b> Do not give cash until it shows Success.</div>" : "")
+    + (ua.list.length ? ua.list.map(uaRow).join("") : '<div class="hint">No withdrawals yet.</div>')
+    + (ua.list.length < ua.total ? '<button type="button" class="btn block" id="ua-more" onclick="uaMore()">Show more</button>' : "");
+}
+function uaHome() {
+  const c = state.dmr.ua, ua = state.ua;
+  let html = '<div class="po-bal"><span><i class="ti ti-building-bank" aria-hidden="true"></i> DMR Wallet</span><b>' + formatMoney(c.wallet_balance) + "</b></div>";
+  if (!c.enabled) html += '<div class="card po-card">UPI ATM is not switched on for your account. Please contact QuickPay.</div>';
+  else if (c.registration !== "approved") html += uaRegCard();
+  else html += '<div class="card po-card"><h3 class="mt-h">How much cash does the customer want?</h3><div class="rc-field"><label for="ua-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="ua-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escAttr(String(ua.amount)) + '" oninput="uaChips()"></div>'
+    + '<div class="hint">' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + " · " + netMoney(c.left_today) + " left today</div></div>"
+    + '<div class="upi-quick" id="ua-chips" style="margin-top:0">' + [500, 1000, 2000].filter((a) => a >= c.min_amount && a <= c.max_amount).map((a) => '<button type="button" class="upi-chip" data-a="' + a + '" onclick="document.getElementById(\'ua-amt\').value=' + a + ';uaChips()">₹' + a + "</button>").join("") + "</div>"
+    + mtField("ua-mob", "Customer's mobile number", 'inputmode="numeric" maxlength="10" value="' + escAttr(ua.mobile) + '" onkeydown="if(event.key===\'Enter\')uaNext()"')
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Continue", "uaNext()") + "</div>";
+  if (c.registration === "approved" || ua.list.length) html += '<div class="card po-card"><div class="po-to" style="align-items:center"><h3 style="margin:0;font-size:15px">Recent withdrawals</h3><button type="button" class="po-link" onclick="uaRefresh()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button></div><div id="ua-list">' + uaListHtml() + "</div></div>";
+  return html;
+}
+function uaChips() { hideFieldError("ua-err"); const v = mtVal("ua-amt"); document.querySelectorAll("#ua-chips .upi-chip").forEach((b) => b.classList.toggle("active", b.dataset.a === v)); }
+function uaDrawList() { const el = document.getElementById("ua-list"); if (el && state.ua.view === "home") el.innerHTML = uaListHtml(); }
+async function uaRefresh() { try { await Promise.all([uaConf(), uaList(1)]); uaDrawList(); } catch (e) { showToast(e.message, "error"); } }
+async function uaMore() { const btn = document.getElementById("ua-more"); btn.disabled = true; try { await uaList(state.ua.page + 1); uaDrawList(); } catch (e) { showToast(e.message, "error"); btn.disabled = false; } }
+function uaNext() {
+  const ua = state.ua, c = state.dmr.ua, a = Number(mtVal("ua-amt")), mob = mtVal("ua-mob").replace(/\D/g, ""), bad = (t) => showFieldError("ua-err", t);
+  if (!Number.isInteger(a)) return bad("Enter whole rupees only.");
+  if (a < c.min_amount || a > c.max_amount) return bad("Amount must be from " + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + ".");
+  if (a > c.left_today) return bad("You can use only " + netMoney(c.left_today) + " more today.");
+  if (!/^[6-9]\d{9}$/.test(mob)) return bad("Enter the customer's 10-digit mobile number.");
+  ua.amount = a; ua.mobile = mob;
+  uaDo("Checking…", async (here) => { const q = await uaCall("/quote?amount=" + a); if (here()) uaGo("check", { quote: q }); });
+}
+function uaCheck() {
+  const q = state.ua.quote;
+  return mtHead("Check and continue", "uaGo('home')") + '<div class="card po-card"><div class="po-sum">' + mtSumRow("Customer pays by UPI", formatMoney(q.amount)) + mtSumRow("Give cash to customer", formatMoney(q.amount), "tot") + "</div>"
+    + '<h3 class="mt-h">Your DMR Wallet</h3><div class="po-sum">' + mtSumRow("Amount", formatMoney(q.amount)) + mtSumRow("Charge", "- " + formatMoney(q.charge)) + '<div><span>Your earning</span><b class="po-ok">+ ' + formatMoney(q.earning) + "</b></div>" + mtSumRow("Added to DMR Wallet", formatMoney(q.wallet_credit), "tot") + "</div>"
+    + '<div class="mt-warn" style="margin-bottom:12px">Check that you have ' + netMoney(q.amount) + " cash in the shop.</div>"
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Show QR code", "uaStart()") + '<button type="button" class="btn block" style="margin-top:8px" onclick="uaGo(\'home\')">Change amount</button></div>';
+}
+function uaStart() {
+  const ua = state.ua, key = ua.mobile + "|" + ua.quote.amount;
+  ua.refs[key] = ua.refs[key] || newRef();   // no answer, then again = the same QR, never two
+  uaDo("Making QR…", async (here) => {
+    const t = (await uaCall("/orders", { mobile: ua.mobile, amount: ua.quote.amount, client_ref: ua.refs[key] })).order;
+    delete ua.refs[key];
+    uaSave(t);
+    if (here()) { ua.amount = ""; ua.mobile = ""; uaGo("order", { order: uaStamp(t), live: false, offline: false }); }
+  });
+}
+function uaStamp(t) { return Object.assign({}, t, { ends: Date.now() + t.seconds_left * 1000 }); }
+function uaSave(t) { const ua = state.ua, i = ua.list.findIndex((x) => x.id === t.id); if (i < 0) { ua.list.unshift(t); ua.total++; } else ua.list[i] = t; }
+
+/* ---- 3. QR, checking, result ----
+   "Give cash now" shows only when the payment came in while this screen was watching (live);
+   an old one opened from the list must never look like new cash to give. */
+function uaShow(id) {
+  const t = state.ua.list.find((x) => x.id === id); if (!t) return;
+  uaGo("order", { order: Object.assign({}, t, { ends: 0 }), live: false, offline: false });
+  if (uaOpen(t)) uaPoll();
+}
+function uaLeave(again) { const t = state.ua.order; uaGo("home", Object.assign({ order: null, live: false }, again ? { amount: t.amount, mobile: t.customer_mobile } : {})); uaRefresh(); }
+function uaLeft() { return Math.max(0, Math.ceil(((state.ua.order.ends || 0) - Date.now()) / 1000)); }
+function uaOrder() {
+  const ua = state.ua, t = ua.order, open = uaOpen(t), qr = open && t.upi_link && uaLeft() > 0, row = (a, b) => b ? mtSumRow(a, b) : "";
+  const who = row("Customer", uaHidden(t.customer_mobile)), more = row("Bank ref (RRN)", t.rrn) + row("Withdrawal No.", t.name) + row("Time", poWhen(t.date));
+  const top = (icon, color, title) => '<div class="po-res"><i class="ti ti-' + icon + '" style="color:' + color + '" aria-hidden="true"></i><h4>' + title + '</h4><div class="mt-amt">' + netMoney(t.amount) + "</div></div>";
+  const net = '<div class="dmr-warn" id="ua-net"' + (ua.offline ? "" : " hidden") + ">No internet. We cannot see the payment. Do not give cash.</div>", fresh = '<button type="button" class="btn block" onclick="uaLeave()">New withdrawal</button>';
+  if (qr) return mtHead("Scan to pay", "uaLeave()") + '<div class="card po-card ua-mid"><h3 class="mt-h">Ask the customer to scan</h3><div class="mt-amt">' + netMoney(t.amount) + '</div><div id="ua-qr"></div><div class="hint">Any UPI app</div><div class="ua-bar"><i id="ua-bar"></i></div><b id="ua-left"></b></div>'
+    + net + '<div class="mt-warn"><b>Do not give cash yet.</b> Wait for the green screen here. Do not trust the customer\'s phone screen.</div>';
+  if (open) return mtHead("Checking payment", "uaLeave()") + '<div class="card po-card">' + top("clock", "#B45309", "Checking the payment") + '<div class="po-sum" style="margin:0">' + row("QR code", "Time is over") + who + row("Payment", "Not confirmed yet") + row("Withdrawal No.", t.name) + "</div></div>"
+    + net + '<div class="mt-warn"><b>Do not give cash.</b> The customer may have paid at the last moment. We are asking the bank service. This page updates by itself.</div>' + fresh;
+  if (t.state === "success") return mtHead("Payment received", "uaLeave()") + (ua.live ? '<div class="ua-give"><i class="ti ti-circle-check" aria-hidden="true"></i><span>Give cash now</span><b>' + netMoney(t.amount) + "</b></div>" : "")
+    + '<div class="card po-card">' + (ua.live ? "" : top("circle-check", "#15803D", "Payment received")) + '<div class="po-sum" style="margin:0">' + who + more + mtSumRow("Added to DMR Wallet", formatMoney(t.wallet_credit), "tot") + "</div></div>"
+    + (ua.live ? "" : '<div class="mt-warn"><b>Give the cash only once.</b> If this customer already took ' + netMoney(t.amount) + ", do not give it again.</div>")
+    + "<div>" + mtBtn("ua-share", '<i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Share receipt', "uaShare()") + '<div style="height:8px"></div>' + fresh + "</div>";
+  if (t.state === "failed") return mtHead("Payment failed", "uaLeave()") + '<div class="card po-card">' + top("circle-x", "#B91C1C", "Payment not received") + '<div class="po-sum" style="margin:0">' + who + row("Reason", t.message) + more + mtSumRow("Added to DMR Wallet", formatMoney(0)) + "</div></div>"
+    + '<div class="mt-warn"><b>Do not give cash.</b> If money was cut from the customer\'s account, ask the customer to contact their bank or UPI app.</div><div>' + mtBtn("ua-again", "Try again", "uaLeave(true)") + "</div>";
+  return mtHead("Under checking", "uaLeave()") + '<div class="card po-card">' + top("alert-triangle", "#B45309", "QuickPay is checking this") + '<div class="po-sum" style="margin:0">' + who + more + row("Added to DMR Wallet", "Not yet") + "</div></div>"
+    + '<div class="mt-warn"><b>Do not give cash for this one.</b> Open it again later to see the result, or contact QuickPay.</div>' + fresh;
+}
+function uaQr() {
+  const box = document.getElementById("ua-qr"); if (!box) return;
+  try { new QRCode(box, { text: state.ua.order.upi_link, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); box.title = ""; }
+  catch (e) { box.innerHTML = '<div class="dmr-warn">Could not show the QR. Go back and try again.</div>'; }
+}
+function uaTick() {
+  const el = document.getElementById("ua-left"), ua = state.ua;
+  if (!el || !ua || !ua.order) return;
+  const left = uaLeft(), all = Math.max(ua.order.seconds_left, 1);
+  if (!left) return uaRender();   // time over: the checking screen, still asking
+  el.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left";
+  document.getElementById("ua-bar").style.width = Math.min(100, left / all * 100) + "%";
+  uaTick.t = setTimeout(uaTick, 500);
+}
+// This open page. The server tells only one page to give the cash, so two phones never both say it
+const UA_VIEWER = newRef();
+// Every poll_seconds while the QR can be paid and 2 minutes after; then every 10 seconds
+function uaWait() { const ua = state.ua, t = ua.order; return ua.view === "order" && t.ends && Date.now() - t.ends < 120000 ? Math.max(2, t.poll_seconds || 3) * 1000 : 10000; }
+async function uaPoll() {
+  const ua = state.ua, here = uaHere();
+  clearTimeout(uaPoll.t);
+  if (!ua || !here()) return;
+  const mine = ua.view === "order" ? [ua.order] : ua.list.filter(uaOpen).slice(0, 3);
+  for (const was of mine) {
+    let t = null;
+    try { t = (await uaCall("/orders/" + was.id + (ua.view === "order" ? "?viewer=" + encodeURIComponent(UA_VIEWER) : ""))).order; } catch (e) { /* shown below */ }
+    if (!here()) return;
+    if (ua.view === "order") { ua.offline = !t; const n = document.getElementById("ua-net"); if (n) n.hidden = !!t; }
+    if (!t) continue;
+    uaSave(t);
+    if (ua.view === "order") {
+      const had = ua.order.upi_link && uaLeft() > 0;
+      ua.order = t.upi_link ? uaStamp(Object.assign({}, t, { seconds_left: Math.max(t.seconds_left, 1) })) : Object.assign({}, t, { ends: ua.order.ends });
+      if (had && t.upi_link) ua.order.seconds_left = was.seconds_left;   // the bar keeps its full length
+      if (!uaOpen(t)) { ua.live = t.cash_now === true; uaConf().catch(() => {}); if (navigator.vibrate) navigator.vibrate(200); uaGo("order"); return; }
+      if (!had && t.upi_link) { uaRender(); return; }
+    } else {
+      if (!uaOpen(t)) showToast(netMoney(t.amount) + (t.state === "success" ? " received from " : t.state === "failed" ? " not received from " : " needs a check: ") + uaHidden(t.customer_mobile), t.state === "success" ? "success" : "error", 6000);
+      uaDrawList();
+    }
+  }
+  if (ua.view === "order" || ua.list.some(uaOpen)) uaPoll.t = setTimeout(uaPoll, uaWait());
+}
+// The customer's copy: never shows the retailer's earning or wallet
+function uaShare() {
+  const t = state.ua.order, lines = ["QuickPay - Cash withdrawal (UPI ATM)", "", "Cash given: " + formatMoney(t.amount)];
+  if (t.rrn) lines.push("Bank ref (RRN): " + t.rrn);
+  lines.push("Withdrawal No.: " + t.name, "Time: " + poWhen(t.date));
+  if (state.retailerName) lines.push("", "Shop: " + state.retailerName);
+  window.open("https://wa.me/91" + t.customer_mobile + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+}
 
 async function loadNetworkScreen() {
   if (!isChannelRole()) { goTo("dashboard"); return; }
@@ -13525,7 +14596,7 @@ function renderNetKpis() {
   if (!s) return;
   // owner 9 Dec 2026: today's numbers live on Home; here only the balance you send from
   document.getElementById("net-kpis").innerHTML =
-    '<div class="net-strip-main"><span>My balance</span><b>' + netMoney(s.balance) + "</b></div>"
+    '<div class="net-strip-main"><span>My balance</span><b>' + netMoney(s.balance) + "</b>" + (s.dmr_on ? '<span>DMR <b style="display:inline;font-size:15px">' + netMoney(s.dmr_balance) + "</b></span>" : "") + "</div>"
     + '<div class="net-strip-side"><b>' + s.retailer_count + (s.network_count > s.retailer_count ? " + " + (s.network_count - s.retailer_count) + " DT" : "") + "</b><span>retailers</span>"
     + '<button type="button" class="net-strip-add" onclick="openNetAddRetailer()"><i class="ti ti-user-plus" aria-hidden="true"></i> Add retailer</button></div>';
   const c = document.getElementById("net-req-count");
@@ -13712,22 +14783,29 @@ function openNetSetPin(after) {
   };
 }
 
-function openNetSend(pid) {
+function openNetSend(pid, wallet, amount) {
   const p = state.net.people.find((x) => x.id === pid);
   const s = state.net.summary;
   if (!p || !s) return;
-  if (!s.pin_set) { openNetSetPin(() => openNetSend(pid)); return; }
+  if (!s.pin_set) { openNetSetPin(() => openNetSend(pid, wallet, amount)); return; }
+  const dmr = wallet === "dmr" && !!s.dmr_on && !!p.dmr_ok, word = dmr ? " DMR" : "";
+  const mine = dmr ? s.dmr_balance : s.balance;
   const quick = [500, 1000, 2000, 5000].filter((a) => a <= s.max_transfer);
+  state.net.sendTo = pid;
   netSheet("Send balance",
     '<div class="net-row" style="padding-top:0"><div class="net-main"><div class="net-name">' + escapeHtml(p.name) + '</div><div class="net-sub">' + escapeHtml(p.mobile)
-      + " · balance " + netMoney(p.balance) + "</div></div></div>"
+      + (s.dmr_on ? " · Main " + netMoney(p.balance) + " · DMR " + netMoney(p.dmr_balance) : " · balance " + netMoney(p.balance)) + "</div></div></div>"
+    + (s.dmr_on ? '<div class="settings-field" style="margin-bottom:6px"><label>Send from which wallet?</label></div><div class="w-opts">'
+        + walletOpts(dmr ? "dmr" : "main", "netSendWallet", "You have " + netMoney(s.balance), p.dmr_ok ? "You have " + netMoney(s.dmr_balance) : "Payout is off for this shop", !p.dmr_ok) + "</div>" : "")
     + '<div class="settings-field"><label>Amount (max ' + netMoney(s.max_transfer) + ")</label><input id=\"net-amt\" type=\"number\" inputmode=\"numeric\" min=\"1\" step=\"1\"></div>"
     + '<div class="net-quick">' + quick.map((a) => '<button type="button" onclick="document.getElementById(\'net-amt\').value=' + a + '">₹' + a + "</button>").join("") + "</div>"
+    + (dmr ? '<div class="dmr-note"><b>Your DMR → their DMR Wallet.</b> Works for payout and money transfer, not for recharge.</div>' : "")
     + '<div class="settings-field net-pin"><label>Transaction PIN</label><input id="net-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
-    + '<div class="hint">Your balance: ' + netMoney(s.balance) + '. Money moves instantly. Only QuickPay admin can reverse a transfer.</div>'
-    + '<div class="field-error" id="net-send-err"></div><button type="button" class="btn primary block" id="net-send-btn">Send</button>'
+    + '<div class="hint">Your' + word + " balance: " + netMoney(mine) + '. Money moves instantly. Only QuickPay admin can reverse a transfer.</div>'
+    + '<div class="field-error" id="net-send-err"></div><button type="button" class="btn primary block' + (dmr ? " dmr" : "") + '" id="net-send-btn">Send' + word + "</button>"
     + '<button type="button" class="btn block" style="margin-top:8px" onclick="openNetSetPin()">Forgot / change PIN</button>');
-  const ref = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();
+  if (amount) document.getElementById("net-amt").value = amount;
+  const ref = newRef();
   document.getElementById("net-send-btn").onclick = async (ev) => {
     const amt = Number(document.getElementById("net-amt").value), pin = document.getElementById("net-pin").value;
     hideFieldError("net-send-err");
@@ -13736,16 +14814,20 @@ function openNetSend(pid) {
     if (!/^\d{4}$/.test(pin)) return showFieldError("net-send-err", "Enter your 4-digit PIN.");
     ev.target.disabled = true; ev.target.textContent = "Sending…";
     try {
-      const r = await netCall("/transfer", { to_partner_id: pid, amount: amt, pin: pin, client_ref: ref });
-      s.balance = r.balance; p.balance = r.receiver_balance; p.low = p.role === "retailer" && p.balance < 500;
+      const body = { to_partner_id: pid, amount: amt, pin: pin, client_ref: ref };
+      if (dmr) body.wallet = "dmr";
+      const r = await netCall("/transfer", body);
+      if (dmr) { s.dmr_balance = r.balance; p.dmr_balance = r.receiver_balance; }
+      else { s.balance = r.balance; p.balance = r.receiver_balance; p.low = p.role === "retailer" && p.balance < 500; }
       closeNetSheet(); renderNetKpis(); renderNetPeople();
-      showToast(netMoney(amt) + " sent to " + p.name + ".", "success", 5000);
+      showToast(netMoney(amt) + word + " sent to " + p.name + ".", "success", 5000);
     } catch (e) {
       showFieldError("net-send-err", e.message);
-      ev.target.disabled = false; ev.target.textContent = "Send";
+      ev.target.disabled = false; ev.target.textContent = "Send" + word;
     }
   };
 }
+function netSendWallet(w) { openNetSend(state.net.sendTo, w, document.getElementById("net-amt").value); }
 
 async function loadNetTransfers() {
   const box = document.getElementById("net-transfers");
@@ -13760,7 +14842,7 @@ async function loadNetTransfers() {
     const st = label[t.reverse_state] ? " · " + label[t.reverse_state] : "";
     const btn = t.reverse_state === "none"
       ? '<button type="button" class="btn sm" onclick="netReverse(' + t.id + ')">Reverse?</button>' : "";
-    return '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(t.to) + (t.source === "auto" ? '<span class="net-tag">AUTO</span>' : "") + '</div><div class="net-sub">'
+    return '<div class="net-row"><div class="net-main"><div class="net-name">' + escapeHtml(t.to) + (t.source === "auto" ? '<span class="net-tag">AUTO</span>' : "") + (t.wallet === "dmr" ? '<span class="net-tag dmr">DMR</span>' : "") + '</div><div class="net-sub">'
       + escapeHtml(when + st) + "</div></div><div class=\"net-bal\">" + netMoney(t.amount) + "</div>" + btn + "</div>";
   }).join("");
 }
@@ -13787,13 +14869,17 @@ function renderNetRequests() {
   setText("nh-tile-req-sub", list.length ? netMoney(total) + " waiting" : "nothing waiting");
   const tile = document.getElementById("nh-tile-req");
   if (tile) tile.classList.toggle("alert", list.length > 0);
+  const sm = state.net.summary || {};
+  const short = (r) => r.wallet === "dmr" ? Math.max(0, r.amount - (sm.dmr_balance || 0)) : 0;
   const html = !list.length ? '<div class="net-empty">No pending fund requests.</div>' : list.map((r) => '<div class="rq"><div class="rq-top"><div class="rc-av sm" aria-hidden="true">' + escapeHtml(rtInitials(r.from)) + '</div><div class="rq-who"><div class="rc-name">' + escapeHtml(r.from) + "</div>"
     + '<div class="rc-sub">' + (netTelOk(r.mobile) ? '<span class="rc-mob">' + r.mobile + "</span>" : "") + (r.mode ? '<span class="rc-chip' + (r.mode === "credit" ? " warn" : "") + '">' + escapeHtml(r.mode) + "</span>" : "")
+    + (sm.dmr_on || r.wallet === "dmr" ? (r.wallet === "dmr" ? '<span class="rc-chip dmr">DMR</span>' : '<span class="rc-chip main">Main</span>') : "")
     + (r.can_approve ? "" : '<span class="rc-chip">admin only</span>') + "</div></div>"
     + '<div class="rq-amt">' + netMoney(r.amount) + "</div></div>"
+    + (short(r) ? '<div class="dmr-warn">Your DMR balance is ' + netMoney(short(r)) + " short. Take DMR balance from QuickPay first.</div>" : "")
     + '<div class="rc-act">' + netCallBtn(r.mobile, r.from)
     + '<button type="button" class="rc-btn" onclick="netReject(' + r.id + ')"><i class="ti ti-x" aria-hidden="true"></i> Reject</button>'
-    + (r.can_approve ? '<button type="button" class="rc-btn ok" onclick="netApprove(' + r.id + ')"><i class="ti ti-check" aria-hidden="true"></i> Approve</button>' : "")
+    + (r.can_approve && !short(r) ? '<button type="button" class="rc-btn ok" onclick="netApprove(' + r.id + ')"><i class="ti ti-check" aria-hidden="true"></i> Approve</button>' : "")
     + "</div></div>").join("");
   ["net-requests", "nh-req"].forEach((id) => { const b = document.getElementById(id); if (b) b.innerHTML = html; });
 }
@@ -13802,13 +14888,13 @@ function netApprove(rid) {
   const r = state.net.requests.find((x) => x.id === rid);
   if (!state.net.summary.pin_set) { openNetSetPin(() => netApprove(rid)); return; }
   netSheet("Approve request",
-    '<div class="hint">' + netMoney(r.amount) + " goes from your balance to " + escapeHtml(r.from) + ".</div>"
+    '<div class="hint">' + netMoney(r.amount) + " goes from your " + (r.wallet === "dmr" ? "DMR " : "") + "balance to " + escapeHtml(r.from) + ".</div>"
     + '<div class="settings-field net-pin"><label>Transaction PIN</label><input id="net-ap-pin" type="password" inputmode="numeric" maxlength="4"></div>'
     + '<div class="field-error" id="net-ap-err"></div><button type="button" class="btn primary block" id="net-ap-btn">Approve</button>');
   document.getElementById("net-ap-btn").onclick = async () => {
     try {
       const res = await netCall("/fund-requests/" + rid + "/approve", { pin: document.getElementById("net-ap-pin").value });
-      state.net.summary.balance = res.balance; state.net.summary.pending_requests = Math.max(0, state.net.summary.pending_requests - 1);
+      state.net.summary[res.wallet === "dmr" ? "dmr_balance" : "balance"] = res.balance; state.net.summary.pending_requests = Math.max(0, state.net.summary.pending_requests - 1);
       state.net.requests = state.net.requests.filter((x) => x.id !== rid);
       closeNetSheet(); renderNetKpis(); renderNetRequests(); showToast("Approved.", "success");
     } catch (e) { showFieldError("net-ap-err", e.message); }
@@ -14233,6 +15319,8 @@ function renderNetHome(d) {
   setText("nh-hero-active", d.active_today + " / " + d.retailers);
   setText("nh-hero-active-sub", d.recharges_today + " recharges today");
   setText("nh-hero-bal", netMoney(d.balance));
+  state.dmr.on = !!d.dmr_on;
+  setText("nh-hero-dmr", d.dmr_on ? "DMR " + netMoney(d.dmr_balance) : "");
   setText("nh-hero-bal-sub", "Given today " + netMoney(d.given_today));
   const empty = (t) => '<div class="net-empty">' + t + "</div>";
   // MD: distributors tile + list
@@ -14604,7 +15692,7 @@ function renderNrTransfers(d) {
   setText("nr-label", d.label + (state.nr.treceiver ? " · " + state.nr.treceiver.name : ""));
   const k = (label, val, sub) => '<div class="net-kpi"><span>' + label + "</span><b>" + val + "</b>" + (sub || "") + "</div>";
   document.getElementById("nr-kpis").innerHTML =
-    k("Total given", netMoney(t.amount), "<small>" + t.count + " transfers · " + t.receivers + " shops</small>")
+    k("Total given", netMoney(t.amount), "<small>" + t.count + " transfers · " + t.receivers + " shops</small>" + (t.dmr ? "<small>DMR " + netMoney(t.dmr) + " · Main " + netMoney(t.amount - t.dmr) + "</small>" : ""))
     + k("By hand", netMoney(t.manual)) + k("Auto Sale", netMoney(t.auto))
     + k("Fund requests", netMoney(t.request), "<small>approved by you</small>")
     + k("Reversed", netMoney(t.reversed), "<small>not counted</small>");
@@ -14626,6 +15714,7 @@ function renderNrTransfers(d) {
     const note = r.reversed ? " · Reversed" : (r.reverse_state === "requested" ? " · Reverse requested" : "");
     return '<div class="net-row"' + (r.reversed ? ' style="opacity:.55"' : "") + '><div class="net-main"><div class="net-name">' + escapeHtml(r.to)
       + (r.kind === "auto" ? '<span class="net-tag auto">AUTO</span>' : r.kind === "request" ? '<span class="net-tag">REQUEST</span>' : "")
+      + (r.wallet === "dmr" ? '<span class="net-tag dmr">DMR</span>' : "")
       + '</div><div class="net-sub">' + escapeHtml(nrWhen(r.at) + " · " + how + (r.mode ? " (" + r.mode + ")" : "") + note) + '</div></div><div class="net-bal">'
       + (r.reversed ? "<s>" + netMoney(r.amount) + "</s>" : netMoney(r.amount)) + "</div>"
       + ((r.kind === "manual" || r.kind === "auto") && !r.reversed && !r.reverse_state && /^t\d+$/.test(String(r.id))
@@ -14841,7 +15930,7 @@ const KYC_DOCS = [
   ["shop_photo", "Shop photo (with board)"], ["address_proof", "Business proof (GST / Shop Act / Udyam / licence / cancelled cheque)"],
 ];
 const KYC_FIELDS = { "kyc-f-name": "full_name", "kyc-f-dob": "dob", "kyc-f-a4": "aadhaar_last4", "kyc-f-shop": "shop_name",
-  "kyc-f-addr": "shop_address", "kyc-f-city": "city", "kyc-f-pin": "pincode", "kyc-f-ptype": "address_proof_type" };
+  "kyc-f-addr": "shop_address", "kyc-f-city": "city", "kyc-f-pin": "pincode", "kyc-f-ptype": "address_proof_type", "kyc-f-gender": "gender", "kyc-f-email": "email" };
 
 async function kycCall(path, body) {
   const opts = body === undefined ? { headers: authHeaders() }
@@ -14897,8 +15986,7 @@ function showKycNudge(k) {
     + '<div class="kyc-score-bar"><span style="width:' + k.score + '%"></span></div>'
     + '<ul class="kyc-nudge-list">' + parts + "</ul>"
     + '<div class="kyc-nudge-actions"><button type="button" class="btn" onclick="closeKycNudge()">Later</button>'
-    + '<button type="button" class="btn primary" onclick="closeKycNudge();goToSettingsTab(\'profile\');'
-    + 'setTimeout(()=>{const c=document.getElementById(\'settings-kyc-card\');if(c)c.scrollIntoView({behavior:\'smooth\'});},400)">Complete KYC</button></div></div>';
+    + '<button type="button" class="btn primary" onclick="closeKycNudge();goToKyc()">Complete KYC</button></div></div>';
   box.addEventListener("click", (ev) => { if (ev.target === box) closeKycNudge(); });
   document.body.appendChild(box);
   qpLog && qpLog("kyc_nudge", "info", "KYC " + k.score + "%");
@@ -14922,6 +16010,7 @@ function renderKyc() {
     document.getElementById("kyc-score-pct").textContent = k.score + "%";
     document.getElementById("kyc-score-fill").style.width = Math.max(0, Math.min(100, k.score)) + "%";
   }
+  renderKycServices();
   const redoDocs = k.redo_docs || [], redoNotes = k.redo_notes || {};
   document.getElementById("kyc-doc-rows").innerHTML = KYC_DOCS.map(([doc, label]) => {
     const has = k.documents[doc], redo = Array.isArray(k.redo_docs) ? redoDocs.indexOf(doc) >= 0 : k.redo[doc];
@@ -14952,6 +16041,63 @@ function renderKyc() {
   btn.hidden = !k.editable;
   btn.textContent = k.state === "rejected" ? "Submit again" : "Submit KYC";
   document.querySelector("#kyc-form .kyc-declare").hidden = !k.editable;
+}
+
+/* ===== Services on the one KYC (owner, 29 Dec 2026) =====
+   No service has its own KYC form. An approved KYC gives everything; the owner types the full Aadhaar once
+   (it goes to the bank service and is never saved) and only what the KYC does not have. */
+const KYC_SVC = { sending: "Sending", unclear: "Being checked", kyc: "Identity check needed", waiting: "Waiting for approval", approved: "On" };
+function goToKyc() {
+  goToSettingsTab("profile");
+  setTimeout(() => { const c = document.getElementById("kyc-services"), box = c && !c.hidden ? c : document.getElementById("settings-kyc-card"); if (box) box.scrollIntoView({ behavior: "smooth", block: "start" }); }, 500);
+}
+function kycSvcClear() { const b = document.getElementById("kyc-services"); if (b) { b.innerHTML = ""; b.hidden = true; } }   // the Aadhaar never stays in the phone
+function kycSvc(key) { return ((state.kyc && state.kyc.services) || []).find((x) => x.key === key); }
+function renderKycServices() {
+  const box = document.getElementById("kyc-services"), list = state.kyc.services || [], ok = state.kyc.state === "approved";
+  const form = box.querySelector(".kyc-svc-form"), open = form && kycSvc(form.dataset.key);
+  if (open && open.state === "new" && ok) return;   // being filled: keep what is typed
+  box.hidden = !list.length;
+  box.innerHTML = !list.length ? "" : '<div class="kyc-svc"><b>Services on this KYC</b>' + list.map((x) => {
+    const tag = x.state !== "new" ? '<span class="po-st' + (x.state === "approved" ? " success" : "") + '">' + (KYC_SVC[x.state] || "Being checked") + "</span>"
+      : ok ? '<button type="button" class="btn sm dmr" id="kyc-svc-on-' + escAttr(x.key) + '" onclick="kycSvcOpen(\'' + escAttr(x.key) + '\')">Switch on</button>' : '<span class="po-st">After KYC approval</span>';
+    const note = x.state === "kyc" ? "Your details are sent. QuickPay will tell you how to complete the fingerprint or face check." : x.state === "unclear" ? "The bank service did not confirm it. QuickPay is checking." : x.message;
+    return '<div class="mt-rec"><span><b>' + escapeHtml(x.name) + "</b></span>" + tag + "</div>" + (note ? '<div class="hint" style="margin:0 0 6px">' + escapeHtml(note) + "</div>" : "");
+  }).join("") + '<div id="kyc-svc-slot"></div></div>';
+}
+function kycSvcOpen(key) {
+  const x = kycSvc(key), d = state.kyc.details; if (!x) return;
+  document.getElementById("kyc-svc-on-" + key).disabled = true;
+  document.getElementById("kyc-svc-slot").innerHTML = '<div class="kyc-svc-form" data-key="' + escAttr(key) + '" oninput="hideFieldError(\'kyc-svc-err\')"><b>From your KYC</b><div class="po-sum" style="margin:6px 0 12px">'
+    + mtSumRow("Name", d.full_name) + mtSumRow("PAN", d.pan_masked) + mtSumRow("Shop", [d.shop_address, d.city, d.pincode].filter(Boolean).join(", ")) + "</div>"
+    + mtField("kyc-svc-aadhaar", "Full Aadhaar number", 'inputmode="numeric" maxlength="14" placeholder="Ends with ' + escAttr(d.aadhaar_last4) + '"', "Goes only to the bank service. QuickPay does not save it.")
+    + (x.needs.includes("gender") ? '<div class="settings-field"><label for="kyc-svc-gender">Gender</label><select id="kyc-svc-gender"><option value="">Choose</option><option value="M">Male</option><option value="F">Female</option></select></div>' : "")
+    + (x.needs.includes("email") ? mtField("kyc-svc-email", "Email", 'type="email" maxlength="120"') : "")
+    + '<label class="kyc-declare"><input type="checkbox" id="kyc-svc-agree"> <span>' + escapeHtml(x.consent) + "</span></label>"
+    + '<div class="field-error" id="kyc-svc-err"></div>' + mtBtn("kyc-svc-btn", "Switch on " + escapeHtml(x.name), "kycSvcSend('" + escAttr(key) + "')")
+    + '<button type="button" class="btn block" id="kyc-svc-no" style="margin-top:8px" onclick="kycSvcClear();renderKycServices()">Cancel</button></div>';
+}
+async function kycSvcSend(key) {
+  const x = kycSvc(key), val = (id) => { const el = document.getElementById("kyc-svc-" + id); return el ? el.value.trim() : ""; }, bad = (t) => showFieldError("kyc-svc-err", t);
+  const btn = document.getElementById("kyc-svc-btn"), who = state.token, body = { aadhaar: val("aadhaar").replace(/\s/g, ""), consent: true };
+  if (!x || btn.disabled) return;
+  if (!/^[2-9]\d{11}$/.test(body.aadhaar)) return bad("Enter the 12-digit Aadhaar number.");
+  if (body.aadhaar.slice(-4) !== state.kyc.details.aadhaar_last4) return bad("This is not the Aadhaar of your KYC (last 4 digits " + state.kyc.details.aadhaar_last4 + ").");
+  if (x.needs.includes("gender") && !(body.gender = val("gender"))) return bad("Choose the gender.");
+  if (x.needs.includes("email") && !/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,20}$/.test(body.email = val("email"))) return bad("Enter a valid email address.");
+  if (!document.getElementById("kyc-svc-agree").checked) return bad("Please agree before you submit.");
+  hideFieldError("kyc-svc-err");
+  btn.disabled = document.getElementById("kyc-svc-no").disabled = true; btn.textContent = "Sending…";
+  let text = "";
+  try { const r = await finCall("/api/" + key + "/registration", body); if (r.registration.state === "new") text = r.registration.message || "The registration was not accepted."; }
+  catch (e) { text = e.message; }
+  if (state.token !== who) return;
+  await loadKyc();   // the server knows what really happened, also when the answer was lost
+  if (state.token !== who) return;
+  const still = document.getElementById("kyc-svc-btn");
+  if (still) { still.disabled = document.getElementById("kyc-svc-no").disabled = false; still.textContent = "Switch on " + x.name; bad(text || "Something went wrong. Try again."); }
+  else if (text) showToast(text, "error", 6000);
+  else showToast("Details sent.", "success");
 }
 
 /* Choose how to add a KYC document: camera (always JPG) or gallery. One small sheet, no extra buttons on the card. */
