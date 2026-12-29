@@ -1503,6 +1503,12 @@ a:focus:not(:focus-visible),
 .mt-amt{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;}
 #mt-body .btn.block+.btn.block{margin-top:8px;}
 #mt-body .upi-chip.active,#po-body .upi-chip.active,.net-sheet-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
+/* UPI ATM (owner, 29 Dec 2026): same purple DMR look; green only for "give cash" */
+#screen-dashboard #dash-qa-grid.six{grid-template-columns:repeat(3,minmax(0,1fr)) !important;}
+.ua-bar{height:8px;border-radius:999px;background:var(--dmr-soft);overflow:hidden;margin:0 0 6px;}.ua-bar i{display:block;height:100%;background:var(--dmr);}
+.ua-mid{text-align:center;}#ua-qr{display:flex;justify-content:center;margin:12px 0 10px;}#ua-qr img,#ua-qr canvas{max-width:100%;padding:8px;background:#fff;}
+.ua-give{background:#15803D;color:#fff;border-radius:14px;padding:22px 12px;text-align:center;}.ua-give i{font-size:52px;display:block;}.ua-give span{display:block;font-size:21px;font-weight:700;}.ua-give b{display:block;font-size:42px;line-height:1.15;font-variant-numeric:tabular-nums;}
+#ua-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
 .po-wrap{max-width:520px;margin:0 auto;padding-top:14px;display:flex;flex-direction:column;gap:14px;}
 .po-bal{background:var(--dmr);color:#fff;border-radius:12px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
 .po-bal span{display:flex;gap:8px;align-items:center;font-weight:600;}.po-bal b{font-size:20px;font-variant-numeric:tabular-nums;}
@@ -4498,11 +4504,12 @@ body.qp-locked{overflow:hidden;}
             </div>
             <div class="label">DMR Wallet</div>
             <div class="bal" id="w-dmr">—</div>
-            <div class="sub" style="font-size:12.5px;">Payout and money transfer only. Separate from Main.</div>
+            <div class="sub" id="dmr-sub" style="font-size:12.5px;">Payout and money transfer only. Separate from Main.</div>
             <div class="wallet-balance-actions" onclick="event.stopPropagation()">
               <button type="button" class="btn" id="dmr-request-btn" onclick="openFundForm('dmr')">Request DMR</button>
               <button type="button" class="btn" id="dmr-payout-btn" onclick="goTo('payout')">Send Payout</button>
               <button type="button" class="btn" id="dmr-dmt-btn" onclick="goTo('dmt')">Money Transfer</button>
+              <button type="button" class="btn" id="dmr-ua-btn" onclick="goTo('cashout')">UPI ATM</button>
             </div>
           </div>
         </div>
@@ -4818,6 +4825,8 @@ body.qp-locked{overflow:hidden;}
       <div class="screen hidden" id="screen-payout"><div class="po-wrap" id="po-body"></div></div>
       <!-- Money Transfer (owner, 29 Dec 2026): only when the server says it is on for this retailer -->
       <div class="screen hidden notranslate" translate="no" id="screen-dmt"><div class="po-wrap" id="mt-body" oninput="hideFieldError('mt-err')"></div></div>
+      <!-- UPI ATM (owner, 29 Dec 2026): only when the server says it is on for this retailer -->
+      <div class="screen hidden notranslate" translate="no" id="screen-cashout"><div class="po-wrap" id="ua-body" oninput="hideFieldError('ua-err')"></div></div>
 
       <div class="screen hidden" id="screen-support">
         <div class="support-page-intro">
@@ -5815,6 +5824,8 @@ function errMsg(e) {
   return "Please check your connection and try again.";
 }
 function friendlyError() { return "Please check your connection and try again."; }
+// For text inside value="...": escapeHtml leaves quotes as they are
+function escAttr(str) { return escapeHtml(str).replace(/"/g, "&quot;"); }
 function escapeHtml(str) {
   const div = document.createElement("div");
   div.textContent = str == null ? "" : String(str);
@@ -6230,7 +6241,7 @@ function doLogout() {
   localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id");
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
-  state.dmr = { on: false, conf: null, dmt: null }; state.po = null; state.mt = null;
+  state.dmr = { on: false, conf: null, dmt: null, ua: null }; state.po = null; state.mt = null; state.ua = null;
   try {
     for (const k of Object.keys(supportApiMissCache)) delete supportApiMissCache[k];
   } catch (_e) {}
@@ -6257,7 +6268,8 @@ function goTo(screen, opts) {
   if (window.qpInstallShow) window.qpInstallShow();
   // API user: no recharge / bill screens (owner, 14 Nov 2026); the server refuses them too
   if (isApiUser() && (screen === "recharge" || screen === "bill")) screen = "dashboard";
-  if ((screen === "payout" && !payoutOn()) || (screen === "dmt" && !dmtOn())) screen = "wallet";
+  if ((screen === "payout" && !payoutOn()) || (screen === "dmt" && !dmtOn()) || (screen === "cashout" && !cashoutOn())) screen = "wallet";
+  if (screen !== "cashout" && state.ua && state.ua.form) { state.ua.form.aadhaar = state.ua.form.pan = ""; document.getElementById("ua-body").innerHTML = ""; }  // never left behind in the phone
   if (screen === "payout" || screen === "dmt") document.getElementById(screen === "dmt" ? "po-body" : "mt-body").innerHTML = "";  // both use the same PIN form
   // MD / DT: no recharge screens (owner, 24 Oct 2026) - their Home and Reports are network views
   if (isChannelRole()) {
@@ -6279,7 +6291,7 @@ function goTo(screen, opts) {
     recharge: "Recharge",
     transactions: "Transactions", ledger: "Ledger", commission: "Commission Report",
     reports: "Reports", wallet: "Wallet", support: "Support", settings: "Settings", network: "My Network",
-    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill", payout: "Payout", dmt: "Transfer",
+    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill", payout: "Payout", dmt: "Transfer", cashout: "UPI ATM",
   };
   document.getElementById("page-title").textContent = titles[screen] || "QuickPay";
 
@@ -6316,6 +6328,7 @@ function goTo(screen, opts) {
     else if (screen === "netreports") loadNetReports(opts);
     else if (screen === "payout") loadPayoutScreen();
     else if (screen === "dmt") loadDmtScreen();
+    else if (screen === "cashout") loadCashoutScreen();
   } catch (e) {
     showToast("Something went wrong loading this screen. Please try again.");
   }
@@ -6599,10 +6612,11 @@ function renderQuickActions() {
     icon: "ti ti-bolt", tone: "tone-amber",
     onclick: "openService('electricity')" });
   if (payoutOn()) tiles.push({ label: "Express Payout", short: "Payout", sub: "Send to bank or UPI", icon: "ti ti-building-bank", tone: "tone-dmr", onclick: "goTo('payout')" });
-  if (dmtOn()) tiles.push({ label: "Money Transfer", sub: "Cash to any bank account", icon: "ti ti-cash-banknote", tone: "tone-dmr", onclick: "goTo('dmt')" });
-  grid.classList.toggle("four", tiles.length === 4); grid.classList.toggle("five", tiles.length === 5);
+  if (dmtOn()) tiles.push({ label: "Money Transfer", short: "Transfer", sub: "Cash to any bank account", icon: "ti ti-cash-banknote", tone: "tone-dmr", onclick: "goTo('dmt')" });
+  if (cashoutOn()) tiles.push({ label: "UPI ATM", sub: "Customer scans, you give cash", icon: "ti ti-qrcode", tone: "tone-dmr", onclick: "goTo('cashout')" });
+  grid.classList.toggle("four", tiles.length === 4); grid.classList.toggle("five", tiles.length === 5); grid.classList.toggle("six", tiles.length === 6);
 
-  grid.innerHTML = tiles.slice(0, 5).map((t) => {
+  grid.innerHTML = tiles.slice(0, 6).map((t) => {
     const sub = '<div class="qa-sub">' + escapeHtml(t.sub || "") + "</div>" + (t.badge || "");
     const info = '<div class="qa-info"><div class="qa-label"><span class="qa-l-full">' + escapeHtml(t.label)
       + '</span><span class="qa-l-short">' + escapeHtml(t.short || t.label) + "</span></div>" + sub + "</div>";
@@ -11090,6 +11104,9 @@ function renderWalletSummary() {
     if (poBtn) poBtn.style.display = payoutOn() ? "" : "none";
     const mtBtn = document.getElementById("dmr-dmt-btn");
     if (mtBtn) mtBtn.style.display = dmtOn() ? "" : "none";
+    const uaBtn = document.getElementById("dmr-ua-btn");
+    if (uaBtn) uaBtn.style.display = cashoutOn() ? "" : "none";
+    if (cashoutOn()) setText("dmr-sub", "Payout, money transfer and UPI ATM. Separate from Main.");
     const rqBtn = document.getElementById("dmr-request-btn");
     if (rqBtn) rqBtn.style.display = dmrOn() ? "" : "none";
     const d = state.wallet.lastUpdated;
@@ -13598,11 +13615,14 @@ function netMoney(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { m
 /* ===== DMR wallet + Express Payout (owner, 28 Dec 2026) =====
    DMR is bought separately and used only for finance services. Everything here stays
    hidden until the server says it is on, so an older server changes nothing. */
-state.dmr = { on: false, conf: null, dmt: null };
-state.po = null; state.mt = null;
+state.dmr = { on: false, conf: null, dmt: null, ua: null };
+state.po = null; state.mt = null; state.ua = null;
 function dmrOn() { return !!state.dmr.on; }
 function payoutOn() { return !!(state.dmr.conf && state.dmr.conf.enabled) && !isChannelRole(); }
 function dmtOn() { return !!(state.dmr.dmt && state.dmr.dmt.enabled) && !isChannelRole(); }
+function cashoutOn() { return !!(state.dmr.ua && state.dmr.ua.enabled) && !isChannelRole(); }
+// One service's fresh settings; the DMR wallet stays visible while any of them is on
+function finConf(key, conf) { const d = Object.assign({}, state.dmr, { [key]: conf }); d.on = [d.conf, d.dmt, d.ua].some((c) => c && c.enabled); state.dmr = d; }
 // Two money entries on one wallet at the same moment: the server cancels one fully; the person only needs to try again.
 function plainError(m) { return /serialize access|concurrent update|deadlock/i.test(m || "") ? "Another entry was running on this wallet. Nothing was sent. Please try again." : m; }
 function newRef() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random(); }
@@ -13630,7 +13650,7 @@ async function dmrLoad() {
   const token = state.token;
   if (!token || isApiUser()) return;
   try {
-    let on, conf = null, dmt = null;
+    let on, conf = null, dmt = null, ua = null;
     if (isChannelRole()) on = !!(await netCall("/summary")).dmr_on;
     else {
       // Each service on its own: a server without one of them must not hide the other.
@@ -13638,11 +13658,11 @@ async function dmrLoad() {
         try { const res = await fetch(API_BASE + "/api/" + svc + "/config", { headers: authHeaders() }); return res.status === 200 ? await res.json() : null; }
         catch (e) { return null; }
       };
-      [conf, dmt] = await Promise.all([ask("payout"), ask("dmt")]);
-      on = !!(conf && conf.enabled) || !!(dmt && dmt.enabled);
+      [conf, dmt, ua] = await Promise.all([ask("payout"), ask("dmt"), ask("cashout")]);
+      on = [conf, dmt, ua].some((c) => c && c.enabled);
     }
     if (state.token !== token) return;   // another account logged in meanwhile
-    state.dmr = { on: on, conf: conf, dmt: dmt };
+    state.dmr = { on: on, conf: conf, dmt: dmt, ua: ua };
   } catch (e) { return; }
   renderQuickActions(); renderWalletSummary();
 }
@@ -13657,7 +13677,7 @@ async function loadPayoutScreen() {
   if (!state.po.bens.length) box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
   try {
     const [conf, b, t] = await Promise.all([poCall("/config"), poCall("/beneficiaries"), poCall("/transfers")]);
-    state.dmr = Object.assign({}, state.dmr, { on: !!conf.enabled || dmtOn(), conf: conf });
+    finConf("conf", conf);
     state.po.bens = b.beneficiaries; state.po.list = t.transfers;
     const ok = b.beneficiaries.filter((x) => x.state === "verified");
     if (!ok.some((x) => x.id === state.po.sel)) state.po.sel = ok.length ? ok[0].id : null;
@@ -13691,7 +13711,7 @@ function renderPayout() {
       + '</small><small class="po-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> Name checked with bank</small></div><button type="button" class="po-link" onclick="poPick()">Change</button></div></div>'
       + '<div class="card po-card">' + (!modes.length ? '<div class="dmr-warn">' + (b.kind === "upi" ? "UPI" : "Bank") + " payout is not available right now.</div>" : "")
       + (modes.length > 1 ? '<div class="upi-quick" style="margin-top:0">' + modes.map((m) => '<button type="button" class="upi-chip' + (m === po.mode ? " active" : "") + '" onclick="state.po.mode=\'' + m + "';renderPayout()\">" + m.toUpperCase() + "</button>").join("") + "</div>" : "")
-      + '<div class="rc-field"><label for="po-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="po-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escapeHtml(String(po.amount)) + '" oninput="poAmount(this.value)"></div>'
+      + '<div class="rc-field"><label for="po-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="po-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escAttr(String(po.amount)) + '" oninput="poAmount(this.value)"></div>'
       + '<div class="hint">' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + (modes.length === 1 ? " by " + modes[0].toUpperCase() : "") + " · you can still send " + netMoney(c.left_today) + ' today</div></div><div id="po-sum"></div>'
       + '<div class="settings-field net-pin"><label for="po-pin">4-digit PIN</label><input id="po-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
       + '<div class="field-error" id="po-err"></div><button type="button" class="btn primary block dmr" id="po-btn" onclick="poSend()"></button></div>';
@@ -13866,7 +13886,7 @@ async function mtList(page) {
   const seen = new Set(r.transfers.map((t) => t.id));
   mt.list = page > 1 ? mt.list.filter((t) => !seen.has(t.id)).concat(r.transfers) : r.transfers; mt.total = r.total; mt.page = r.page;
 }
-async function mtConf() { const mt = state.mt, c = await mtCall("/config"); if (state.mt === mt) state.dmr = Object.assign({}, state.dmr, { on: !!c.enabled || payoutOn(), dmt: c }); }
+async function mtConf() { const mt = state.mt, c = await mtCall("/config"); if (state.mt === mt) finConf("dmt", c); }
 async function loadDmtScreen() {
   const box = document.getElementById("mt-body");
   if (state.mt && (state.mt.unsure || state.mt.busy)) { mtRender(); return; }   // one transfer is still without an answer: stay on it
@@ -13978,7 +13998,7 @@ function mtRegister() {
   return mtHead("New customer", "mtGo('home')") + '<div class="card po-card">'
     + (!mt.step ? '<p class="hint" style="margin:0 0 12px">' + escapeHtml(mtMobile(c.mobile)) + " is not registered yet.</p>"
         + (mtForm().length ? mtForm().map(mtFormField).join("") + '<div class="hint" style="margin-bottom:12px">This goes to the bank for its check. QuickPay does not save it.</div>'
-          : mtField("mt-name", "Customer's full name", 'maxlength="80" value="' + escapeHtml(mt.newName || c.name || "") + '"', "In English letters, as on their ID."))
+          : mtField("mt-name", "Customer's full name", 'maxlength="80" value="' + escAttr(mt.newName || c.name || "") + '"', "In English letters, as on their ID."))
         + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Send OTP", "mtRegisterOtp()")
       : (mt.newName ? '<h3 class="mt-h">' + escapeHtml(mt.newName) + "</h3>" : "") + mtOtpField(c.mobile, "mtRegisterOtp()")
         + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Verify OTP", "mtRegisterDone()")) + "</div>";
@@ -13989,7 +14009,7 @@ function mtFormField(f, i) {
   const id = "mt-f" + i, label = escapeHtml(f.label) + (f.required ? "" : " (optional)");
   if (f.type === "biometric") return '<div class="mt-warn" style="margin-bottom:12px">The bank asks for this customer\'s fingerprint. It is not available in QuickPay yet.</div>';
   if (f.options.length) return '<div class="settings-field"><label for="' + id + '">' + label + '</label><select id="' + id + '"><option value="">Choose</option>'
-    + f.options.map((o) => '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.text) + "</option>").join("") + "</select></div>";
+    + f.options.map((o) => '<option value="' + escAttr(o.value) + '">' + escapeHtml(o.text) + "</option>").join("") + "</select></div>";
   const digits = f.type === "numeric" || /^\^?(\\d|\[0-9\])/.test(f.pattern);
   return mtField(id, label, (digits ? 'inputmode="numeric" ' : "") + (f.max ? 'maxlength="' + Number(f.max) + '"' : 'maxlength="200"'), escapeHtml(f.hint));
 }
@@ -14058,7 +14078,7 @@ function mtAddOpen(id) {
   mtGo("add", { step: null, form: { name: old ? old.name : "", bank: "", account_number: "", ifsc: "", mobile: "" }, rec: null });
 }
 function mtAdd() {
-  const mt = state.mt, f = mt.form, v = (x) => 'value="' + escapeHtml(x) + '"';
+  const mt = state.mt, f = mt.form, v = (x) => 'value="' + escAttr(x) + '"';
   if (mt.step) return mtHead("Add receiver", "mtGo('add',{step:null})") + '<div class="card po-card"><div class="po-to" style="margin-bottom:14px"><div><b>' + escapeHtml(f.name) + "</b><small>" + escapeHtml((f.bank || f.ifsc) + " · " + f.account_number) + "</small></div></div>"
     + mtOtpField(mt.cust.mobile, "mtAddOtp()") + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Save receiver", "mtAddDone()") + "</div>";
   return mtHead("Add receiver", "mtGo('customer')") + '<div class="card po-card">' + mtField("mt-r-name", "Account holder's name", 'maxlength="80" ' + v(f.name))
@@ -14147,7 +14167,7 @@ function mtSendView() {
     + '<div class="card po-card">' + (!c.modes.length ? '<div class="dmr-warn" style="margin:0 0 14px">Money Transfer is not available right now.</div>' : "")
     + (c.modes.length > 1 ? '<div class="upi-quick" style="margin-top:0">' + c.modes.map((m) => '<button type="button" class="upi-chip' + (m === mt.mode ? " active" : "") + '"' + (mt.unsure ? " disabled" : "") + ' onclick="mtMode(this,\'' + m + "')\">" + m.toUpperCase() + "</button>").join("") + "</div>" : "")
     + (lock ? '<div class="mt-amt" style="margin-bottom:12px">' + netMoney(mt.quote.amount) + "</div>"
-      : '<div class="rc-field"><label for="mt-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="mt-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escapeHtml(String(mt.amount)) + '" oninput="mtAmount(this.value)"></div>'
+      : '<div class="rc-field"><label for="mt-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="mt-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escAttr(String(mt.amount)) + '" oninput="mtAmount(this.value)"></div>'
         + '<div class="hint">' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + " for one OTP · you can still send " + netMoney(c.left_today) + " today</div></div>")
     + '<div id="mt-sum"></div>'
     + (lock && !mt.unsure ? mtOtpField(mt.cust.mobile, "mtAskOtp()") + '<div class="settings-field net-pin"><label for="mt-pin">Your 4-digit PIN</label><input id="mt-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>' : "")
@@ -14304,6 +14324,294 @@ function mtShare() {
   lines.push("Transfer No.: " + t.name, "Time: " + poWhen(t.date), "Charge: " + formatMoney(t.charge), "Cash paid: " + formatMoney(t.cash_from_customer));
   if (state.retailerName) lines.push("", "Sent from: " + state.retailerName);
   window.open("https://wa.me/91" + t.customer.mobile + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+}
+
+/* ===== UPI ATM (owner, 29 Dec 2026) =====
+   The customer pays a QR, the retailer gives cash, the amount goes to the DMR wallet.
+   Cash is given ONLY when the server says "success". Time over is not "failed": we keep asking. */
+const UA_STATE = { creating: "Checking", pending: "Checking", manual_review: "Being checked", success: "Success", failed: "Failed" };
+function uaCall(path, body) { return finCall("/api/cashout" + path, body); }
+function uaOpen(t) { return t.state === "pending" || t.state === "creating"; }
+function uaHidden(m) { return "XXXXXX" + String(m || "").slice(-4); }
+function uaHere() { const ua = state.ua, n = ua.nav; return () => state.ua === ua && ua.nav === n && !document.getElementById("screen-cashout").classList.contains("hidden"); }
+function uaGo(view, more) { const ua = state.ua; if (!ua) return; Object.assign(ua, more || {}, { view: view }); ua.nav++; uaRender(); window.scrollTo(0, 0); }
+async function uaConf() { const ua = state.ua, c = await uaCall("/config"); if (state.ua === ua) finConf("ua", c); }
+async function uaList(page) {
+  const ua = state.ua, r = await uaCall("/orders?page=" + page);
+  if (state.ua !== ua) return;
+  ua.list = page === 1 ? r.orders : ua.list.concat(r.orders.filter((t) => !ua.list.some((x) => x.id === t.id)));
+  ua.total = r.total; ua.page = page;
+}
+async function loadCashoutScreen() {
+  const box = document.getElementById("ua-body"), old = state.ua;
+  if (old && (old.busy || (old.order && uaOpen(old.order) && old.view === "order"))) { old.nav++; uaRender(); return; }   // a customer may be paying: stay on it
+  const ua = state.ua = { view: "home", nav: 0, list: [], total: 0, page: 1, amount: "", mobile: "", quote: null, order: null, live: false, refs: {}, busy: false, reg: null, form: null };
+  box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
+  try {
+    await Promise.all([uaConf(), uaList(1)]);
+    if (state.ua === ua && state.dmr.ua.enabled && state.dmr.ua.registration !== "approved") {
+      const r = await uaCall("/registration");
+      ua.reg = r.registration; ua.form = r.form;
+    }
+    if (state.ua === ua) uaRender();
+  } catch (e) {
+    if (state.ua !== ua) return;
+    box.innerHTML = '<div class="card po-card"><p>' + escapeHtml(e.message) + '</p><button type="button" class="btn block" onclick="loadCashoutScreen()">Try again</button></div>';
+  }
+}
+function uaRender() {
+  const ua = state.ua, box = document.getElementById("ua-body");
+  clearTimeout(uaTick.t); clearTimeout(uaPoll.t);
+  if (!ua || !state.dmr.ua) return;
+  if (!state.dmr.ua.enabled && ua.view !== "order") ua.view = "home";
+  box.innerHTML = { home: uaHome, you: uaYou, shop: uaShop, check: uaCheck, order: uaOrder }[ua.view]();
+  if (ua.view === "order") { uaQr(); uaTick(); }
+  if (ua.view === "order" ? uaOpen(ua.order) : ua.view === "home" && ua.list.some(uaOpen)) uaPoll.t = setTimeout(uaPoll, uaWait());
+}
+// One tap = one request; the button comes back if the server says no
+async function uaDo(busyText, work) {
+  const ua = state.ua, here = uaHere(), btn = document.getElementById("ua-btn");
+  if (!ua || ua.busy || !btn) return;
+  const text = btn.innerHTML;
+  hideFieldError("ua-err"); ua.busy = true; btn.disabled = true; btn.textContent = busyText;
+  let fail = null;
+  try { await work(here); } catch (e) { fail = e; }
+  ua.busy = false;
+  if (!here()) return;
+  if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = text; }
+  if (fail) showFieldError("ua-err", fail.message);
+}
+
+/* ---- 1. shop registration: PAN and Aadhaar stay only in this open form ---- */
+function uaRegCard() {
+  const reg = state.ua.reg || { state: "new", message: "" }, s = reg.state;
+  const li = (a, b, tag, ok) => '<div class="mt-rec"><span><b>' + a + "</b><small>" + b + "</small></span>" + (tag ? '<span class="po-st' + (ok ? " success" : "") + '">' + tag + "</span>" : "") + "</div>";
+  const note = reg.message ? '<div class="mt-warn" style="margin-bottom:12px">' + escapeHtml(reg.message) + "</div>" : "";
+  if (s === "new") return '<div class="card po-card"><h3 class="mt-h">Register your shop first</h3><p class="hint" style="margin:0 0 8px">You need this once before you can use UPI ATM.</p>' + note
+    + li("1. Your details", "Name, PAN, Aadhaar") + li("2. Shop address", "With shop location") + li("3. Owner's identity check", "Fingerprint or face")
+    + '<div style="height:12px"></div>' + mtBtn("ua-btn", "Start registration", "uaGo('you')") + "</div>"
+    + '<div class="card po-card"><h3 class="mt-h">Keep these ready</h3>' + li("PAN card", "Of the shop owner") + li("Aadhaar card", "Of the same person") + "</div>";
+  const sent = s !== "sending";
+  return '<div class="card po-card"><div class="po-res"><i class="ti ti-clock" style="color:#B45309" aria-hidden="true"></i><h4>' + (!sent ? "Sending your details" : s === "kyc" ? "One step left: identity check" : "Waiting for approval") + "</h4></div>"
+    + li("Your details", sent ? "Shop ID received" : "Not confirmed yet", sent ? "Done" : "Sending", sent) + li("Owner's identity check", "Fingerprint or face", s === "waiting" ? "Done" : "Needed", s === "waiting") + li("UPI ATM approval", "By the bank service", "Waiting")
+    + '<div style="height:12px"></div>' + note
+    + (s === "kyc" ? '<div class="mt-warn" style="margin-bottom:12px">Your registration is saved. You do not need to fill the form again. QuickPay will tell you how to complete the identity check.</div>' : "")
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Check status again", "uaRegCheck()")
+    + (sent ? "" : '<button type="button" class="btn block" style="margin-top:8px" onclick="uaGo(\'you\')">Fill the form again</button>') + "</div>";
+}
+function uaRegCheck() {
+  uaDo("Checking…", async (here) => {
+    const r = await uaCall("/registration/check", {});
+    if (!here()) return;
+    state.ua.reg = r.registration;
+    if (r.registration.state === "approved") { showToast("Your shop is approved.", "success"); await uaConf(); }
+    else showToast("No change yet.");
+    if (here()) uaRender();
+  });
+}
+function uaStep(n) { return '<div><div class="ua-bar"><i style="width:' + n * 50 + '%"></i></div><small class="hint">Step ' + n + " of 2</small></div>"; }
+function uaKeep(ids) { ids.forEach((k) => { const el = document.getElementById("ua-r-" + k); if (el) state.ua.form[k] = el.value.trim(); }); }
+const UA_YOU = ["name", "mobile", "dob", "gender", "email", "pan", "aadhaar"], UA_SHOP = ["address", "city", "pincode"];
+function uaYou() {
+  const f = state.ua.form = state.ua.form || {}, v = (k) => 'value="' + escAttr(f[k] || "") + '"';
+  return mtHead("Your details", "uaKeep(UA_YOU);uaGo('home')") + uaStep(1) + '<div class="card po-card">'
+    + mtField("ua-r-name", "Name as on Aadhaar", 'maxlength="80" ' + v("name"), "In English letters.")
+    + mtField("ua-r-mobile", "Mobile number", 'inputmode="numeric" maxlength="10" ' + v("mobile"))
+    + mtField("ua-r-dob", "Date of birth", 'type="date" min="1925-01-01" ' + v("dob"))
+    + '<div class="settings-field"><label for="ua-r-gender">Gender</label><select id="ua-r-gender">' + [["", "Choose"], ["M", "Male"], ["F", "Female"]].map(([k, t]) => '<option value="' + k + '"' + (f.gender === k ? " selected" : "") + ">" + t + "</option>").join("") + "</select></div>"
+    + mtField("ua-r-email", "Email", 'type="email" maxlength="120" ' + v("email"))
+    + mtField("ua-r-pan", "PAN", 'maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase" ' + v("pan"))
+    + mtField("ua-r-aadhaar", "Aadhaar number", 'inputmode="numeric" maxlength="14" ' + v("aadhaar"), "Goes only to the bank service for the check. QuickPay does not save it.")
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Continue", "uaYouDone()") + "</div>";
+}
+function uaYouDone() {
+  uaKeep(UA_YOU);
+  const f = state.ua.form, bad = (t) => showFieldError("ua-err", t);
+  f.pan = f.pan.toUpperCase(); f.aadhaar = f.aadhaar.replace(/\s/g, "");
+  if (!/^[A-Za-z][A-Za-z .']{2,79}$/.test(f.name)) return bad("Enter the owner's name in English letters, as on Aadhaar.");
+  if (!/^[6-9]\d{9}$/.test(f.mobile)) return bad("Enter the owner's 10-digit mobile number.");
+  if (!f.dob) return bad("Enter the date of birth.");
+  if (!f.gender) return bad("Choose the gender.");
+  if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,20}$/.test(f.email)) return bad("Enter a valid email address.");
+  if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(f.pan)) return bad("Enter a valid PAN, for example ABCDE1234F.");
+  if (!/^[2-9]\d{11}$/.test(f.aadhaar)) return bad("Enter the 12-digit Aadhaar number.");
+  uaGo("shop");
+}
+function uaShop() {
+  const f = state.ua.form, v = (k) => 'value="' + escAttr(f[k] || "") + '"';
+  return mtHead("Shop address", "uaKeep(UA_SHOP);uaGo('you')") + uaStep(2) + '<div class="card po-card">'
+    + mtField("ua-r-address", "Full address", 'maxlength="200" ' + v("address")) + mtField("ua-r-city", "City", 'maxlength="60" ' + v("city")) + mtField("ua-r-pincode", "PIN code", 'inputmode="numeric" maxlength="6" ' + v("pincode"))
+    + '<div class="mt-rec"><span><b>Shop location</b><small id="ua-loc-note">' + (f.location_set ? "Saved" : "Stand inside your shop and tap Set") + "</small></span>"
+    + (f.location_set ? '<span class="po-st success">Set</span>' : '<button type="button" class="btn" id="ua-loc" onclick="uaPlace()">Set</button>') + "</div></div>"
+    + '<div class="card po-card"><label class="kyc-declare" style="margin-top:0"><input type="checkbox" id="ua-agree"> <span>I agree to send my details, PAN and Aadhaar to the bank service (NKPAYS) for this registration.</span></label>'
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Submit registration", "uaSubmit()") + "</div>";
+}
+function uaPlace() {
+  const ua = state.ua, here = uaHere(), btn = document.getElementById("ua-loc"), bad = (t) => { if (!here()) return; btn.disabled = false; btn.textContent = "Set"; showFieldError("ua-err", t); };
+  hideFieldError("ua-err");
+  if (!navigator.geolocation) return bad("This phone cannot share location.");
+  btn.disabled = true; btn.textContent = "Getting GPS…";
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    try { await finCall("/api/profile/shop-location", { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0) }); }
+    catch (e) { return bad(e.message); }
+    ua.form.location_set = true;
+    if (!here()) return;
+    const agreed = document.getElementById("ua-agree").checked;
+    uaKeep(UA_SHOP); uaRender(); document.getElementById("ua-agree").checked = agreed;
+  }, (err) => bad(err && err.code === 1 ? "Location is blocked. Allow location for this app in phone settings, then try again." : "Could not get GPS. Turn on location and try again near the shop door."),
+  { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+}
+function uaSubmit() {
+  uaKeep(UA_SHOP);
+  const ua = state.ua, f = ua.form, bad = (t) => showFieldError("ua-err", t);
+  if (f.address.length < 5) return bad("Enter the full shop address.");
+  if (f.city.length < 2) return bad("Enter the city.");
+  if (!/^[1-9]\d{5}$/.test(f.pincode)) return bad("Enter the 6-digit PIN code.");
+  if (!f.location_set) return bad("Set your shop location first.");
+  if (!document.getElementById("ua-agree").checked) return bad("Please agree before you submit.");
+  uaDo("Submitting…", async (here) => {
+    const body = { consent: true }; UA_YOU.concat(UA_SHOP).forEach((k) => { body[k] = f[k]; });
+    const r = await uaCall("/registration", body);
+    ua.reg = r.registration;
+    if (r.registration.state === "new") throw new Error(r.registration.message || "The registration was not accepted.");
+    f.aadhaar = f.pan = "";
+    if (here()) uaGo("home");
+  });
+}
+
+/* ---- 2. amount and customer ---- */
+function uaRow(t) {
+  return '<button type="button" class="po-row" onclick="uaShow(' + t.id + ')"><span><b>' + escapeHtml(uaHidden(t.customer_mobile)) + "</b><small>" + escapeHtml(poWhen(t.date)) + '</small></span><span class="r"><b>' + netMoney(t.amount)
+    + '</b><span class="po-st ' + t.state + '">' + (UA_STATE[t.state] || t.state) + "</span></span></button>";
+}
+function uaListHtml() {
+  const ua = state.ua, open = ua.list.filter(uaOpen).length;
+  return (open ? '<div class="mt-warn" style="margin-bottom:12px"><b>' + open + (open > 1 ? " payments are" : " payment is") + " being checked.</b> Do not give cash until it shows Success.</div>" : "")
+    + (ua.list.length ? ua.list.map(uaRow).join("") : '<div class="hint">No withdrawals yet.</div>')
+    + (ua.list.length < ua.total ? '<button type="button" class="btn block" id="ua-more" onclick="uaMore()">Show more</button>' : "");
+}
+function uaHome() {
+  const c = state.dmr.ua, ua = state.ua;
+  let html = '<div class="po-bal"><span><i class="ti ti-building-bank" aria-hidden="true"></i> DMR Wallet</span><b>' + formatMoney(c.wallet_balance) + "</b></div>";
+  if (!c.enabled) html += '<div class="card po-card">UPI ATM is not switched on for your account. Please contact QuickPay.</div>';
+  else if (c.registration !== "approved") html += uaRegCard();
+  else html += '<div class="card po-card"><h3 class="mt-h">How much cash does the customer want?</h3><div class="rc-field"><label for="ua-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="ua-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escAttr(String(ua.amount)) + '" oninput="uaChips()"></div>'
+    + '<div class="hint">' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + " · " + netMoney(c.left_today) + " left today</div></div>"
+    + '<div class="upi-quick" id="ua-chips" style="margin-top:0">' + [500, 1000, 2000].filter((a) => a >= c.min_amount && a <= c.max_amount).map((a) => '<button type="button" class="upi-chip" data-a="' + a + '" onclick="document.getElementById(\'ua-amt\').value=' + a + ';uaChips()">₹' + a + "</button>").join("") + "</div>"
+    + mtField("ua-mob", "Customer's mobile number", 'inputmode="numeric" maxlength="10" value="' + escAttr(ua.mobile) + '" onkeydown="if(event.key===\'Enter\')uaNext()"')
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Continue", "uaNext()") + "</div>";
+  if (c.registration === "approved" || ua.list.length) html += '<div class="card po-card"><div class="po-to" style="align-items:center"><h3 style="margin:0;font-size:15px">Recent withdrawals</h3><button type="button" class="po-link" onclick="uaRefresh()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button></div><div id="ua-list">' + uaListHtml() + "</div></div>";
+  return html;
+}
+function uaChips() { hideFieldError("ua-err"); const v = mtVal("ua-amt"); document.querySelectorAll("#ua-chips .upi-chip").forEach((b) => b.classList.toggle("active", b.dataset.a === v)); }
+function uaDrawList() { const el = document.getElementById("ua-list"); if (el && state.ua.view === "home") el.innerHTML = uaListHtml(); }
+async function uaRefresh() { try { await Promise.all([uaConf(), uaList(1)]); uaDrawList(); } catch (e) { showToast(e.message, "error"); } }
+async function uaMore() { const btn = document.getElementById("ua-more"); btn.disabled = true; try { await uaList(state.ua.page + 1); uaDrawList(); } catch (e) { showToast(e.message, "error"); btn.disabled = false; } }
+function uaNext() {
+  const ua = state.ua, c = state.dmr.ua, a = Number(mtVal("ua-amt")), mob = mtVal("ua-mob").replace(/\D/g, ""), bad = (t) => showFieldError("ua-err", t);
+  if (!Number.isInteger(a)) return bad("Enter whole rupees only.");
+  if (a < c.min_amount || a > c.max_amount) return bad("Amount must be from " + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + ".");
+  if (a > c.left_today) return bad("You can use only " + netMoney(c.left_today) + " more today.");
+  if (!/^[6-9]\d{9}$/.test(mob)) return bad("Enter the customer's 10-digit mobile number.");
+  ua.amount = a; ua.mobile = mob;
+  uaDo("Checking…", async (here) => { const q = await uaCall("/quote?amount=" + a); if (here()) uaGo("check", { quote: q }); });
+}
+function uaCheck() {
+  const q = state.ua.quote;
+  return mtHead("Check and continue", "uaGo('home')") + '<div class="card po-card"><div class="po-sum">' + mtSumRow("Customer pays by UPI", formatMoney(q.amount)) + mtSumRow("Give cash to customer", formatMoney(q.amount), "tot") + "</div>"
+    + '<h3 class="mt-h">Your DMR Wallet</h3><div class="po-sum">' + mtSumRow("Amount", formatMoney(q.amount)) + mtSumRow("Charge", "- " + formatMoney(q.charge)) + '<div><span>Your earning</span><b class="po-ok">+ ' + formatMoney(q.earning) + "</b></div>" + mtSumRow("Added to DMR Wallet", formatMoney(q.wallet_credit), "tot") + "</div>"
+    + '<div class="mt-warn" style="margin-bottom:12px">Check that you have ' + netMoney(q.amount) + " cash in the shop.</div>"
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Show QR code", "uaStart()") + '<button type="button" class="btn block" style="margin-top:8px" onclick="uaGo(\'home\')">Change amount</button></div>';
+}
+function uaStart() {
+  const ua = state.ua, key = ua.mobile + "|" + ua.quote.amount;
+  ua.refs[key] = ua.refs[key] || newRef();   // no answer, then again = the same QR, never two
+  uaDo("Making QR…", async (here) => {
+    const t = (await uaCall("/orders", { mobile: ua.mobile, amount: ua.quote.amount, client_ref: ua.refs[key] })).order;
+    delete ua.refs[key];
+    uaSave(t);
+    if (here()) { ua.amount = ""; ua.mobile = ""; uaGo("order", { order: uaStamp(t), live: false, offline: false }); }
+  });
+}
+function uaStamp(t) { return Object.assign({}, t, { ends: Date.now() + t.seconds_left * 1000 }); }
+function uaSave(t) { const ua = state.ua, i = ua.list.findIndex((x) => x.id === t.id); if (i < 0) { ua.list.unshift(t); ua.total++; } else ua.list[i] = t; }
+
+/* ---- 3. QR, checking, result ----
+   "Give cash now" shows only when the payment came in while this screen was watching (live);
+   an old one opened from the list must never look like new cash to give. */
+function uaShow(id) {
+  const t = state.ua.list.find((x) => x.id === id); if (!t) return;
+  uaGo("order", { order: Object.assign({}, t, { ends: 0 }), live: false, offline: false });
+  if (uaOpen(t)) uaPoll();
+}
+function uaLeave(again) { const t = state.ua.order; uaGo("home", Object.assign({ order: null, live: false }, again ? { amount: t.amount, mobile: t.customer_mobile } : {})); uaRefresh(); }
+function uaLeft() { return Math.max(0, Math.ceil(((state.ua.order.ends || 0) - Date.now()) / 1000)); }
+function uaOrder() {
+  const ua = state.ua, t = ua.order, open = uaOpen(t), qr = open && t.upi_link && uaLeft() > 0, row = (a, b) => b ? mtSumRow(a, b) : "";
+  const who = row("Customer", uaHidden(t.customer_mobile)), more = row("Bank ref (RRN)", t.rrn) + row("Withdrawal No.", t.name) + row("Time", poWhen(t.date));
+  const top = (icon, color, title) => '<div class="po-res"><i class="ti ti-' + icon + '" style="color:' + color + '" aria-hidden="true"></i><h4>' + title + '</h4><div class="mt-amt">' + netMoney(t.amount) + "</div></div>";
+  const net = '<div class="dmr-warn" id="ua-net"' + (ua.offline ? "" : " hidden") + ">No internet. We cannot see the payment. Do not give cash.</div>", fresh = '<button type="button" class="btn block" onclick="uaLeave()">New withdrawal</button>';
+  if (qr) return mtHead("Scan to pay", "uaLeave()") + '<div class="card po-card ua-mid"><h3 class="mt-h">Ask the customer to scan</h3><div class="mt-amt">' + netMoney(t.amount) + '</div><div id="ua-qr"></div><div class="hint">Any UPI app</div><div class="ua-bar"><i id="ua-bar"></i></div><b id="ua-left"></b></div>'
+    + net + '<div class="mt-warn"><b>Do not give cash yet.</b> Wait for the green screen here. Do not trust the customer\'s phone screen.</div>';
+  if (open) return mtHead("Checking payment", "uaLeave()") + '<div class="card po-card">' + top("clock", "#B45309", "Checking the payment") + '<div class="po-sum" style="margin:0">' + row("QR code", "Time is over") + who + row("Payment", "Not confirmed yet") + row("Withdrawal No.", t.name) + "</div></div>"
+    + net + '<div class="mt-warn"><b>Do not give cash.</b> The customer may have paid at the last moment. We are asking the bank service. This page updates by itself.</div>' + fresh;
+  if (t.state === "success") return mtHead("Payment received", "uaLeave()") + (ua.live ? '<div class="ua-give"><i class="ti ti-circle-check" aria-hidden="true"></i><span>Give cash now</span><b>' + netMoney(t.amount) + "</b></div>" : "")
+    + '<div class="card po-card">' + (ua.live ? "" : top("circle-check", "#15803D", "Payment received")) + '<div class="po-sum" style="margin:0">' + who + more + mtSumRow("Added to DMR Wallet", formatMoney(t.wallet_credit), "tot") + "</div></div>"
+    + (ua.live ? "" : '<div class="mt-warn"><b>Give the cash only once.</b> If this customer already took ' + netMoney(t.amount) + ", do not give it again.</div>")
+    + "<div>" + mtBtn("ua-share", '<i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Share receipt', "uaShare()") + '<div style="height:8px"></div>' + fresh + "</div>";
+  if (t.state === "failed") return mtHead("Payment failed", "uaLeave()") + '<div class="card po-card">' + top("circle-x", "#B91C1C", "Payment not received") + '<div class="po-sum" style="margin:0">' + who + row("Reason", t.message) + more + mtSumRow("Added to DMR Wallet", formatMoney(0)) + "</div></div>"
+    + '<div class="mt-warn"><b>Do not give cash.</b> If money was cut from the customer\'s account, ask the customer to contact their bank or UPI app.</div><div>' + mtBtn("ua-again", "Try again", "uaLeave(true)") + "</div>";
+  return mtHead("Under checking", "uaLeave()") + '<div class="card po-card">' + top("alert-triangle", "#B45309", "QuickPay is checking this") + '<div class="po-sum" style="margin:0">' + who + more + row("Added to DMR Wallet", "Not yet") + "</div></div>"
+    + '<div class="mt-warn"><b>Do not give cash for this one.</b> Open it again later to see the result, or contact QuickPay.</div>' + fresh;
+}
+function uaQr() {
+  const box = document.getElementById("ua-qr"); if (!box) return;
+  try { new QRCode(box, { text: state.ua.order.upi_link, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M }); box.title = ""; }
+  catch (e) { box.innerHTML = '<div class="dmr-warn">Could not show the QR. Go back and try again.</div>'; }
+}
+function uaTick() {
+  const el = document.getElementById("ua-left"), ua = state.ua;
+  if (!el || !ua || !ua.order) return;
+  const left = uaLeft(), all = Math.max(ua.order.seconds_left, 1);
+  if (!left) return uaRender();   // time over: the checking screen, still asking
+  el.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left";
+  document.getElementById("ua-bar").style.width = Math.min(100, left / all * 100) + "%";
+  uaTick.t = setTimeout(uaTick, 500);
+}
+// Every poll_seconds while the QR can be paid and 2 minutes after; then every 10 seconds
+function uaWait() { const ua = state.ua, t = ua.order; return ua.view === "order" && t.ends && Date.now() - t.ends < 120000 ? Math.max(2, t.poll_seconds || 3) * 1000 : 10000; }
+async function uaPoll() {
+  const ua = state.ua, here = uaHere();
+  clearTimeout(uaPoll.t);
+  if (!ua || !here()) return;
+  const mine = ua.view === "order" ? [ua.order] : ua.list.filter(uaOpen).slice(0, 3);
+  for (const was of mine) {
+    let t = null;
+    try { t = (await uaCall("/orders/" + was.id)).order; } catch (e) { /* shown below */ }
+    if (!here()) return;
+    if (ua.view === "order") { ua.offline = !t; const n = document.getElementById("ua-net"); if (n) n.hidden = !!t; }
+    if (!t) continue;
+    uaSave(t);
+    if (ua.view === "order") {
+      const had = ua.order.upi_link && uaLeft() > 0;
+      ua.order = t.upi_link ? uaStamp(Object.assign({}, t, { seconds_left: Math.max(t.seconds_left, 1) })) : Object.assign({}, t, { ends: ua.order.ends });
+      if (had && t.upi_link) ua.order.seconds_left = was.seconds_left;   // the bar keeps its full length
+      if (!uaOpen(t)) { ua.live = true; uaConf().catch(() => {}); if (navigator.vibrate) navigator.vibrate(200); uaGo("order"); return; }
+      if (!had && t.upi_link) { uaRender(); return; }
+    } else {
+      if (!uaOpen(t)) showToast(netMoney(t.amount) + (t.state === "success" ? " received from " : t.state === "failed" ? " not received from " : " needs a check: ") + uaHidden(t.customer_mobile), t.state === "success" ? "success" : "error", 6000);
+      uaDrawList();
+    }
+  }
+  if (ua.view === "order" || ua.list.some(uaOpen)) uaPoll.t = setTimeout(uaPoll, uaWait());
+}
+// The customer's copy: never shows the retailer's earning or wallet
+function uaShare() {
+  const t = state.ua.order, lines = ["QuickPay - Cash withdrawal (UPI ATM)", "", "Cash given: " + formatMoney(t.amount)];
+  if (t.rrn) lines.push("Bank ref (RRN): " + t.rrn);
+  lines.push("Withdrawal No.: " + t.name, "Time: " + poWhen(t.date));
+  if (state.retailerName) lines.push("", "Shop: " + state.retailerName);
+  window.open("https://wa.me/91" + t.customer_mobile + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
 }
 
 async function loadNetworkScreen() {
