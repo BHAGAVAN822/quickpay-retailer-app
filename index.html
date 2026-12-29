@@ -13752,12 +13752,12 @@ async function svBuy() {
   if (sv.busy || !btn) return;
   hideFieldError("sv-err");
   if (!/^\d{4}$/.test(pin)) return showFieldError("sv-err", "Enter your 4-digit PIN.");
-  const till = ["active", "ending"].includes(x.state) ? x.valid_till : "", same = [x.key, x.price, till].join("|");
+  const till = ["active", "ending"].includes(x.state) ? x.valid_till : "", same = [x.key, x.price, x.valid_days, till].join("|");
   const ref = sv.refs[same] = sv.refs[same] || newRef();   // trying again after a lost answer never pays twice
   const text = btn.innerHTML; sv.busy = true; btn.disabled = true; btn.textContent = "Paying…";
   let fail = null;
   try {
-    const r = await finCall("/api/service-store/buy", { key: x.key, price: x.price, valid_till: till, pin: pin, client_ref: ref });
+    const r = await finCall("/api/service-store/buy", { key: x.key, price: x.price, valid_days: x.valid_days, valid_till: till, pin: pin, client_ref: ref });
     if (state.sv !== sv) return;
     delete sv.refs[same]; sv.receipt = r.receipt; sv.view = "done"; svTake(r);
     state.wallets.dmr = r.wallet_balance;
@@ -13767,7 +13767,7 @@ async function svBuy() {
   if (state.sv !== sv) return;
   if (sv.view === "done") { svRender(); window.scrollTo(0, 0); return; }
   if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = text; }
-  if (fail.refused && /price or the date changed/i.test(fail.message)) { showToast(fail.message, "error"); return loadServicesScreen(); }
+  if (fail.refused && /days or the date changed/i.test(fail.message)) { showToast(fail.message, "error"); return loadServicesScreen(); }
   showFieldError("sv-err", fail.refused ? fail.message : "No answer from the server. Press Pay again; you will not be charged twice.");
 }
 function svDone() {
