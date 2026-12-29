@@ -4517,7 +4517,8 @@ body.qp-locked{overflow:hidden;}
             <span id="w-tab-hint" class="hidden" aria-hidden="true"></span>
         </div>
 
-        <div class="wallet-funding-grid" style="grid-template-columns:1fr;">
+        <!-- Hidden until QuickPay has a bank account to show (owner, 29 Dec 2026) -->
+        <div class="wallet-funding-grid" id="wallet-bank-grid" style="grid-template-columns:1fr;display:none;">
           <button type="button" class="w-fund-card" id="wallet-bank-toggle" onclick="toggleWalletBankDetails()" aria-expanded="false" aria-label="Bank transfer details">
             <div class="t">Bank Transfer</div>
             <div class="s">Our bank account for NEFT / IMPS / RTGS</div>
