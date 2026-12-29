@@ -16381,7 +16381,7 @@ function renderKycServices() {
   box.innerHTML = !list.length ? "" : '<div class="kyc-svc"><b>Services on this KYC</b>' + list.map((x) => {
     const tag = x.state !== "new" ? '<span class="po-st' + (x.state === "approved" ? " success" : "") + '">' + (KYC_SVC[x.state] || "Being checked") + "</span>"
       : ok ? '<button type="button" class="btn sm dmr" id="kyc-svc-on-' + escAttr(x.key) + '" onclick="kycSvcOpen(\'' + escAttr(x.key) + '\')">Switch on</button>' : '<span class="po-st">After KYC approval</span>';
-    const note = x.state === "kyc" && (x.capture || []).length ? "One step left: the shop owner's face or fingerprint, matched with Aadhaar." : x.state === "kyc" ? "Your details are sent. QuickPay will tell you how to complete the fingerprint or face check." : x.state === "unclear" ? "The bank service did not confirm it. QuickPay is checking." : x.message;
+    const note = x.state === "kyc" && (x.capture || []).length ? "One step left: the shop owner's " + (x.capture.includes("face") ? "face or fingerprint" : "fingerprint") + ", matched with Aadhaar." : x.state === "kyc" ? "Your details are sent. QuickPay will tell you how to complete the fingerprint or face check." : x.state === "unclear" ? "The bank service did not confirm it. QuickPay is checking." : x.message;
     return '<div class="mt-rec"><span><b>' + escapeHtml(x.name) + "</b></span>" + tag + "</div>" + (note ? '<div class="hint" style="margin:0 0 6px">' + escapeHtml(note) + "</div>" : "")
       + (x.state === "kyc" && (x.capture || []).length ? capButtons("outlet", 0, x.capture) : "");
   }).join("") + '<div id="kyc-svc-slot"></div></div>';
