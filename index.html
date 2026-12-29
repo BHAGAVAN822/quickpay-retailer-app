@@ -13852,7 +13852,7 @@ function poCheck(id) {
 
 /* ===== Money Transfer / DMT (owner, 29 Dec 2026) =====
    Customer's mobile -> receiver -> amount -> customer's OTP + retailer's PIN -> receipt.
-   The charge comes from the server and is only shown here. No Aadhaar, OTP or PIN is kept. */
+   The charge comes from the server and is only shown here. No Aadhaar, OTP or PIN is kept on the phone or the server. */
 const MT_BANKS = ["State Bank of India", "Bank of Maharashtra", "Bank of Baroda", "Bank of India", "Canara Bank", "Central Bank of India", "Indian Bank", "Indian Overseas Bank", "Punjab National Bank", "UCO Bank", "Union Bank of India", "Axis Bank", "HDFC Bank", "ICICI Bank", "IDBI Bank", "IDFC FIRST Bank", "IndusInd Bank", "Kotak Mahindra Bank", "Yes Bank", "Federal Bank", "RBL Bank", "Bandhan Bank", "AU Small Finance Bank", "Airtel Payments Bank", "India Post Payments Bank", "Maharashtra Gramin Bank"];
 function mtMobile(m) { return m.slice(0, 5) + " " + m.slice(5); }
 function mtVal(id) { const el = document.getElementById(id); return el ? el.value.trim() : ""; }
@@ -13968,7 +13968,7 @@ function mtFind() {
   if (!/^[6-9]\d{9}$/.test(mob)) return showFieldError("mt-err", "Enter the customer's 10-digit mobile number.");
   mtDo("mt-btn", "mt-err", "Checking…", async (here) => {
     const r = await mtCall("/customers", { mobile: mob });
-    if (here()) mtGo(r.customer.state === "new" ? "register" : "customer", { cust: r.customer, step: null, rec: null, newName: "" });
+    if (here()) mtGo(r.customer.state === "new" ? "register" : "customer", { cust: r.customer, step: null, rec: null, newName: "", answers: null });
   });
 }
 
@@ -13977,16 +13977,41 @@ function mtRegister() {
   const mt = state.mt, c = mt.cust;
   return mtHead("New customer", "mtGo('home')") + '<div class="card po-card">'
     + (!mt.step ? '<p class="hint" style="margin:0 0 12px">' + escapeHtml(mtMobile(c.mobile)) + " is not registered yet.</p>"
-        + mtField("mt-name", "Customer's full name", 'maxlength="80" value="' + escapeHtml(mt.newName || c.name || "") + '"', "In English letters, as on their ID.")
+        + (mtForm().length ? mtForm().map(mtFormField).join("") + '<div class="hint" style="margin-bottom:12px">This goes to the bank for its check. QuickPay does not save it.</div>'
+          : mtField("mt-name", "Customer's full name", 'maxlength="80" value="' + escapeHtml(mt.newName || c.name || "") + '"', "In English letters, as on their ID."))
         + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Send OTP", "mtRegisterOtp()")
-      : '<h3 class="mt-h">' + escapeHtml(mt.newName) + "</h3>" + mtOtpField(c.mobile, "mtRegisterOtp()")
+      : (mt.newName ? '<h3 class="mt-h">' + escapeHtml(mt.newName) + "</h3>" : "") + mtOtpField(c.mobile, "mtRegisterOtp()")
         + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Verify OTP", "mtRegisterDone()")) + "</div>";
 }
+// The bank decides what it asks of a new customer; the server sends that list
+function mtForm() { return state.mt.cust.form || []; }
+function mtFormField(f, i) {
+  const id = "mt-f" + i, label = escapeHtml(f.label) + (f.required ? "" : " (optional)");
+  if (f.type === "biometric") return '<div class="mt-warn" style="margin-bottom:12px">The bank asks for this customer\'s fingerprint. It is not available in QuickPay yet.</div>';
+  if (f.options.length) return '<div class="settings-field"><label for="' + id + '">' + label + '</label><select id="' + id + '"><option value="">Choose</option>'
+    + f.options.map((o) => '<option value="' + escapeHtml(o.value) + '">' + escapeHtml(o.text) + "</option>").join("") + "</select></div>";
+  const digits = f.type === "numeric" || /^\^?(\\d|\[0-9\])/.test(f.pattern);
+  return mtField(id, label, (digits ? 'inputmode="numeric" ' : "") + (f.max ? 'maxlength="' + Number(f.max) + '"' : 'maxlength="200"'), escapeHtml(f.hint));
+}
+function mtFormRead() {
+  const out = {};
+  for (const [i, f] of mtForm().entries()) {
+    const v = mtVal("mt-f" + i);
+    let bad = f.required && !v;
+    if (v && (v.length < f.min)) bad = true;
+    if (v && f.pattern) try { if (!new RegExp(f.pattern).test(v)) bad = true; } catch (e) {}
+    if (bad) { showFieldError("mt-err", (v ? "Check this: " : "Enter: ") + f.label); return null; }
+    if (v) out[f.key] = v;
+  }
+  return out;
+}
 function mtRegisterOtp() {
-  const mt = state.mt, name = mt.step ? mt.newName : mtVal("mt-name");
-  if (!name) return showFieldError("mt-err", "Enter the customer's name.");
+  const mt = state.mt, own = mtForm().length > 0, name = own ? "" : mt.step ? mt.newName : mtVal("mt-name");
+  if (!own && !name) return showFieldError("mt-err", "Enter the customer's name.");
+  if (!mt.step) mt.answers = own ? mtFormRead() : {};   // only in this open screen, for "Send OTP again"
+  if (!mt.answers) return;
   mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
-    const r = await mtCall("/customers/" + mt.cust.id + "/register", { name: name });
+    const r = await mtCall("/customers/" + mt.cust.id + "/register", { name: name, answers: mt.answers });
     if (!here()) return;
     if (r.step.done) return mtRegistered(r.customer);
     mtGo("register", { step: mtStep(r.step), newName: name });
@@ -13999,7 +14024,7 @@ function mtRegisterDone() {
     if (here()) mtRegistered(r.customer);
   });
 }
-function mtRegistered(cust) { if (cust.state === "verified") showToast("Customer registered.", "success"); mtGo("customer", { cust: cust, step: null }); }
+function mtRegistered(cust) { state.mt.answers = null; if (cust.state === "verified") showToast("Customer registered.", "success"); mtGo("customer", { cust: cust, step: null }); }
 // The typed OTP, "" when this step needs none, null when it is not right yet
 function mtOtp() {
   if (!state.mt.step.otp_needed) return "";
@@ -14030,7 +14055,7 @@ function mtCustomer() {
 /* ---- 4. new receiver ---- */
 function mtAddOpen(id) {
   const old = state.mt.cust.receivers.find((r) => r.id === id);
-  mtGo("add", { step: null, form: { name: old ? old.name : "", bank: "", account_number: "", ifsc: "" }, rec: null });
+  mtGo("add", { step: null, form: { name: old ? old.name : "", bank: "", account_number: "", ifsc: "", mobile: "" }, rec: null });
 }
 function mtAdd() {
   const mt = state.mt, f = mt.form, v = (x) => 'value="' + escapeHtml(x) + '"';
@@ -14040,17 +14065,19 @@ function mtAdd() {
     + mtField("mt-r-bank", "Bank", 'maxlength="80" list="mt-banks" ' + v(f.bank)) + '<datalist id="mt-banks">' + MT_BANKS.map((b) => '<option value="' + b + '">').join("") + "</datalist>"
     + mtField("mt-r-ac", "Account number", 'inputmode="numeric" maxlength="20" ' + v(f.account_number)) + mtField("mt-r-ac2", "Account number again", 'inputmode="numeric" maxlength="20" ' + v(f.account_number))
     + mtField("mt-r-ifsc", "IFSC", 'maxlength="11" placeholder="SBIN0001234" style="text-transform:uppercase" ' + v(f.ifsc))
+    + mtField("mt-r-mob", "Receiver's mobile number", 'inputmode="numeric" maxlength="10" ' + v(f.mobile))
     + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Send OTP to customer", "mtAddOtp()") + "</div>";
 }
 function mtAddOtp() {
   const mt = state.mt;
   if (!mt.step) {
-    const f = { name: mtVal("mt-r-name"), bank: mtVal("mt-r-bank"), account_number: mtVal("mt-r-ac").replace(/\s/g, ""), ifsc: mtVal("mt-r-ifsc").toUpperCase() };
+    const f = { name: mtVal("mt-r-name"), bank: mtVal("mt-r-bank"), account_number: mtVal("mt-r-ac").replace(/\s/g, ""), ifsc: mtVal("mt-r-ifsc").toUpperCase(), mobile: mtVal("mt-r-mob").replace(/\D/g, "") };
     if (!f.name) return showFieldError("mt-err", "Enter the account holder's name.");
     if (!f.bank) return showFieldError("mt-err", "Choose the bank.");
     if (!/^\d{6,20}$/.test(f.account_number)) return showFieldError("mt-err", "Enter a valid bank account number.");
     if (f.account_number !== mtVal("mt-r-ac2").replace(/\s/g, "")) return showFieldError("mt-err", "The two account numbers do not match.");
     if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(f.ifsc)) return showFieldError("mt-err", "Enter a valid IFSC, for example SBIN0001234.");
+    if (!/^[6-9]\d{9}$/.test(f.mobile)) return showFieldError("mt-err", "Enter the receiver's 10-digit mobile number.");
     mt.form = f;
   }
   mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
