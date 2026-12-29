@@ -14905,9 +14905,11 @@ function maybeShowKycNudge() {
   if (k.state === "submitted" || k.state === "approved") return;
   const key = "qp_kyc_nudge_" + (state.partnerId || state.mobile || "");
   const today = new Date().toLocaleDateString("en-CA");
-  try { if (localStorage.getItem(key) === today) return; localStorage.setItem(key, today); } catch (e) { /* show anyway */ }
-  const show = () => {   // one window at a time: wait while the Google sheet is open
-    if (document.querySelector("#net-sheet.show #gl-btn")) return void setTimeout(show, 3000);
+  try { if (localStorage.getItem(key) === today) return; } catch (e) { /* show anyway */ }
+  const show = () => {   // one reminder per app opening: after the Gmail one, KYC comes at the next opening
+    if (GG.loading) return void setTimeout(show, 1000);
+    if (GG.asked === curAcct()) return;
+    try { localStorage.setItem(key, today); } catch (e) {}
     showKycNudge(k);
   };
   setTimeout(show, 2500);
@@ -16006,12 +16008,42 @@ async function loadGoogleOffer() {
   if (!state.token || !devKey()) return;
   if (GG.who === curAcct()) { setGoogleOffer({ on: GG.offer, linked: false }); return; }
   setGoogleOffer({});   // another account on this phone: hide until the server has answered for it
-  GG.who = "";
+  GG.who = ""; GG.loading = true;
   try {
     const m = curAcct(), r = await lockApi("/api/app-lock/google/status", {}, true);
-    if (r.status === "success" && m === curAcct()) setGoogleOffer(r);
+    if (r.status === "success" && m === curAcct()) { setGoogleOffer(r); maybeShowGoogleNudge(); }
   } catch (e) {}
+  finally { GG.loading = false; }
 }
+/* The same kind of window as the KYC reminder, once a day until Gmail is linked (owner, 29 Dec 2026). */
+function googleAskedKey() { return "qp_google_nudge@" + curAcct(); }
+function googleAskedToday(mark) {
+  const today = new Date().toLocaleDateString("en-CA");
+  try { if (mark) localStorage.setItem(googleAskedKey(), today); return localStorage.getItem(googleAskedKey()) === today; } catch (e) { return false; }
+}
+function maybeShowGoogleNudge() {
+  if (!GG.offer || !lockCfg().pin || GG.asked === curAcct() || googleAskedToday()) return;
+  const m = GG.asked = curAcct();
+  setTimeout(function () {
+    const home = ["screen-dashboard", "screen-nethome"].some(function (id) { const e = document.getElementById(id); return e && e.offsetParent; });
+    // never over a recharge, the PIN screen or another window
+    if (!home || !GG.offer || m !== curAcct() || LOCK.mode || document.querySelector("#google-nudge, #kyc-nudge, #pw-force, .op-sheet-backdrop.show")) { GG.asked = ""; return; }
+    googleAskedToday(true);
+    const box = document.createElement("div");
+    box.className = "kyc-nudge"; box.id = "google-nudge";
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "gn-title");
+    box.innerHTML = '<div class="kyc-nudge-card"><h3 id="gn-title">Link your Gmail</h3>'
+      + "<p>Do it once. It takes 1 minute.</p>"
+      + '<ul class="kyc-nudge-list" style="line-height:1.4"><li class="done"><span>✓ New phone? Log in with Google</span></li>'
+      + '<li class="done"><span>✓ No waiting for a WhatsApp OTP</span></li><li class="done"><span>✓ No password to remember</span></li></ul>'
+      + '<div class="kyc-nudge-actions"><button type="button" class="btn" onclick="closeGoogleNudge()">Later</button>'
+      + '<button type="button" class="btn primary" onclick="closeGoogleNudge();openGoogleLink()">Link Gmail</button></div></div>';
+    box.addEventListener("click", function (ev) { if (ev.target === box) closeGoogleNudge(); });
+    document.body.appendChild(box);
+    qpLog("google_nudge", "info");
+  }, 1500);
+}
+function closeGoogleNudge() { const el = document.getElementById("google-nudge"); if (el) el.remove(); }
 function googleOfferLater() {
   try { localStorage.setItem(googleOfferKey(), String(Date.now() + GG_LATER_DAYS * 86400000)); } catch (e) {}
   setGoogleOffer({ on: GG.offer, linked: false });
@@ -16021,8 +16053,10 @@ function googleOfferLater() {
    so one tap on Google is enough. It is only passed on here, never stored. */
 async function offerGoogleAfterPin(pin) {
   if (!state.token || document.getElementById("pw-force")) return;
+  GG.asked = curAcct();   // this sheet is today's reminder: no second window
   GG.who = ""; await loadGoogleOffer();
-  if (GG.who !== curAcct() || !GG.offer || LOCK.mode) return;
+  if (GG.who !== curAcct() || !GG.offer || LOCK.mode) { GG.asked = ""; return; }
+  googleAskedToday(true); closeGoogleNudge();
   openGoogleLink(pin);
 }
 function openGoogleLink(knownPin) {
