@@ -4518,10 +4518,10 @@ body.qp-locked{overflow:hidden;}
         </div>
 
         <div class="wallet-funding-grid" style="grid-template-columns:1fr;">
-          <button type="button" class="w-fund-card" onclick="showWalletBankDetails()" aria-label="Bank transfer details">
+          <button type="button" class="w-fund-card" id="wallet-bank-toggle" onclick="toggleWalletBankDetails()" aria-expanded="false" aria-label="Bank transfer details">
             <div class="t">Bank Transfer</div>
             <div class="s">Our bank account for NEFT / IMPS / RTGS</div>
-            <div class="go">Open →</div>
+            <div class="go" id="wallet-bank-go">Open</div>
           </button>
         </div>
 
@@ -11342,6 +11342,16 @@ function openWalletEntryDetails(idx) {
   openOverlayDrawer();
 }
 
+function setWalletBankOpen(open) {
+  const btn = document.getElementById("wallet-bank-toggle");
+  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  setText("wallet-bank-go", open ? "Close" : "Open");
+}
+// Same button opens and closes.
+function toggleWalletBankDetails() {
+  if (document.getElementById("wallet-bank-toggle").getAttribute("aria-expanded") === "true") hideWalletBankDetails();
+  else showWalletBankDetails();
+}
 function showWalletBankDetails() {
   // No bank-details API exists in this app — do not invent values.
   const card = document.getElementById("wallet-bank-card");
@@ -11349,9 +11359,11 @@ function showWalletBankDetails() {
   card.style.display = "none";
   empty.style.display = "block";
   empty.innerHTML = '<div class="state-block"><i class="ti ti-building-bank"></i><div class="state-title">No bank details</div>Company bank account details are not available in your account right now.</div>';
+  setWalletBankOpen(true);
   empty.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 function hideWalletBankDetails() {
+  setWalletBankOpen(false);
   document.getElementById("wallet-bank-card").style.display = "none";
   document.getElementById("wallet-bank-empty").style.display = "none";
 }
@@ -11484,7 +11496,7 @@ function toggleFundRequests() {
   const body = document.getElementById("fund-requests-body");
   const chev = document.getElementById("fund-req-chevron");
   if (!body) return;
-  const opening = (body.style.display === "none" || !body.style.display);
+  const opening = body.style.display === "none";
   body.style.display = opening ? "" : "none";
   if (chev) chev.style.transform = opening ? "rotate(180deg)" : "";
 }
