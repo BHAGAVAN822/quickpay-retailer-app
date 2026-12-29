@@ -3369,6 +3369,13 @@ body.qp-locked{overflow:hidden;}
 .lo-mode[hidden]{display:none;}
 .lo-mode .lp-note{font-size:13.5px;color:var(--text-secondary);min-height:18px;margin-top:10px;text-align:center;}
 .lo-to{font-size:14px;color:var(--text-secondary);text-align:center;margin:12px 0 10px;}
+/* Google login (owner, 29 Dec 2026) */
+.lg-box{margin-top:18px;padding-top:4px;}
+.lg-box[hidden]{display:none;}
+.lg-or{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text-secondary);margin:0 0 12px;}
+.lg-or::before,.lg-or::after{content:"";flex:1;border-top:1px solid var(--border,#e5e7eb);}
+.lg-btn{display:flex;justify-content:center;min-height:44px;color-scheme:light;}
+.lg-btn[hidden]{display:none;}
 .lo-switch,.login-card .login-forgot-link{display:block;margin:14px auto 0;font-size:15px;color:#c2410c !important;text-decoration:underline;}
 #lo-otp{font-size:24px;letter-spacing:.35em;text-align:center;}
 .pw-wrap{position:relative;display:block;}
@@ -3510,6 +3517,12 @@ body.qp-locked{overflow:hidden;}
     <button class="btn primary block lg" id="login-btn" onclick="doLogin()">Sign In</button>
     <button type="button" class="ql-link lp-back login-forgot-link" onclick="showForgot()">Forgot password?</button>
     <button type="button" class="ql-link lp-back lo-switch" onclick="setLoginMode('otp', true)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Log in with WhatsApp OTP</button>
+    </div>
+    <!-- Google login: only a Google account linked in Settings opens the app (owner, 29 Dec 2026) -->
+    <div id="login-google" class="lg-box" hidden>
+      <div class="lg-or">or</div>
+      <div class="lg-btn" id="lg-btn"></div>
+      <div class="lp-note" id="lg-note" aria-live="polite"></div>
     </div>
     </div>
   </div>
@@ -4913,6 +4926,8 @@ body.qp-locked{overflow:hidden;}
               <button type="button" class="btn sm" id="sl-pin-btn" onclick="lockPinBtn()">Change PIN</button></div>
             <div class="sl-row" id="sl-bio-row" hidden><div><div class="sl-k">Fingerprint / face lock</div><div class="sl-v" id="sl-bio">-</div></div>
               <button type="button" class="btn sm" id="sl-bio-btn" onclick="lockBioBtn()">Turn on</button></div>
+            <div class="sl-row" id="sl-google-row" hidden><div style="min-width:0"><div class="sl-k">Google login</div><div class="sl-v" id="sl-google" style="overflow-wrap:anywhere">-</div></div>
+              <button type="button" class="btn sm" id="sl-google-btn" onclick="googleRowBtn()">Link</button></div>
             <div class="sl-row"><div><div class="sl-k">Locks itself after</div><div class="sl-v" id="sl-idle">5 minutes</div></div>
               <button type="button" class="btn sm" onclick="lockApp()"><i class="ti ti-lock" aria-hidden="true"></i> Lock now</button></div>
           </div>
@@ -15708,6 +15723,7 @@ async function renderLockCard() {
   document.getElementById("sl-bio").textContent = c.bio ? "On" : "Off";
   document.getElementById("sl-bio-btn").textContent = c.bio ? "Turn off" : "Turn on";
   document.getElementById("sl-idle").textContent = (c.idle || 5) + " minutes";
+  renderGoogleRow();
 }
 function lockPinBtn() { openLock(lockCfg().pin ? "change" : "setup"); }
 function lockBioBtn() { if (lockCfg().bio) disableBio(); else enableBio(); }
@@ -15863,6 +15879,137 @@ function hideForgot() {
   document.getElementById("login-form-body").hidden = false;
 }
 
+/* ---------- Google login (owner, 29 Dec 2026) ----------
+   Works without WhatsApp. The Google account is linked once in Settings (app
+   PIN needed); after that "Continue with Google" opens the account on a new
+   phone or after the app data was wiped. The server checks Google's answer. */
+const GG = { on: false, lib: null, busy: false, timer: null };
+const GG_FAIL = "Google login could not open. Check your internet and try again.";
+function googleLib() {
+  if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+  if (!GG.lib) GG.lib = new Promise(function (ok, bad) {
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client?hl=en"; s.async = true;
+    s.onload = ok; s.onerror = function () { GG.lib = null; s.remove(); bad(new Error("google")); };
+    document.head.appendChild(s);
+  });
+  return GG.lib;
+}
+/* Google's own button in `box`; onDone(credential, device id the answer was made for).
+   Returns false when Google login is switched off on the server. */
+async function googleButton(box, onDone, still) {
+  const dev = devId();
+  const o = await lockApi("/api/app-lock/google/options", { device_id: dev });
+  GG.on = !!o.on;
+  if (!o.on) return false;
+  await googleLib();
+  if (still && !still()) return true;
+  google.accounts.id.initialize({ client_id: o.client_id, nonce: o.nonce, ux_mode: "popup", use_fedcm_for_button: true,
+    callback: function (r) { onDone((r && r.credential) || "", dev); } });
+  box.innerHTML = "";
+  google.accounts.id.renderButton(box, { type: "standard", theme: "outline", size: "large", text: "continue_with",
+    shape: "rectangular", width: String(Math.min(320, Math.max(220, box.clientWidth || 280))) });
+  // the server's one-time code in the button is good for 10 minutes: make a fresh one before that
+  clearTimeout(GG.timer);
+  GG.timer = setTimeout(function () {
+    if (box.isConnected && box.offsetParent) googleButton(box, onDone, still).catch(function () {});
+  }, 8 * 60000);
+  return true;
+}
+async function initGoogleLogin() {
+  const wrap = document.getElementById("login-google");
+  // only on the login screen itself: opening the app with the PIN must not wait for or load anything from Google
+  await new Promise(function (ok) { setTimeout(ok, 400); });
+  if (!wrap || state.token || LOCK.mode || document.getElementById("screen-login-wrap").style.display === "none") return;
+  try { wrap.hidden = !(await googleButton(document.getElementById("lg-btn"), googleLoginDone, function () { return !state.token; })); }
+  catch (e) { wrap.hidden = true; }   // no internet / Google not reachable: the other ways stay
+}
+async function googleLoginDone(credential, dev) {
+  if (GG.busy) return;
+  GG.busy = true;
+  const note = document.getElementById("lg-note");
+  document.getElementById("login-error").classList.remove("show");
+  note.textContent = "Logging in...";
+  try {
+    const r = await lockApi("/api/app-lock/google/login", { credential: credential, device_id: dev, device_key: "" });
+    const ok = r.status === "success" && !!r.token, mobile = String(r.mobile || "").replace(/\D/g, "").slice(-10);
+    qpLog(ok ? "google_login_ok" : "google_login_fail", ok ? "info" : "warn",
+      ok ? "Logged in with Google" : (r.message || "Could not log in"), { error: r.error || "" }, mobile);
+    if (!ok) { note.textContent = r.message || GG_FAIL; initGoogleLogin(); return; }
+    note.textContent = "";
+    LOGIN_ACCT = mobile;   // the phone key belongs to this account, under the phone id Google's answer was made for
+    if (mobile && devId() !== dev) stSet("qp_dev_id@" + mobile, dev);
+    try { sessionStorage.setItem("qp_forgot_pin", "1"); } catch (e) {}
+    applySession(r, mobile);
+    if (!storageWorks()) showToast(STORAGE_HELP);
+    await loadServices();
+    routeAfterAuth();
+    if (r.must_change_password) openForcedPasswordChange(null);
+    afterLoginLock();
+  } catch (e) { note.textContent = "No internet. Try again."; }
+  finally { GG.busy = false; }
+}
+async function renderGoogleRow() {
+  const row = document.getElementById("sl-google-row");
+  let r = {}; try { r = await lockApi("/api/app-lock/google/status", {}, true); } catch (e) {}
+  row.hidden = !(r.status === "success" && (r.on || r.linked));
+  row.dataset.linked = r.linked ? "1" : "";
+  document.getElementById("sl-google").textContent = r.linked ? r.email : "Log in with Google on a new phone, without an OTP";
+  document.getElementById("sl-google-btn").textContent = r.linked ? "Remove" : "Link";
+}
+function googleRowBtn() {
+  if (document.getElementById("sl-google-row").dataset.linked) openGoogleRemove(); else openGoogleLink();
+}
+function openGoogleLink() {
+  if (!lockCfg().pin) { showToast("Set your app PIN first."); openLock("setup"); return; }
+  netSheet("Link your Google account",
+    '<div class="hint">Next time you log in on a new phone, tap "Continue with Google". No OTP or password needed.</div>'
+    + '<div class="settings-warn" style="margin-top:10px">Choose your own Google account. Anyone who can use it can open your QuickPay account.</div>'
+    + '<div class="settings-field net-pin" style="margin-top:12px"><label for="gl-pin">Your 4-digit app PIN</label><input id="gl-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
+    + '<div class="field-error" id="gl-err" role="alert"></div><div class="lg-btn" id="gl-btn" style="margin-top:14px" hidden></div>');
+  const pin = document.getElementById("gl-pin"), box = document.getElementById("gl-btn");
+  let drawn = false;
+  pin.oninput = async function () {
+    showFieldError("gl-err", "");
+    box.hidden = !/^\d{4}$/.test(pin.value);
+    if (box.hidden || drawn) return;
+    drawn = true; pin.blur();
+    try {
+      if (!await googleButton(box, googleLinkDone, function () { return box.isConnected; })) showFieldError("gl-err", "Google login is switched off.");
+    } catch (e) { drawn = false; showFieldError("gl-err", GG_FAIL); }
+  };
+}
+async function googleLinkDone(credential, dev) {
+  const pin = document.getElementById("gl-pin");
+  if (!pin || GG.busy) return;
+  GG.busy = true;
+  try {
+    const r = await lockApi("/api/app-lock/google/link", { credential: credential, device_id: dev, pin: pin.value }, true);
+    const ok = r.status === "success";
+    qpLog(ok ? "google_linked" : "google_link_fail", ok ? "info" : "warn", ok ? null : (r.message || "Could not link"), { error: r.error || "" });
+    if (ok) { closeNetSheet(); showToast("Google account linked"); renderGoogleRow(); return; }
+    if (r.error === "password_required") { closeNetSheet(); lockToPassword(r.message); return; }
+    pin.value = ""; document.getElementById("gl-btn").hidden = true;
+    showFieldError("gl-err", r.message || "Could not link the Google account. Try again.");
+  } catch (e) { showFieldError("gl-err", "No internet. Try again."); }
+  finally { GG.busy = false; }
+}
+function openGoogleRemove() {
+  netSheet("Remove Google login?",
+    '<div class="hint">' + escapeHtml(document.getElementById("sl-google").textContent) + " will no longer open your QuickPay account. You can link it again any time.</div>"
+    + '<div class="field-error" id="gr-err" role="alert"></div><button type="button" class="btn primary block" style="margin-top:14px" onclick="googleRemove(this)">Remove</button>'
+    + '<button type="button" class="btn block" style="margin-top:8px" onclick="closeNetSheet()">Keep</button>');
+}
+async function googleRemove(btn) {
+  btn.disabled = true;
+  try {
+    const r = await lockApi("/api/app-lock/google/remove", {}, true);
+    if (r.status !== "success") { showFieldError("gr-err", r.message || "Could not remove. Try again."); return; }
+    qpLog("google_removed", "info"); closeNetSheet(); showToast("Google login removed"); renderGoogleRow();
+  } catch (e) { showFieldError("gr-err", "No internet. Try again."); }
+  finally { btn.disabled = false; }
+}
+
 /* ---------- Login with WhatsApp OTP (owner, 16 Nov 2026) ----------
    Main way in: mobile -> OTP on the account's WhatsApp -> logged in, no
    password. The phone becomes trusted, then opens with the 4-digit app PIN.
@@ -15882,6 +16029,7 @@ function setLoginMode(mode, remember) {
 function initLoginMode() {
   let m = "otp"; try { m = localStorage.getItem("qp_login_mode") || "otp"; } catch (e) {}
   setLoginMode(m, false);
+  initGoogleLogin();
 }
 async function otpLoginSend() {
   const mobile = document.getElementById("login-mobile").value.replace(/\D/g, "");
