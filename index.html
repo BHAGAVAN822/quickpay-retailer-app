@@ -6242,6 +6242,7 @@ function doLogout() {
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
   state.dmr = { on: false, conf: null, dmt: null, ua: null }; state.po = null; state.mt = null; state.ua = null;
+  ["po-body", "mt-body", "ua-body"].forEach((id) => { document.getElementById(id).innerHTML = ""; });   // nothing typed stays for the next person
   try {
     for (const k of Object.keys(supportApiMissCache)) delete supportApiMissCache[k];
   } catch (_e) {}
@@ -14391,13 +14392,16 @@ function uaRegCard() {
     + li("1. Your details", "Name, PAN, Aadhaar") + li("2. Shop address", "With shop location") + li("3. Owner's identity check", "Fingerprint or face")
     + '<div style="height:12px"></div>' + mtBtn("ua-btn", "Start registration", "uaGo('you')") + "</div>"
     + '<div class="card po-card"><h3 class="mt-h">Keep these ready</h3>' + li("PAN card", "Of the shop owner") + li("Aadhaar card", "Of the same person") + "</div>";
+  // Unclear: the shop may already be registered there, so the form is not offered again; QuickPay checks it first
+  if (s === "unclear") return '<div class="card po-card"><div class="po-res"><i class="ti ti-alert-triangle" style="color:#B45309" aria-hidden="true"></i><h4>Not confirmed yet</h4></div>'
+    + '<div class="mt-warn" style="margin-bottom:12px"><b>Do not send your details again.</b> The bank service did not confirm your registration. QuickPay is checking it.</div>'
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Check status again", "uaRegCheck()") + "</div>";
   const sent = s !== "sending";
   return '<div class="card po-card"><div class="po-res"><i class="ti ti-clock" style="color:#B45309" aria-hidden="true"></i><h4>' + (!sent ? "Sending your details" : s === "kyc" ? "One step left: identity check" : "Waiting for approval") + "</h4></div>"
     + li("Your details", sent ? "Shop ID received" : "Not confirmed yet", sent ? "Done" : "Sending", sent) + li("Owner's identity check", "Fingerprint or face", s === "waiting" ? "Done" : "Needed", s === "waiting") + li("UPI ATM approval", "By the bank service", "Waiting")
     + '<div style="height:12px"></div>' + note
     + (s === "kyc" ? '<div class="mt-warn" style="margin-bottom:12px">Your registration is saved. You do not need to fill the form again. QuickPay will tell you how to complete the identity check.</div>' : "")
-    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Check status again", "uaRegCheck()")
-    + (sent ? "" : '<button type="button" class="btn block" style="margin-top:8px" onclick="uaGo(\'you\')">Fill the form again</button>') + "</div>";
+    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Check status again", "uaRegCheck()") + "</div>";
 }
 function uaRegCheck() {
   uaDo("Checking…", async (here) => {
@@ -14578,6 +14582,8 @@ function uaTick() {
   document.getElementById("ua-bar").style.width = Math.min(100, left / all * 100) + "%";
   uaTick.t = setTimeout(uaTick, 500);
 }
+// This open page. The server tells only one page to give the cash, so two phones never both say it
+const UA_VIEWER = newRef();
 // Every poll_seconds while the QR can be paid and 2 minutes after; then every 10 seconds
 function uaWait() { const ua = state.ua, t = ua.order; return ua.view === "order" && t.ends && Date.now() - t.ends < 120000 ? Math.max(2, t.poll_seconds || 3) * 1000 : 10000; }
 async function uaPoll() {
@@ -14587,7 +14593,7 @@ async function uaPoll() {
   const mine = ua.view === "order" ? [ua.order] : ua.list.filter(uaOpen).slice(0, 3);
   for (const was of mine) {
     let t = null;
-    try { t = (await uaCall("/orders/" + was.id)).order; } catch (e) { /* shown below */ }
+    try { t = (await uaCall("/orders/" + was.id + (ua.view === "order" ? "?viewer=" + encodeURIComponent(UA_VIEWER) : ""))).order; } catch (e) { /* shown below */ }
     if (!here()) return;
     if (ua.view === "order") { ua.offline = !t; const n = document.getElementById("ua-net"); if (n) n.hidden = !!t; }
     if (!t) continue;
@@ -14596,7 +14602,7 @@ async function uaPoll() {
       const had = ua.order.upi_link && uaLeft() > 0;
       ua.order = t.upi_link ? uaStamp(Object.assign({}, t, { seconds_left: Math.max(t.seconds_left, 1) })) : Object.assign({}, t, { ends: ua.order.ends });
       if (had && t.upi_link) ua.order.seconds_left = was.seconds_left;   // the bar keeps its full length
-      if (!uaOpen(t)) { ua.live = true; uaConf().catch(() => {}); if (navigator.vibrate) navigator.vibrate(200); uaGo("order"); return; }
+      if (!uaOpen(t)) { ua.live = t.cash_now === true; uaConf().catch(() => {}); if (navigator.vibrate) navigator.vibrate(200); uaGo("order"); return; }
       if (!had && t.upi_link) { uaRender(); return; }
     } else {
       if (!uaOpen(t)) showToast(netMoney(t.amount) + (t.state === "success" ? " received from " : t.state === "failed" ? " not received from " : " needs a check: ") + uaHidden(t.customer_mobile), t.state === "success" ? "success" : "error", 6000);
