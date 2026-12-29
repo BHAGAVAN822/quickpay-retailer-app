@@ -13605,7 +13605,11 @@ async function netCall(path, body) {
     : { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()), body: JSON.stringify(body) };
   const res = await fetch(API_BASE + "/api/channel" + path, opts);
   const data = await res.json().catch(() => null);
-  if (res.status === 200 && data && data.status === "success") return data;
+  if (res.status === 200 && data && data.status === "success") {
+    // A distributor sees DMR only while holding DMR money (owner, 29 Dec 2026: finance only for the test shops)
+    if ("dmr_on" in data) data.dmr_on = !!data.dmr_on && Number(data.dmr_balance) > 0;
+    return data;
+  }
   throw new Error(plainError(data && data.message) || "Something went wrong. Try again.");
 }
 function netMoney(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
@@ -13649,6 +13653,8 @@ async function finCall(path, body) {
 async function dmrLoad() {
   const token = state.token;
   if (!token || isApiUser()) return;
+  // Every service answered "off" for this login: ask again only after 30 minutes, not on every Home visit.
+  if (!state.dmr.on && state.dmr.offAt && Date.now() - state.dmr.offAt < 1800000) return;
   try {
     let on, conf = null, dmt = null, ua = null, sv = null;
     if (isChannelRole()) on = !!(await netCall("/summary")).dmr_on;
@@ -13662,7 +13668,7 @@ async function dmrLoad() {
       on = finAny({ conf: conf, dmt: dmt, ua: ua, sv: sv });
     }
     if (state.token !== token) return;   // another account logged in meanwhile
-    state.dmr = { on: on, conf: conf, dmt: dmt, ua: ua, sv: sv };
+    state.dmr = { on: on, conf: conf, dmt: dmt, ua: ua, sv: sv, offAt: !on && conf && dmt && ua && sv && !(sv.items || []).length ? Date.now() : 0 };
   } catch (e) { return; }
   renderQuickActions(); renderWalletSummary(); svRenderEntry();
 }
