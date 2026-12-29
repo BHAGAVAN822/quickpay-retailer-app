@@ -2488,6 +2488,8 @@ body.qp-fest-on #content-area:has(#screen-dashboard:not(.hidden)),body.qp-fest-o
 .kyc-doc .redo{color:#b91c1c;font-size:12px;font-weight:700;}
 .kyc-doc .no{color:var(--text-secondary);font-size:12px;}
 .kyc-doc .redo-note{display:block;color:#b91c1c;font-size:12px;font-weight:400;margin-top:2px;}
+.kyc-svc{background:var(--dmr-soft);border-radius:12px;padding:12px 14px;margin:0 0 14px;}.kyc-svc .mt-rec:first-of-type{border-top:0;}
+.kyc-svc-form{background:var(--color-bg-surface,#fff);border-radius:10px;padding:12px;margin-top:6px;}.kyc-svc .hint{margin-top:4px;}.kyc-svc .field-error{margin:8px 0;}.kyc-svc .po-st{flex:none;}.kyc-svc .btn.dmr{background:var(--dmr);border-color:var(--dmr);color:#fff;}
 .kyc-score{margin:4px 0 12px;}
 .verified-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#15803d;background:#dcfce7;border-radius:999px;padding:3px 10px;vertical-align:middle;white-space:nowrap;}
 .verified-chip i{font-size:14px;}
@@ -5025,6 +5027,8 @@ body.qp-locked{overflow:hidden;}
                 <div class="kyc-score-bar"><span id="kyc-score-fill" style="width:0%"></span></div>
               </div>
               <div class="kyc-reject" id="kyc-reject" hidden></div>
+              <!-- one KYC for every service (owner, 29 Dec 2026): each service is switched on from here -->
+              <div id="kyc-services" class="notranslate" translate="no" hidden></div>
               <div id="kyc-doc-rows"></div>
               <div id="kyc-form">
                 <div class="settings-field"><label for="kyc-f-name">Name (as on PAN)</label><input id="kyc-f-name" autocomplete="name"></div>
@@ -5035,6 +5039,10 @@ body.qp-locked{overflow:hidden;}
                 <div class="settings-field-row">
                   <div class="settings-field"><label for="kyc-f-a4">Aadhaar – last 4 digits only</label><input id="kyc-f-a4" inputmode="numeric" maxlength="4" placeholder="1234"></div>
                   <div class="settings-field"><label for="kyc-f-shop">Shop name</label><input id="kyc-f-shop"></div>
+                </div>
+                <div class="settings-field-row">
+                  <div class="settings-field"><label for="kyc-f-gender">Gender</label><select id="kyc-f-gender"><option value="">Choose</option><option value="M">Male</option><option value="F">Female</option></select></div>
+                  <div class="settings-field"><label for="kyc-f-email">Email</label><input id="kyc-f-email" type="email" maxlength="120" autocomplete="email"></div>
                 </div>
                 <div class="settings-field"><label for="kyc-f-addr">Shop address</label><input id="kyc-f-addr"></div>
                 <div class="settings-field-row">
@@ -6243,6 +6251,7 @@ function doLogout() {
   state.token = null;
   state.dmr = { on: false, conf: null, dmt: null, ua: null }; state.po = null; state.mt = null; state.ua = null;
   ["po-body", "mt-body", "ua-body"].forEach((id) => { document.getElementById(id).innerHTML = ""; });   // nothing typed stays for the next person
+  kycSvcClear();
   try {
     for (const k of Object.keys(supportApiMissCache)) delete supportApiMissCache[k];
   } catch (_e) {}
@@ -6270,7 +6279,7 @@ function goTo(screen, opts) {
   // API user: no recharge / bill screens (owner, 14 Nov 2026); the server refuses them too
   if (isApiUser() && (screen === "recharge" || screen === "bill")) screen = "dashboard";
   if ((screen === "payout" && !payoutOn()) || (screen === "dmt" && !dmtOn()) || (screen === "cashout" && !cashoutOn())) screen = "wallet";
-  if (screen !== "cashout" && state.ua && state.ua.form) { state.ua.form.aadhaar = state.ua.form.pan = ""; document.getElementById("ua-body").innerHTML = ""; }  // never left behind in the phone
+  if (screen !== "settings") kycSvcClear();
   if (screen === "payout" || screen === "dmt") document.getElementById(screen === "dmt" ? "po-body" : "mt-body").innerHTML = "";  // both use the same PIN form
   // MD / DT: no recharge screens (owner, 24 Oct 2026) - their Home and Reports are network views
   if (isChannelRole()) {
@@ -14346,13 +14355,13 @@ async function uaList(page) {
 async function loadCashoutScreen() {
   const box = document.getElementById("ua-body"), old = state.ua;
   if (old && (old.busy || (old.order && uaOpen(old.order) && old.view === "order"))) { old.nav++; uaRender(); return; }   // a customer may be paying: stay on it
-  const ua = state.ua = { view: "home", nav: 0, list: [], total: 0, page: 1, amount: "", mobile: "", quote: null, order: null, live: false, refs: {}, busy: false, reg: null, form: null };
+  const ua = state.ua = { view: "home", nav: 0, list: [], total: 0, page: 1, amount: "", mobile: "", quote: null, order: null, live: false, refs: {}, busy: false, reg: null, kyc: "" };
   box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
   try {
     await Promise.all([uaConf(), uaList(1)]);
     if (state.ua === ua && state.dmr.ua.enabled && state.dmr.ua.registration !== "approved") {
       const r = await uaCall("/registration");
-      ua.reg = r.registration; ua.form = r.form;
+      ua.reg = r.registration; ua.kyc = r.kyc;
     }
     if (state.ua === ua) uaRender();
   } catch (e) {
@@ -14365,7 +14374,7 @@ function uaRender() {
   clearTimeout(uaTick.t); clearTimeout(uaPoll.t);
   if (!ua || !state.dmr.ua) return;
   if (!state.dmr.ua.enabled && ua.view !== "order") ua.view = "home";
-  box.innerHTML = { home: uaHome, you: uaYou, shop: uaShop, check: uaCheck, order: uaOrder }[ua.view]();
+  box.innerHTML = { home: uaHome, check: uaCheck, order: uaOrder }[ua.view]();
   if (ua.view === "order") { uaQr(); uaTick(); }
   if (ua.view === "order" ? uaOpen(ua.order) : ua.view === "home" && ua.list.some(uaOpen)) uaPoll.t = setTimeout(uaPoll, uaWait());
 }
@@ -14383,15 +14392,17 @@ async function uaDo(busyText, work) {
   if (fail) showFieldError("ua-err", fail.message);
 }
 
-/* ---- 1. shop registration: PAN and Aadhaar stay only in this open form ---- */
+/* ---- 1. not registered yet: everything happens on the one KYC screen ---- */
+const UA_KYC = { approved: ["Switch on UPI ATM", "Your KYC is approved. No new form: UPI ATM uses the same KYC."], submitted: ["Your KYC is being checked", "UPI ATM can be switched on after QuickPay approves it."],
+  rejected: ["Your KYC needs a correction", "Correct it once. The same KYC works for every service."], draft: ["Complete your KYC first", "Do it once. The same KYC works for every service."] };
 function uaRegCard() {
   const reg = state.ua.reg || { state: "new", message: "" }, s = reg.state;
   const li = (a, b, tag, ok) => '<div class="mt-rec"><span><b>' + a + "</b><small>" + b + "</small></span>" + (tag ? '<span class="po-st' + (ok ? " success" : "") + '">' + tag + "</span>" : "") + "</div>";
   const note = reg.message ? '<div class="mt-warn" style="margin-bottom:12px">' + escapeHtml(reg.message) + "</div>" : "";
-  if (s === "new") return '<div class="card po-card"><h3 class="mt-h">Register your shop first</h3><p class="hint" style="margin:0 0 8px">You need this once before you can use UPI ATM.</p>' + note
-    + li("1. Your details", "Name, PAN, Aadhaar") + li("2. Shop address", "With shop location") + li("3. Owner's identity check", "Fingerprint or face")
-    + '<div style="height:12px"></div>' + mtBtn("ua-btn", "Start registration", "uaGo('you')") + "</div>"
-    + '<div class="card po-card"><h3 class="mt-h">Keep these ready</h3>' + li("PAN card", "Of the shop owner") + li("Aadhaar card", "Of the same person") + "</div>";
+  if (s === "new") {
+    const t = UA_KYC[state.ua.kyc] || UA_KYC.draft;
+    return '<div class="card po-card"><h3 class="mt-h">' + t[0] + '</h3><p class="hint" style="margin:0 0 12px">' + t[1] + "</p>" + note + mtBtn("ua-btn", "Open KYC", "goToKyc()") + "</div>";
+  }
   // Unclear: the shop may already be registered there, so the form is not offered again; QuickPay checks it first
   if (s === "unclear") return '<div class="card po-card"><div class="po-res"><i class="ti ti-alert-triangle" style="color:#B45309" aria-hidden="true"></i><h4>Not confirmed yet</h4></div>'
     + '<div class="mt-warn" style="margin-bottom:12px"><b>Do not send your details again.</b> The bank service did not confirm your registration. QuickPay is checking it.</div>'
@@ -14411,75 +14422,6 @@ function uaRegCheck() {
     if (r.registration.state === "approved") { showToast("Your shop is approved.", "success"); await uaConf(); }
     else showToast("No change yet.");
     if (here()) uaRender();
-  });
-}
-function uaStep(n) { return '<div><div class="ua-bar"><i style="width:' + n * 50 + '%"></i></div><small class="hint">Step ' + n + " of 2</small></div>"; }
-function uaKeep(ids) { ids.forEach((k) => { const el = document.getElementById("ua-r-" + k); if (el) state.ua.form[k] = el.value.trim(); }); }
-const UA_YOU = ["name", "mobile", "dob", "gender", "email", "pan", "aadhaar"], UA_SHOP = ["address", "city", "pincode"];
-function uaYou() {
-  const f = state.ua.form = state.ua.form || {}, v = (k) => 'value="' + escAttr(f[k] || "") + '"';
-  return mtHead("Your details", "uaKeep(UA_YOU);uaGo('home')") + uaStep(1) + '<div class="card po-card">'
-    + mtField("ua-r-name", "Name as on Aadhaar", 'maxlength="80" ' + v("name"), "In English letters.")
-    + mtField("ua-r-mobile", "Mobile number", 'inputmode="numeric" maxlength="10" ' + v("mobile"))
-    + mtField("ua-r-dob", "Date of birth", 'type="date" min="1925-01-01" ' + v("dob"))
-    + '<div class="settings-field"><label for="ua-r-gender">Gender</label><select id="ua-r-gender">' + [["", "Choose"], ["M", "Male"], ["F", "Female"]].map(([k, t]) => '<option value="' + k + '"' + (f.gender === k ? " selected" : "") + ">" + t + "</option>").join("") + "</select></div>"
-    + mtField("ua-r-email", "Email", 'type="email" maxlength="120" ' + v("email"))
-    + mtField("ua-r-pan", "PAN", 'maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase" ' + v("pan"))
-    + mtField("ua-r-aadhaar", "Aadhaar number", 'inputmode="numeric" maxlength="14" ' + v("aadhaar"), "Goes only to the bank service for the check. QuickPay does not save it.")
-    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Continue", "uaYouDone()") + "</div>";
-}
-function uaYouDone() {
-  uaKeep(UA_YOU);
-  const f = state.ua.form, bad = (t) => showFieldError("ua-err", t);
-  f.pan = f.pan.toUpperCase(); f.aadhaar = f.aadhaar.replace(/\s/g, "");
-  if (!/^[A-Za-z][A-Za-z .']{2,79}$/.test(f.name)) return bad("Enter the owner's name in English letters, as on Aadhaar.");
-  if (!/^[6-9]\d{9}$/.test(f.mobile)) return bad("Enter the owner's 10-digit mobile number.");
-  if (!f.dob) return bad("Enter the date of birth.");
-  if (!f.gender) return bad("Choose the gender.");
-  if (!/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,20}$/.test(f.email)) return bad("Enter a valid email address.");
-  if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(f.pan)) return bad("Enter a valid PAN, for example ABCDE1234F.");
-  if (!/^[2-9]\d{11}$/.test(f.aadhaar)) return bad("Enter the 12-digit Aadhaar number.");
-  uaGo("shop");
-}
-function uaShop() {
-  const f = state.ua.form, v = (k) => 'value="' + escAttr(f[k] || "") + '"';
-  return mtHead("Shop address", "uaKeep(UA_SHOP);uaGo('you')") + uaStep(2) + '<div class="card po-card">'
-    + mtField("ua-r-address", "Full address", 'maxlength="200" ' + v("address")) + mtField("ua-r-city", "City", 'maxlength="60" ' + v("city")) + mtField("ua-r-pincode", "PIN code", 'inputmode="numeric" maxlength="6" ' + v("pincode"))
-    + '<div class="mt-rec"><span><b>Shop location</b><small id="ua-loc-note">' + (f.location_set ? "Saved" : "Stand inside your shop and tap Set") + "</small></span>"
-    + (f.location_set ? '<span class="po-st success">Set</span>' : '<button type="button" class="btn" id="ua-loc" onclick="uaPlace()">Set</button>') + "</div></div>"
-    + '<div class="card po-card"><label class="kyc-declare" style="margin-top:0"><input type="checkbox" id="ua-agree"> <span>I agree to send my details, PAN and Aadhaar to the bank service (NKPAYS) for this registration.</span></label>'
-    + '<div class="field-error" id="ua-err"></div>' + mtBtn("ua-btn", "Submit registration", "uaSubmit()") + "</div>";
-}
-function uaPlace() {
-  const ua = state.ua, here = uaHere(), btn = document.getElementById("ua-loc"), bad = (t) => { if (!here()) return; btn.disabled = false; btn.textContent = "Set"; showFieldError("ua-err", t); };
-  hideFieldError("ua-err");
-  if (!navigator.geolocation) return bad("This phone cannot share location.");
-  btn.disabled = true; btn.textContent = "Getting GPS…";
-  navigator.geolocation.getCurrentPosition(async (pos) => {
-    try { await finCall("/api/profile/shop-location", { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: Math.round(pos.coords.accuracy || 0) }); }
-    catch (e) { return bad(e.message); }
-    ua.form.location_set = true;
-    if (!here()) return;
-    const agreed = document.getElementById("ua-agree").checked;
-    uaKeep(UA_SHOP); uaRender(); document.getElementById("ua-agree").checked = agreed;
-  }, (err) => bad(err && err.code === 1 ? "Location is blocked. Allow location for this app in phone settings, then try again." : "Could not get GPS. Turn on location and try again near the shop door."),
-  { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
-}
-function uaSubmit() {
-  uaKeep(UA_SHOP);
-  const ua = state.ua, f = ua.form, bad = (t) => showFieldError("ua-err", t);
-  if (f.address.length < 5) return bad("Enter the full shop address.");
-  if (f.city.length < 2) return bad("Enter the city.");
-  if (!/^[1-9]\d{5}$/.test(f.pincode)) return bad("Enter the 6-digit PIN code.");
-  if (!f.location_set) return bad("Set your shop location first.");
-  if (!document.getElementById("ua-agree").checked) return bad("Please agree before you submit.");
-  uaDo("Submitting…", async (here) => {
-    const body = { consent: true }; UA_YOU.concat(UA_SHOP).forEach((k) => { body[k] = f[k]; });
-    const r = await uaCall("/registration", body);
-    ua.reg = r.registration;
-    if (r.registration.state === "new") throw new Error(r.registration.message || "The registration was not accepted.");
-    f.aadhaar = f.pan = "";
-    if (here()) uaGo("home");
   });
 }
 
@@ -15973,7 +15915,7 @@ const KYC_DOCS = [
   ["shop_photo", "Shop photo (with board)"], ["address_proof", "Business proof (GST / Shop Act / Udyam / licence / cancelled cheque)"],
 ];
 const KYC_FIELDS = { "kyc-f-name": "full_name", "kyc-f-dob": "dob", "kyc-f-a4": "aadhaar_last4", "kyc-f-shop": "shop_name",
-  "kyc-f-addr": "shop_address", "kyc-f-city": "city", "kyc-f-pin": "pincode", "kyc-f-ptype": "address_proof_type" };
+  "kyc-f-addr": "shop_address", "kyc-f-city": "city", "kyc-f-pin": "pincode", "kyc-f-ptype": "address_proof_type", "kyc-f-gender": "gender", "kyc-f-email": "email" };
 
 async function kycCall(path, body) {
   const opts = body === undefined ? { headers: authHeaders() }
@@ -16029,8 +15971,7 @@ function showKycNudge(k) {
     + '<div class="kyc-score-bar"><span style="width:' + k.score + '%"></span></div>'
     + '<ul class="kyc-nudge-list">' + parts + "</ul>"
     + '<div class="kyc-nudge-actions"><button type="button" class="btn" onclick="closeKycNudge()">Later</button>'
-    + '<button type="button" class="btn primary" onclick="closeKycNudge();goToSettingsTab(\'profile\');'
-    + 'setTimeout(()=>{const c=document.getElementById(\'settings-kyc-card\');if(c)c.scrollIntoView({behavior:\'smooth\'});},400)">Complete KYC</button></div></div>';
+    + '<button type="button" class="btn primary" onclick="closeKycNudge();goToKyc()">Complete KYC</button></div></div>';
   box.addEventListener("click", (ev) => { if (ev.target === box) closeKycNudge(); });
   document.body.appendChild(box);
   qpLog && qpLog("kyc_nudge", "info", "KYC " + k.score + "%");
@@ -16054,6 +15995,7 @@ function renderKyc() {
     document.getElementById("kyc-score-pct").textContent = k.score + "%";
     document.getElementById("kyc-score-fill").style.width = Math.max(0, Math.min(100, k.score)) + "%";
   }
+  renderKycServices();
   const redoDocs = k.redo_docs || [], redoNotes = k.redo_notes || {};
   document.getElementById("kyc-doc-rows").innerHTML = KYC_DOCS.map(([doc, label]) => {
     const has = k.documents[doc], redo = Array.isArray(k.redo_docs) ? redoDocs.indexOf(doc) >= 0 : k.redo[doc];
@@ -16084,6 +16026,63 @@ function renderKyc() {
   btn.hidden = !k.editable;
   btn.textContent = k.state === "rejected" ? "Submit again" : "Submit KYC";
   document.querySelector("#kyc-form .kyc-declare").hidden = !k.editable;
+}
+
+/* ===== Services on the one KYC (owner, 29 Dec 2026) =====
+   No service has its own KYC form. An approved KYC gives everything; the owner types the full Aadhaar once
+   (it goes to the bank service and is never saved) and only what the KYC does not have. */
+const KYC_SVC = { sending: "Sending", unclear: "Being checked", kyc: "Identity check needed", waiting: "Waiting for approval", approved: "On" };
+function goToKyc() {
+  goToSettingsTab("profile");
+  setTimeout(() => { const c = document.getElementById("kyc-services"), box = c && !c.hidden ? c : document.getElementById("settings-kyc-card"); if (box) box.scrollIntoView({ behavior: "smooth", block: "start" }); }, 500);
+}
+function kycSvcClear() { const b = document.getElementById("kyc-services"); if (b) { b.innerHTML = ""; b.hidden = true; } }   // the Aadhaar never stays in the phone
+function kycSvc(key) { return ((state.kyc && state.kyc.services) || []).find((x) => x.key === key); }
+function renderKycServices() {
+  const box = document.getElementById("kyc-services"), list = state.kyc.services || [], ok = state.kyc.state === "approved";
+  const form = box.querySelector(".kyc-svc-form"), open = form && kycSvc(form.dataset.key);
+  if (open && open.state === "new" && ok) return;   // being filled: keep what is typed
+  box.hidden = !list.length;
+  box.innerHTML = !list.length ? "" : '<div class="kyc-svc"><b>Services on this KYC</b>' + list.map((x) => {
+    const tag = x.state !== "new" ? '<span class="po-st' + (x.state === "approved" ? " success" : "") + '">' + (KYC_SVC[x.state] || "Being checked") + "</span>"
+      : ok ? '<button type="button" class="btn sm dmr" id="kyc-svc-on-' + escAttr(x.key) + '" onclick="kycSvcOpen(\'' + escAttr(x.key) + '\')">Switch on</button>' : '<span class="po-st">After KYC approval</span>';
+    const note = x.state === "kyc" ? "Your details are sent. QuickPay will tell you how to complete the fingerprint or face check." : x.state === "unclear" ? "The bank service did not confirm it. QuickPay is checking." : x.message;
+    return '<div class="mt-rec"><span><b>' + escapeHtml(x.name) + "</b></span>" + tag + "</div>" + (note ? '<div class="hint" style="margin:0 0 6px">' + escapeHtml(note) + "</div>" : "");
+  }).join("") + '<div id="kyc-svc-slot"></div></div>';
+}
+function kycSvcOpen(key) {
+  const x = kycSvc(key), d = state.kyc.details; if (!x) return;
+  document.getElementById("kyc-svc-on-" + key).disabled = true;
+  document.getElementById("kyc-svc-slot").innerHTML = '<div class="kyc-svc-form" data-key="' + escAttr(key) + '" oninput="hideFieldError(\'kyc-svc-err\')"><b>From your KYC</b><div class="po-sum" style="margin:6px 0 12px">'
+    + mtSumRow("Name", d.full_name) + mtSumRow("PAN", d.pan_masked) + mtSumRow("Shop", [d.shop_address, d.city, d.pincode].filter(Boolean).join(", ")) + "</div>"
+    + mtField("kyc-svc-aadhaar", "Full Aadhaar number", 'inputmode="numeric" maxlength="14" placeholder="Ends with ' + escAttr(d.aadhaar_last4) + '"', "Goes only to the bank service. QuickPay does not save it.")
+    + (x.needs.includes("gender") ? '<div class="settings-field"><label for="kyc-svc-gender">Gender</label><select id="kyc-svc-gender"><option value="">Choose</option><option value="M">Male</option><option value="F">Female</option></select></div>' : "")
+    + (x.needs.includes("email") ? mtField("kyc-svc-email", "Email", 'type="email" maxlength="120"') : "")
+    + '<label class="kyc-declare"><input type="checkbox" id="kyc-svc-agree"> <span>' + escapeHtml(x.consent) + "</span></label>"
+    + '<div class="field-error" id="kyc-svc-err"></div>' + mtBtn("kyc-svc-btn", "Switch on " + escapeHtml(x.name), "kycSvcSend('" + escAttr(key) + "')")
+    + '<button type="button" class="btn block" id="kyc-svc-no" style="margin-top:8px" onclick="kycSvcClear();renderKycServices()">Cancel</button></div>';
+}
+async function kycSvcSend(key) {
+  const x = kycSvc(key), val = (id) => { const el = document.getElementById("kyc-svc-" + id); return el ? el.value.trim() : ""; }, bad = (t) => showFieldError("kyc-svc-err", t);
+  const btn = document.getElementById("kyc-svc-btn"), who = state.token, body = { aadhaar: val("aadhaar").replace(/\s/g, ""), consent: true };
+  if (!x || btn.disabled) return;
+  if (!/^[2-9]\d{11}$/.test(body.aadhaar)) return bad("Enter the 12-digit Aadhaar number.");
+  if (body.aadhaar.slice(-4) !== state.kyc.details.aadhaar_last4) return bad("This is not the Aadhaar of your KYC (last 4 digits " + state.kyc.details.aadhaar_last4 + ").");
+  if (x.needs.includes("gender") && !(body.gender = val("gender"))) return bad("Choose the gender.");
+  if (x.needs.includes("email") && !/^[^@\s]+@[^@\s]+\.[A-Za-z]{2,20}$/.test(body.email = val("email"))) return bad("Enter a valid email address.");
+  if (!document.getElementById("kyc-svc-agree").checked) return bad("Please agree before you submit.");
+  hideFieldError("kyc-svc-err");
+  btn.disabled = document.getElementById("kyc-svc-no").disabled = true; btn.textContent = "Sending…";
+  let text = "";
+  try { const r = await finCall("/api/" + key + "/registration", body); if (r.registration.state === "new") text = r.registration.message || "The registration was not accepted."; }
+  catch (e) { text = e.message; }
+  if (state.token !== who) return;
+  await loadKyc();   // the server knows what really happened, also when the answer was lost
+  if (state.token !== who) return;
+  const still = document.getElementById("kyc-svc-btn");
+  if (still) { still.disabled = document.getElementById("kyc-svc-no").disabled = false; still.textContent = "Switch on " + x.name; bad(text || "Something went wrong. Try again."); }
+  else if (text) showToast(text, "error", 6000);
+  else showToast("Details sent.", "success");
 }
 
 /* Choose how to add a KYC document: camera (always JPG) or gallery. One small sheet, no extra buttons on the card. */
@@ -17619,12 +17618,13 @@ function backNeedsGuard() {
   return currentScreenName() !== homeScreenName() || !!topOverlayCloser();
 }
 function syncBackGuard() {
+  if (BACK.ignore) return;   // our own step back is still on its way: a second one would leave the app (29 Dec 2026)
   const has = !!(history.state && history.state.qpGuard);
   if (backNeedsGuard()) { if (!has) history.pushState({ qpGuard: 1 }, ""); }
   else if (has) { BACK.ignore++; history.back(); }
 }
 window.addEventListener("popstate", function () {
-  if (BACK.ignore) { BACK.ignore--; return; }
+  if (BACK.ignore) { BACK.ignore--; syncBackGuard(); return; }
   const close = topOverlayCloser();
   if (close === "block") { history.pushState({ qpGuard: 1 }, ""); return; }
   if (close) { close(); setTimeout(syncBackGuard, 60); return; }
