@@ -1411,51 +1411,27 @@ a:focus:not(:focus-visible),
    WALLET V2 STYLES
    ========================================================================= */
 
-.wallet-bal-grid{
-  display:grid;grid-template-columns:minmax(280px,1.35fr) repeat(2,minmax(0,1fr));
-  gap:14px;margin-bottom:16px;
-}
-.wallet-bal-grid.dmr-hidden{grid-template-columns:minmax(280px,1.35fr) minmax(0,1fr);}
-.wallet-bal-card{
-  padding:16px;display:flex;flex-direction:column;gap:12px;min-height:140px;
-  border-radius:var(--radius-xl,16px);cursor:pointer;
-  box-shadow:0 2px 4px rgba(15,23,41,.04),0 4px 12px -2px rgba(15,23,41,.08);
-  border:1px solid var(--color-border-default,#E2E8F0);background:var(--color-bg-surface,#fff);
-  transition:border-color .15s ease,box-shadow .15s ease;
-}
-.wallet-bal-card:hover{border-color:var(--color-border-brand,#A7F3D0);}
-.wallet-bal-card.active{
-  border-color:var(--color-border-brand,#059669);
-  box-shadow:0 0 0 1px var(--color-border-brand,#059669),0 2px 4px rgba(15,23,41,.04),0 4px 12px -2px rgba(15,23,41,.08);
-}
-.wallet-bal-card .wallet-bal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.wallet-bal-icon{
-  width:36px;height:36px;border-radius:var(--radius-md,8px);display:flex;align-items:center;justify-content:center;
-  background:var(--color-bg-brand-subtle,#ECFDF5);color:var(--color-text-brand,#047857);flex-shrink:0;
-}
-.wallet-bal-icon i{font-size:20px;line-height:1;}
-.wallet-bal-chip{
-  display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:500;
-  background:var(--color-bg-success,#DCFCE7);color:var(--color-text-success,#15803D);line-height:14px;
-}
-.wallet-bal-chip.warn{background:var(--color-bg-warning,#FEF3C7);color:var(--color-text-warning,#B45309);}
-.wallet-bal-chip.muted{background:var(--color-bg-muted,#F1F5F9);color:var(--color-text-secondary,#64748B);}
-.wallet-bal-card .label{font-size:12px;font-weight:400;color:var(--color-text-secondary,#64748B);line-height:16px;margin:0;}
-.wallet-bal-card .bal{
-  font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--color-text-primary,#0F172A);
-  letter-spacing:-.02em;line-height:28px;margin:0;
-}
-.wallet-bal-card.wallet-bal-main .bal{font-size:28px;line-height:34px;font-weight:700;}
-.wallet-bal-card .wallet-balance-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;}
-.wallet-bal-card .wallet-balance-actions .btn{min-height:40px;font-size:13px;}
-@media (max-width:1023px){
-  .wallet-bal-grid{grid-template-columns:1fr 1fr;}
-  .wallet-bal-card.wallet-bal-main{grid-column:1 / -1;}
-  .wallet-bal-card.wallet-bal-main .bal{font-size:28px;}
-  #wallet-card-commission,#wallet-card-dmr{min-height:0;padding:12px 14px;gap:6px;}
-  #wallet-card-commission .bal,#wallet-card-dmr .bal{font-size:17px;line-height:22px;}
-  .wallet-bal-grid.dmr-hidden #wallet-card-commission{grid-column:1 / -1;}
-}
+/* One small card, one row per wallet (owner, 29 Dec 2026) */
+.wallet-bal-grid{padding:0;margin-bottom:12px;overflow:hidden;}
+.wallet-bal-row{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 14px;border-top:1px solid var(--color-border-default,#E2E8F0);cursor:pointer;}
+.wallet-bal-row:first-child{border-top:0;}
+.wallet-bal-row.active{background:var(--color-bg-muted,#F8FAFC);}
+.wallet-bal-row:focus-visible{outline:2px solid var(--color-border-brand,#059669);outline-offset:-2px;}
+.wallet-bal-bar{width:10px;height:34px;border-radius:6px;flex:none;background:#EA580C;}
+#wallet-card-dmr .wallet-bal-bar{background:var(--dmr);}#wallet-card-commission .wallet-bal-bar{background:#16A34A;}
+.wallet-bal-name{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--color-text-primary,#0F172A);}
+.wallet-bal-name small{display:block;font-size:12.5px;font-weight:400;color:var(--color-text-secondary,#475569);}
+.wallet-bal-row .bal{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-text-primary,#0F172A);white-space:nowrap;}
+.wallet-bal-row .btn{flex:none;min-height:40px;padding:0 12px;font-size:13px;white-space:nowrap;}
+.wallet-updated{font-size:12px;color:var(--text-secondary);margin:0 2px 12px;}
+.w-two-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.w-two-btns .btn{min-height:46px;justify-content:center;}
+@media (min-width:1024px){.w-two-btns{max-width:420px;}}
+@media (max-width:359px){#wallet-card-commission{flex-wrap:wrap;}#wallet-card-commission .btn{width:100%;order:3;}}
+/* Home: way in to the services a shop can buy */
+.dash-more{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:54px;margin-top:10px;padding:9px 14px;border:1.5px dashed var(--dmr);border-radius:12px;background:var(--dmr-soft);color:var(--dmr);font:inherit;font-size:15px;font-weight:600;text-align:left;cursor:pointer;}
+.dash-more[hidden]{display:none;}
+.dash-more small{display:block;font-size:13px;font-weight:500;color:var(--dmr-dark);}
 .upi-quick{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;}
 .upi-quick .upi-chip{
   border:1px solid var(--color-border-default,#E2E8F0);background:#fff;border-radius:999px;
@@ -1465,17 +1441,6 @@ a:focus:not(:focus-visible),
 /* DMR = separate balance for finance services (owner, 28 Dec 2026): Main orange, DMR purple (owner choice) */
 :root{--dmr:#6B2A6E;--dmr-soft:#F3E6F4;--dmr-dark:#4F1D52;}
 .qa-icon.tone-dmr{background:var(--dmr-soft);color:var(--dmr);}
-#wallet-card-dmr{background:var(--dmr);border-color:var(--dmr);color:#fff;}
-#wallet-card-dmr.active{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--dmr);}
-#wallet-card-dmr .label,#wallet-card-dmr .sub,#wallet-card-dmr .bal{color:#fff!important;}
-#wallet-card-dmr .wallet-bal-icon,#wallet-card-dmr .wallet-bal-chip{background:rgba(255,255,255,.18);color:#fff;}
-#wallet-card-dmr .btn{background:#fff;border-color:#fff;color:var(--dmr);flex:1;justify-content:center;white-space:nowrap;}
-#wallet-card-dmr .wallet-balance-actions{flex-wrap:wrap;}
-@media (max-width:1023px){
-  #wallet-bal-grid.dmr-on #wallet-card-dmr{grid-column:1 / -1;order:1;padding:16px;gap:10px;}
-  #wallet-bal-grid.dmr-on #wallet-card-dmr .bal{font-size:28px;line-height:34px;font-weight:700;}
-  #wallet-bal-grid.dmr-on #wallet-card-commission{grid-column:1 / -1;order:2;}
-}
 .w-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 14px;}
 .w-opt{text-align:left;min-height:58px;border-radius:10px;padding:8px 12px;font:inherit;color:var(--color-text-primary);background:#fff;border:1.5px solid #CBD5E1;cursor:pointer;}
 .w-opt b{display:block;font-size:15px;}
@@ -1491,6 +1456,14 @@ a:focus:not(:focus-visible),
 /* Money Transfer (DMT, owner 29 Dec 2026): same purple DMR look as Payout */
 #screen-dashboard #dash-qa-grid.five{grid-template-columns:repeat(6,minmax(0,1fr)) !important;}
 #dash-qa-grid.five>*{grid-column:span 2;}#dash-qa-grid.five>*:nth-child(n+4){grid-column:span 3;}
+/* Services a shop can buy */
+.sv-top{display:flex;justify-content:space-between;align-items:center;gap:10px;}.sv-top h3{margin:0;font-size:16px;overflow-wrap:anywhere;}
+.sv-card p{margin:6px 0 10px;font-size:14px;color:var(--color-text-secondary);}
+.sv-price b{display:block;font-size:21px;color:var(--dmr);font-variant-numeric:tabular-nums;}.sv-price small{font-size:13px;color:var(--color-text-secondary);}
+.sv-top .btn{flex:none;min-height:44px;padding:0 20px;}
+.sv-list{margin:0;padding-left:19px;font-size:14.5px;}.sv-list li{margin:4px 0;}
+.po-st.soon,.po-st.off{background:#F1F5F9;color:#334155;}.po-st.active{background:#DCFCE7;color:#166534;}.po-st.ended{background:#FEE2E2;color:#991B1B;}.po-st{white-space:nowrap;}
+.sv-card .mt-warn{margin-bottom:10px;}#sv-body .btn.block+.btn.block{margin-top:8px;}
 .mt-head{display:flex;align-items:center;gap:4px;margin:-4px 0;}.mt-head h2{margin:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere;}
 .mt-back{width:44px;height:44px;border:0;background:none;color:var(--dmr);font-size:22px;cursor:pointer;flex:none;margin-left:-10px;}
 .po-card h3.mt-h{margin:0 0 10px;font-size:16px;}
@@ -1580,8 +1553,6 @@ a:focus:not(:focus-visible),
   font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--color-text-primary);letter-spacing:-.02em;
 }
 .wallet-balance-card .updated{font-size:11.5px;color:var(--text-secondary);}
-.wallet-balance-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;}
-.wallet-balance-actions .btn{min-height:44px;}
 
 .wallet-kpi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
 .wallet-kpi{padding:14px 16px;}
@@ -2803,10 +2774,10 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
 .btn:disabled{ transition: none; }
 
 /* Card lift */
-.card, .kpi-card, .stat-card, .tx-kpi, .reports-kpi, .wallet-bal-card, .summary-card{
+.card, .kpi-card, .stat-card, .tx-kpi, .reports-kpi, .summary-card{
   transition: transform 200ms ease, box-shadow 200ms ease;
 }
-.card:hover, .kpi-card:hover, .stat-card:hover, .tx-kpi:hover, .reports-kpi:hover, .wallet-bal-card:hover, .summary-card:hover{
+.card:hover, .kpi-card:hover, .stat-card:hover, .tx-kpi:hover, .reports-kpi:hover, .summary-card:hover{
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(0,0,0,0.10);
 }
@@ -2837,7 +2808,7 @@ html.qp-large-text .settings-field input{font-size:14.5px;}
 @media (prefers-reduced-motion: reduce) {
   .btn:hover:not(:disabled),
   .card:hover, .kpi-card:hover, .stat-card:hover,
-  .tx-kpi:hover, .reports-kpi:hover, .wallet-bal-card:hover, .summary-card:hover{
+  .tx-kpi:hover, .reports-kpi:hover, .summary-card:hover{
     transform: none; box-shadow: inherit;
   }
 }
@@ -3816,6 +3787,7 @@ body.qp-locked{overflow:hidden;}
             <div class="qa-grid" id="dash-qa-grid">
               <!-- rendered by renderQuickActions() -->
             </div>
+            <button type="button" class="dash-more notranslate" translate="no" id="dash-more" onclick="goTo('services')" hidden></button>
           </div>
 
           <!-- Banner images removed from Home (owner, 17 Dec 2026). The admin banners are kept; this card shows live recharge health instead. -->
@@ -4499,47 +4471,28 @@ body.qp-locked{overflow:hidden;}
 
         <div class="wallet-tabs hidden" id="wallet-tabs" role="tablist" aria-label="Wallet type" hidden></div>
 
-        <div class="wallet-bal-grid" id="wallet-bal-grid" role="tablist" aria-label="Wallet balances">
-          <div class="card wallet-bal-card wallet-bal-main active" id="wallet-card-main" role="tab" aria-selected="true" onclick="setWalletTab('main')" data-tab="main">
-            <div class="wallet-bal-top">
-              <div class="wallet-bal-icon" aria-hidden="true"><i class="ti ti-wallet"></i></div>
-              <span class="wallet-bal-chip">Primary</span>
-            </div>
-            <div class="label">Main Wallet</div>
+        <div class="card wallet-bal-grid" id="wallet-bal-grid" role="tablist" aria-label="Wallet balances">
+          <div class="wallet-bal-row active" id="wallet-card-main" role="tab" tabindex="0" aria-selected="true" onclick="setWalletTab('main')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setWalletTab('main')}" data-tab="main">
+            <span class="wallet-bal-bar" aria-hidden="true"></span>
+            <div class="wallet-bal-name">Main<small>Recharge and bills</small></div>
             <div class="bal" id="w-main">—</div>
-            <div class="updated" id="w-last-updated" style="font-size:11.5px;color:var(--text-secondary);">Last updated —</div>
-            <div class="wallet-balance-actions" onclick="event.stopPropagation()">
-              <button type="button" class="btn primary" onclick="openUpiSheet()" aria-label="Add Money via UPI"><i class="ti ti-plus"></i> Add Money via UPI</button>
-              <button type="button" class="btn" onclick="toggleFundForm()" aria-label="Request Fund"><i class="ti ti-file-plus"></i> Request Fund</button>
-            </div>
           </div>
-          <div class="card wallet-bal-card" id="wallet-card-commission" role="tab" aria-selected="false" onclick="setWalletTab('commission')" data-tab="commission">
-            <div class="wallet-bal-top">
-              <div class="wallet-bal-icon" aria-hidden="true"><i class="ti ti-percentage"></i></div>
-              <span class="wallet-bal-chip muted">Earnings</span>
-            </div>
-            <div class="label">Commission Wallet</div>
-            <div class="bal" id="w-commission">—</div>
-            <div class="sub" style="font-size:11.5px;color:var(--text-secondary);">Commission earned</div>
-            <div class="wallet-balance-actions" onclick="event.stopPropagation()">
-              <button type="button" class="btn" id="comm-transfer-btn" onclick="openCommTransfer()" aria-label="Move commission to main wallet"><i class="ti ti-arrows-exchange"></i> Move to Main</button>
-            </div>
-          </div>
-          <div class="card wallet-bal-card" id="wallet-card-dmr" role="tab" aria-selected="false" onclick="setWalletTab('dmr')" data-tab="dmr">
-            <div class="wallet-bal-top">
-              <div class="wallet-bal-icon" aria-hidden="true"><i class="ti ti-building-bank"></i></div>
-              <span class="wallet-bal-chip warn">DMR</span>
-            </div>
-            <div class="label">DMR Wallet</div>
+          <div class="wallet-bal-row" id="wallet-card-dmr" role="tab" tabindex="0" aria-selected="false" onclick="setWalletTab('dmr')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setWalletTab('dmr')}" data-tab="dmr">
+            <span class="wallet-bal-bar" aria-hidden="true"></span>
+            <div class="wallet-bal-name">DMR<small id="dmr-sub">Payout and bank services</small></div>
             <div class="bal" id="w-dmr">—</div>
-            <div class="sub" id="dmr-sub" style="font-size:12.5px;">Payout and money transfer only. Separate from Main.</div>
-            <div class="wallet-balance-actions" onclick="event.stopPropagation()">
-              <button type="button" class="btn" id="dmr-request-btn" onclick="openFundForm('dmr')">Request DMR</button>
-              <button type="button" class="btn" id="dmr-payout-btn" onclick="goTo('payout')">Send Payout</button>
-              <button type="button" class="btn" id="dmr-dmt-btn" onclick="goTo('dmt')">Money Transfer</button>
-              <button type="button" class="btn" id="dmr-ua-btn" onclick="goTo('cashout')">UPI ATM</button>
-            </div>
           </div>
+          <div class="wallet-bal-row" id="wallet-card-commission" role="tab" tabindex="0" aria-selected="false" onclick="setWalletTab('commission')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();setWalletTab('commission')}" data-tab="commission">
+            <span class="wallet-bal-bar" aria-hidden="true"></span>
+            <div class="wallet-bal-name">Commission<small>Your earnings</small></div>
+            <button type="button" class="btn" id="comm-transfer-btn" onclick="event.stopPropagation();openCommTransfer()" aria-label="Move commission to main wallet">Move to Main</button>
+            <div class="bal" id="w-commission">—</div>
+          </div>
+        </div>
+        <div class="wallet-updated" id="w-last-updated">Last updated —</div>
+        <div class="w-two-btns">
+          <button type="button" class="btn primary" onclick="openUpiSheet('wallet')" aria-label="Add money to Main wallet by UPI"><i class="ti ti-plus" aria-hidden="true"></i> Add Money</button>
+          <button type="button" class="btn" onclick="toggleFundForm()"><i class="ti ti-file-plus" aria-hidden="true"></i> Request Fund</button>
         </div>
 
         <!-- Legacy sync node for active-tab balance readers -->
@@ -4564,21 +4517,10 @@ body.qp-locked{overflow:hidden;}
             <span id="w-tab-hint" class="hidden" aria-hidden="true"></span>
         </div>
 
-        <div class="wallet-section-head"><h3>Add Money</h3></div>
-        <div class="wallet-funding-grid">
-          <button type="button" class="w-fund-card primary" onclick="openUpiSheet('wallet')" aria-label="UPI or QR funding">
-            <div class="t">UPI / QR</div>
-            <div class="s">Instant or near-instant</div>
-            <div class="go">Open →</div>
-          </button>
+        <div class="wallet-funding-grid" style="grid-template-columns:1fr;">
           <button type="button" class="w-fund-card" onclick="showWalletBankDetails()" aria-label="Bank transfer details">
             <div class="t">Bank Transfer</div>
-            <div class="s">NEFT / IMPS / RTGS</div>
-            <div class="go">Open →</div>
-          </button>
-          <button type="button" class="w-fund-card" onclick="toggleFundForm()" aria-label="Submit fund request">
-            <div class="t">Fund Request</div>
-            <div class="s">Submit payment proof</div>
+            <div class="s">Our bank account for NEFT / IMPS / RTGS</div>
             <div class="go">Open →</div>
           </button>
         </div>
@@ -4863,6 +4805,7 @@ body.qp-locked{overflow:hidden;}
       <!-- Money Transfer (owner, 29 Dec 2026): only when the server says it is on for this retailer -->
       <div class="screen hidden notranslate" translate="no" id="screen-dmt"><div class="po-wrap" id="mt-body" oninput="hideFieldError('mt-err')"></div></div>
       <!-- UPI ATM (owner, 29 Dec 2026): only when the server says it is on for this retailer -->
+      <div class="screen hidden notranslate" translate="no" id="screen-services"><div class="po-wrap" id="sv-body" oninput="hideFieldError('sv-err')"></div></div>
       <div class="screen hidden notranslate" translate="no" id="screen-cashout"><div class="po-wrap" id="ua-body" oninput="hideFieldError('ua-err')"></div></div>
 
       <div class="screen hidden" id="screen-support">
@@ -5021,6 +4964,11 @@ body.qp-locked{overflow:hidden;}
               </div>
             </div>
             <div class="settings-note" id="settings-profile-note">Profile editing is unavailable — no profile update API is exposed.</div>
+          </div>
+
+          <div class="card settings-card notranslate" translate="no" id="settings-services-card" hidden>
+            <div class="sv-top"><div><div class="title" style="margin:0">Services</div><div class="hint">Money Transfer, UPI ATM: price, validity and renewal</div></div>
+              <button type="button" class="btn sm" onclick="goTo('services')">Open</button></div>
           </div>
 
           <!-- App lock (security phase 2A, 25 Oct 2026) -->
@@ -6286,7 +6234,7 @@ function doLogout() {
   localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id");
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
-  state.dmr = { on: false, conf: null, dmt: null, ua: null }; state.po = null; state.mt = null; state.ua = null;
+  state.dmr = { on: false, conf: null, dmt: null, ua: null, sv: null }; state.po = null; state.mt = null; state.ua = null; state.sv = null;
   ["po-body", "mt-body", "ua-body"].forEach((id) => { document.getElementById(id).innerHTML = ""; });   // nothing typed stays for the next person
   kycSvcClear();
   try {
@@ -6315,9 +6263,10 @@ function goTo(screen, opts) {
   if (window.qpInstallShow) window.qpInstallShow();
   // API user: no recharge / bill screens (owner, 14 Nov 2026); the server refuses them too
   if (isApiUser() && (screen === "recharge" || screen === "bill")) screen = "dashboard";
-  if ((screen === "payout" && !payoutOn()) || (screen === "dmt" && !dmtOn()) || (screen === "cashout" && !cashoutOn())) screen = "wallet";
+  if ((screen === "payout" && !payoutOn()) || (screen === "dmt" && !dmtOn() && !svPast("dmt")) || (screen === "cashout" && !cashoutOn() && !svPast("cashout")) || (screen === "services" && !svItems().length)) screen = "wallet";
   if (screen !== "settings") kycSvcClear();
-  if (screen === "payout" || screen === "dmt") document.getElementById(screen === "dmt" ? "po-body" : "mt-body").innerHTML = "";  // both use the same PIN form
+  const pinForms = { payout: "po-body", dmt: "mt-body", services: "sv-body" };
+  if (pinForms[screen]) Object.keys(pinForms).forEach((k) => { if (k !== screen) document.getElementById(pinForms[k]).innerHTML = ""; });  // they use the same PIN form
   // MD / DT: no recharge screens (owner, 24 Oct 2026) - their Home and Reports are network views
   if (isChannelRole()) {
     const chMap = { dashboard: "nethome", recharge: "nethome", transactions: "nethome", reports: "netreports" };
@@ -6338,7 +6287,7 @@ function goTo(screen, opts) {
     recharge: "Recharge",
     transactions: "Transactions", ledger: "Ledger", commission: "Commission Report",
     reports: "Reports", wallet: "Wallet", support: "Support", settings: "Settings", network: "My Network",
-    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill", payout: "Payout", dmt: "Transfer", cashout: "UPI ATM",
+    nethome: "Home", netreports: "Network Reports", bill: "Electricity Bill", payout: "Payout", dmt: "Transfer", cashout: "UPI ATM", services: "Services",
   };
   document.getElementById("page-title").textContent = titles[screen] || "QuickPay";
 
@@ -6376,6 +6325,7 @@ function goTo(screen, opts) {
     else if (screen === "payout") loadPayoutScreen();
     else if (screen === "dmt") loadDmtScreen();
     else if (screen === "cashout") loadCashoutScreen();
+    else if (screen === "services") loadServicesScreen();
   } catch (e) {
     showToast("Something went wrong loading this screen. Please try again.");
   }
@@ -11141,22 +11091,9 @@ function renderWalletSummary() {
     setText("w-commission", formatMoney(state.wallets.commission));
     setText("w-dmr", formatMoney(state.wallets.dmr));
     setText("w-balance", formatMoney(bal));
-    // DMR card: show only when the retailer actually has a DMR balance.
-    const dmrVal = Number(state.wallets.dmr) || 0;
+    // DMR row: only when it is in use (services themselves open from Home)
     const dmrCard = document.getElementById("wallet-card-dmr");
-    const balGrid = document.getElementById("wallet-bal-grid");
-    const showDmr = dmrVal > 0 || dmrOn();
-    if (dmrCard) dmrCard.style.display = showDmr ? "" : "none";
-    if (balGrid) { balGrid.classList.toggle("dmr-hidden", !showDmr); balGrid.classList.toggle("dmr-on", showDmr); }
-    const poBtn = document.getElementById("dmr-payout-btn");
-    if (poBtn) poBtn.style.display = payoutOn() ? "" : "none";
-    const mtBtn = document.getElementById("dmr-dmt-btn");
-    if (mtBtn) mtBtn.style.display = dmtOn() ? "" : "none";
-    const uaBtn = document.getElementById("dmr-ua-btn");
-    if (uaBtn) uaBtn.style.display = cashoutOn() ? "" : "none";
-    if (cashoutOn()) setText("dmr-sub", "Payout, money transfer and UPI ATM. Separate from Main.");
-    const rqBtn = document.getElementById("dmr-request-btn");
-    if (rqBtn) rqBtn.style.display = dmrOn() ? "" : "none";
+    if (dmrCard) dmrCard.style.display = (Number(state.wallets.dmr) || 0) > 0 || dmrOn() ? "" : "none";
     const d = state.wallet.lastUpdated;
     setText("w-last-updated", "Last updated " + d.toLocaleString("en-IN", {
       day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"
@@ -13663,14 +13600,16 @@ function netMoney(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { m
 /* ===== DMR wallet + Express Payout (owner, 28 Dec 2026) =====
    DMR is bought separately and used only for finance services. Everything here stays
    hidden until the server says it is on, so an older server changes nothing. */
-state.dmr = { on: false, conf: null, dmt: null, ua: null };
-state.po = null; state.mt = null; state.ua = null;
+state.dmr = { on: false, conf: null, dmt: null, ua: null, sv: null };
+state.po = null; state.mt = null; state.ua = null; state.sv = null;
 function dmrOn() { return !!state.dmr.on; }
 function payoutOn() { return !!(state.dmr.conf && state.dmr.conf.enabled) && !isChannelRole(); }
-function dmtOn() { return !!(state.dmr.dmt && state.dmr.dmt.enabled) && !isChannelRole(); }
-function cashoutOn() { return !!(state.dmr.ua && state.dmr.ua.enabled) && !isChannelRole(); }
+function dmtOn() { return !!(state.dmr.dmt && state.dmr.dmt.enabled) && !isChannelRole() && !svPast("dmt"); }
+function cashoutOn() { return !!(state.dmr.ua && state.dmr.ua.enabled) && !isChannelRole() && !svPast("cashout"); }
+// A shop with no service yet needs DMR balance to buy its first one
+function finAny(d) { return [d.conf, d.dmt, d.ua].some((c) => c && c.enabled) || ((d.sv && d.sv.items) || []).some((x) => x.can_buy); }
 // One service's fresh settings; the DMR wallet stays visible while any of them is on
-function finConf(key, conf) { const d = Object.assign({}, state.dmr, { [key]: conf }); d.on = [d.conf, d.dmt, d.ua].some((c) => c && c.enabled); state.dmr = d; }
+function finConf(key, conf) { const d = Object.assign({}, state.dmr, { [key]: conf }); d.on = finAny(d); state.dmr = d; }
 // Two money entries on one wallet at the same moment: the server cancels one fully; the person only needs to try again.
 function plainError(m) { return /serialize access|concurrent update|deadlock/i.test(m || "") ? "Another entry was running on this wallet. Nothing was sent. Please try again." : m; }
 function newRef() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random(); }
@@ -13698,21 +13637,146 @@ async function dmrLoad() {
   const token = state.token;
   if (!token || isApiUser()) return;
   try {
-    let on, conf = null, dmt = null, ua = null;
+    let on, conf = null, dmt = null, ua = null, sv = null;
     if (isChannelRole()) on = !!(await netCall("/summary")).dmr_on;
     else {
       // Each service on its own: a server without one of them must not hide the other.
-      const ask = async (svc) => {
-        try { const res = await fetch(API_BASE + "/api/" + svc + "/config", { headers: authHeaders() }); return res.status === 200 ? await res.json() : null; }
+      const ask = async (path) => {
+        try { const res = await fetch(API_BASE + "/api/" + path, { headers: authHeaders() }); return res.status === 200 ? await res.json() : null; }
         catch (e) { return null; }
       };
-      [conf, dmt, ua] = await Promise.all([ask("payout"), ask("dmt"), ask("cashout")]);
-      on = [conf, dmt, ua].some((c) => c && c.enabled);
+      [conf, dmt, ua, sv] = await Promise.all([ask("payout/config"), ask("dmt/config"), ask("cashout/config"), ask("service-store")]);
+      on = finAny({ conf: conf, dmt: dmt, ua: ua, sv: sv });
     }
     if (state.token !== token) return;   // another account logged in meanwhile
-    state.dmr = { on: on, conf: conf, dmt: dmt, ua: ua };
+    state.dmr = { on: on, conf: conf, dmt: dmt, ua: ua, sv: sv };
   } catch (e) { return; }
-  renderQuickActions(); renderWalletSummary();
+  renderQuickActions(); renderWalletSummary(); svRenderEntry();
+}
+
+/* =====================================================================
+   SERVICES THE SHOP CAN BUY (owner, 29 Dec 2026)
+   Price, days and "on sale" come from the server; paid only from DMR with the PIN.
+   Hidden until the server offers something. Payout is not sold here.
+   ===================================================================== */
+const SV_STATE = { soon: "Coming soon", not_active: "Not active", waiting: "Bank approval pending", active: "Active", ending: "Active", ended: "Ended", off: "Switched off" };
+const SV_SCREEN = { dmt: "Money Transfer", cashout: "UPI ATM" };
+function svItems() { return isChannelRole() || isApiUser() ? [] : ((state.dmr.sv && state.dmr.sv.items) || []); }
+function svItem(key) { return svItems().find((x) => x.key === key); }
+function svPast(key) { const x = svItem(key); return !!x && x.state === "ended"; }
+function svDate(d) { return d ? new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+function svDays(n) { return n <= 0 ? "Today is the last day." : n + (n === 1 ? " day left." : " days left."); }
+function svRenderEntry() {
+  const items = svItems(), btn = document.getElementById("dash-more"), card = document.getElementById("settings-services-card");
+  if (card) card.hidden = !items.length;
+  if (!btn) return;
+  const ending = items.find((x) => x.state === "ending"), ended = items.find((x) => x.state === "ended" && x.can_buy), fresh = items.filter((x) => x.state === "not_active" && x.can_buy);
+  const text = ending ? [ending.name + (ending.days_left <= 0 ? " ends today" : " ends in " + ending.days_left + (ending.days_left === 1 ? " day" : " days")), "Open to renew"]
+    : ended ? [ended.name + " has ended", "Open to renew"]
+    : fresh.length ? ["Get more services", fresh.map((x) => SV_SCREEN[x.key] || x.name).join(", ")] : null;
+  btn.hidden = !text;
+  if (text) btn.innerHTML = "<span>" + escapeHtml(text[0]) + "<small>" + escapeHtml(text[1]) + '</small></span><i class="ti ti-chevron-right" aria-hidden="true"></i>';
+}
+function svTake(data) { state.dmr = Object.assign({}, state.dmr, { sv: data }); state.dmr.on = finAny(state.dmr); svRenderEntry(); }
+async function loadServicesScreen() {
+  if (state.sv && state.sv.busy) { svRender(); return; }   // a payment is still without an answer: stay on it
+  const sv = state.sv = { view: "list", key: "", receipt: null, busy: false, refs: {}, afterPin: false };
+  document.getElementById("sv-body").innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
+  try { const data = await finCall("/api/service-store"); if (state.sv !== sv) return; svTake(data); svRender(); }
+  catch (e) {
+    if (state.sv !== sv) return;
+    document.getElementById("sv-body").innerHTML = '<div class="card po-card"><p>' + escapeHtml(e.message) + '</p><button type="button" class="btn block" onclick="loadServicesScreen()">Try again</button></div>';
+  }
+}
+function svOpen(view, key) { const sv = state.sv; if (!sv || sv.busy) return; sv.view = view; if (key) sv.key = key; svRender(); window.scrollTo(0, 0); }
+function svRender() {
+  const sv = state.sv, box = document.getElementById("sv-body");
+  if (!sv || !state.dmr.sv) return;
+  box.innerHTML = { list: svList, detail: svDetail, pay: svPay, done: svDone }[sv.view]();
+}
+function svBal() { return '<div class="po-bal"><span><i class="ti ti-building-bank" aria-hidden="true"></i> DMR Wallet</span><b>' + formatMoney(state.dmr.sv.wallet_balance) + "</b></div>"; }
+function svBadge(x) { return '<span class="po-st ' + (x.state === "ending" ? "active" : x.state) + '">' + SV_STATE[x.state] + "</span>"; }
+function svPrice(x) { return '<div class="sv-price"><b>' + formatMoney(x.price) + "</b><small>Valid for " + x.valid_days + (x.valid_days === 1 ? " day" : " days") + "</small></div>"; }
+function svCard(x) {
+  let foot = "";
+  if (x.state === "ending") foot += '<div class="mt-warn">Ends on ' + svDate(x.valid_till) + ". " + svDays(x.days_left) + "</div>";
+  else if (x.state === "active" && x.valid_till) foot += "<p>Valid till " + svDate(x.valid_till) + "</p>";
+  else if (x.state === "waiting") foot += "<p>Your days start when the bank approves your shop.</p>";
+  else if (x.state === "ended") foot += "<p>Ended on " + svDate(x.valid_till) + "</p>";
+  else if (x.state === "off") foot += "<p>Please contact QuickPay.</p>";
+  const buy = x.can_buy && x.state !== "active";
+  if (buy) foot += '<div class="sv-top">' + svPrice(x) + '<button type="button" class="btn primary dmr" id="sv-get-' + x.key + '" onclick="svOpen(\'detail\',\'' + x.key + "')\">" + (x.renew ? "Renew" : "Activate") + "</button></div>";
+  else if (["active", "waiting"].includes(x.state) && SV_SCREEN[x.key]) foot += '<button type="button" class="btn block" onclick="goTo(\'' + x.key + "')\">Open " + SV_SCREEN[x.key] + "</button>";
+  if (x.state === "active" && x.can_buy) foot += '<button type="button" class="po-link" onclick="svOpen(\'detail\',\'' + x.key + "')\">Renew early</button>";
+  if (x.state === "ended") foot += '<button type="button" class="po-link" onclick="goTo(\'' + x.key + "')\">Old entries and receipts</button>";
+  return '<div class="card po-card sv-card"><div class="sv-top"><h3>' + escapeHtml(x.name) + "</h3>" + svBadge(x) + "</div><p>" + escapeHtml(x.description) + "</p>" + foot + "</div>";
+}
+function svList() { return svBal() + svItems().map(svCard).join(""); }
+function svEndedCard(key) {
+  const x = svItem(key);
+  return '<div class="card po-card sv-card"><div class="sv-top"><h3>' + escapeHtml(x.name) + "</h3>" + svBadge(x) + "</div><p>Ended on " + svDate(x.valid_till) + ". Your old receipts and refunds still work.</p>"
+    + (x.can_buy ? '<button type="button" class="btn primary block dmr" onclick="goTo(\'services\')">Renew</button>' : "") + "</div>";
+}
+function svDetail() {
+  const x = svItem(state.sv.key), d = state.dmr.sv, head = mtHead(x.name, "svOpen('list')");
+  const facts = '<div class="card po-card"><div class="po-sum" style="margin:0">' + mtSumRow("Price", formatMoney(x.price)) + mtSumRow("Valid for", x.valid_days + " days")
+    + (x.new_till ? mtSumRow("Valid till", svDate(x.new_till)) : mtSumRow("Days start", "After bank approval")) + mtSumRow("Pay from", "DMR wallet") + "</div></div>";
+  if (d.kyc !== "approved") return head + '<div class="card po-card sv-card"><div class="sv-top"><h3>Complete your KYC first</h3><span class="po-st">KYC pending</span></div><p>'
+    + (d.kyc === "submitted" ? "Your KYC is being checked. You can buy this service after it is approved." : "One KYC works for all services. You can buy this service after your KYC is approved.")
+    + '</p><button type="button" class="btn primary block dmr" onclick="goToKyc()">Open my KYC</button></div>' + facts;
+  const short = Math.round((x.price - d.wallet_balance) * 100) / 100;
+  const feat = x.features.length ? '<div class="card po-card"><h3 class="mt-h">What you get</h3><ul class="sv-list">' + x.features.map((f) => "<li>" + escapeHtml(f) + "</li>").join("") + "</ul></div>" : "";
+  if (short > 0) return head + svBal() + feat + '<div class="card po-card"><h3 class="mt-h">DMR balance is low</h3><div class="po-sum">' + mtSumRow("Price", formatMoney(x.price)) + mtSumRow("You have", formatMoney(d.wallet_balance))
+    + mtSumRow("Add at least", formatMoney(short), "tot") + '</div><button type="button" class="btn primary block dmr" onclick="svAskDmr(' + Math.ceil(short) + ')">Request DMR balance</button></div>';
+  return head + svBal() + feat + facts + (x.refund_note ? '<div class="mt-warn">' + escapeHtml(x.refund_note) + "</div>" : "") + mtBtn("sv-next", "Continue", "svOpen('pay')");
+}
+function svAskDmr(amount) {
+  goTo("wallet"); openFundForm("dmr");
+  const el = document.getElementById("fund-amount"); if (el) el.value = amount;
+}
+function svPay() {
+  const x = svItem(state.sv.key), d = state.dmr.sv, head = mtHead("Confirm", "svOpen('detail')");
+  if (!d.pin_set) return head + poPinCard("Set your transaction PIN", "every payment from your DMR wallet");
+  return head + '<div class="card po-card"><h3 class="mt-h">' + escapeHtml(x.name) + '</h3><div class="po-sum">' + (x.new_till ? mtSumRow("Valid till", svDate(x.new_till)) : mtSumRow("Days start", "After bank approval"))
+    + mtSumRow("DMR balance now", formatMoney(d.wallet_balance)) + mtSumRow("Price", formatMoney(x.price)) + mtSumRow("Balance after", formatMoney(d.wallet_balance - x.price), "tot") + "</div>"
+    + '<div class="settings-field net-pin"><label for="sv-pin">4-digit PIN</label><input id="sv-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" onkeydown="if(event.key===\'Enter\')svBuy()"></div><div class="field-error" id="sv-err"></div>'
+    + mtBtn("sv-btn", "Pay " + formatMoney(x.price) + (x.renew ? " and renew" : " and activate"), "svBuy()") + '<button type="button" class="btn block" onclick="svOpen(\'list\')">Cancel</button></div>';
+}
+async function svPinSaved() {
+  const sv = state.sv;
+  try { const data = await finCall("/api/service-store"); if (state.sv === sv) svTake(data); } catch (e) { showToast(e.message, "error"); }
+  if (state.sv === sv && sv.view === "pay") svRender();
+}
+async function svBuy() {
+  const sv = state.sv, x = svItem(sv.key), pin = mtVal("sv-pin"), btn = document.getElementById("sv-btn");
+  if (sv.busy || !btn) return;
+  hideFieldError("sv-err");
+  if (!/^\d{4}$/.test(pin)) return showFieldError("sv-err", "Enter your 4-digit PIN.");
+  const till = ["active", "ending"].includes(x.state) ? x.valid_till : "", same = [x.key, x.price, till].join("|");
+  const ref = sv.refs[same] = sv.refs[same] || newRef();   // trying again after a lost answer never pays twice
+  const text = btn.innerHTML; sv.busy = true; btn.disabled = true; btn.textContent = "Paying…";
+  let fail = null;
+  try {
+    const r = await finCall("/api/service-store/buy", { key: x.key, price: x.price, valid_till: till, pin: pin, client_ref: ref });
+    if (state.sv !== sv) return;
+    delete sv.refs[same]; sv.receipt = r.receipt; sv.view = "done"; svTake(r);
+    state.wallets.dmr = r.wallet_balance;
+    await dmrLoad();   // the new service's own screen opens only after this
+  } catch (e) { fail = e; }
+  sv.busy = false;
+  if (state.sv !== sv) return;
+  if (sv.view === "done") { svRender(); window.scrollTo(0, 0); return; }
+  if (document.body.contains(btn)) { btn.disabled = false; btn.innerHTML = text; }
+  if (fail.refused && /price or the date changed/i.test(fail.message)) { showToast(fail.message, "error"); return loadServicesScreen(); }
+  showFieldError("sv-err", fail.refused ? fail.message : "No answer from the server. Press Pay again; you will not be charged twice.");
+}
+function svDone() {
+  const r = state.sv.receipt, wait = r.state === "waiting", x = svItem(r.key) || {}, go = SV_SCREEN[r.key];
+  return '<div class="card po-card"><div class="po-res"><i class="ti ti-circle-check po-ok" aria-hidden="true"></i><h4>' + escapeHtml(r.service) + (wait ? " is bought" : r.renewal ? " is renewed" : " is active") + "</h4>"
+    + (wait ? "<p>Next: register your shop with the bank. Your " + r.valid_days + " days start after approval.</p>" : "") + '</div><div class="po-sum">' + mtSumRow("Paid from DMR", formatMoney(r.price)) + mtSumRow("Date", poWhen(r.date))
+    + mtSumRow("Valid till", r.valid_till ? svDate(x.valid_till || r.valid_till) : "After bank approval") + mtSumRow("Receipt no.", r.name) + "</div>"
+    + (go ? '<button type="button" class="btn primary block dmr" id="sv-go" onclick="goTo(\'' + r.key + "')\">" + (wait ? "Register my shop" : "Open " + go) + "</button>" : "")
+    + '<button type="button" class="btn block" onclick="svOpen(\'list\')">Back to Services</button></div>';
 }
 
 const PO_STATE = { sending: "Sending", pending: "Pending", manual_review: "Being checked", refund_due: "Refund due", success: "Success", failed: "Failed", returned: "Returned" };
@@ -13779,7 +13843,7 @@ async function poSetPin() {
   if (!/^\d{4}$/.test(n1)) return showFieldError("po-pin-err", "PIN must be 4 digits.");
   if (n1 !== n2) return showFieldError("po-pin-err", "The two PINs do not match.");
   const btn = document.getElementById("po-pin-btn"); btn.disabled = true;
-  try { await poCall("/pin", { password: pw, new_pin: n1 }); showToast("PIN saved.", "success"); (document.getElementById("mt-body").contains(btn) ? loadDmtScreen : loadPayoutScreen)(); }
+  try { await poCall("/pin", { password: pw, new_pin: n1 }); showToast("PIN saved.", "success"); (document.getElementById("mt-body").contains(btn) ? loadDmtScreen : document.getElementById("sv-body").contains(btn) ? svPinSaved : loadPayoutScreen)(); }
   catch (e) { showFieldError("po-pin-err", e.message); btn.disabled = false; }
 }
 let poTimer = null;
@@ -14010,7 +14074,7 @@ function mtRow(t) {
 function mtHome() {
   const c = state.dmr.dmt, mt = state.mt;
   let html = mtBal();
-  if (!c.enabled) html += '<div class="card po-card">Money Transfer is not switched on for your account. Please contact QuickPay.</div>';
+  if (!c.enabled) html += svPast("dmt") ? svEndedCard("dmt") : '<div class="card po-card">Money Transfer is not switched on for your account. Please contact QuickPay.</div>';
   else if (!c.pin_set) html += poPinCard("Set your transaction PIN", "every money transfer and payout");
   else html += '<div class="card po-card"><h3 class="mt-h">Who is sending money?</h3>'
     + mtField("mt-mob", "Customer's mobile number", 'inputmode="numeric" maxlength="10" onkeydown="if(event.key===\'Enter\')mtFind()"')
@@ -14477,7 +14541,7 @@ function uaListHtml() {
 function uaHome() {
   const c = state.dmr.ua, ua = state.ua;
   let html = '<div class="po-bal"><span><i class="ti ti-building-bank" aria-hidden="true"></i> DMR Wallet</span><b>' + formatMoney(c.wallet_balance) + "</b></div>";
-  if (!c.enabled) html += '<div class="card po-card">UPI ATM is not switched on for your account. Please contact QuickPay.</div>';
+  if (!c.enabled) html += svPast("cashout") ? svEndedCard("cashout") : '<div class="card po-card">UPI ATM is not switched on for your account. Please contact QuickPay.</div>';
   else if (c.registration !== "approved") html += uaRegCard();
   else html += '<div class="card po-card"><h3 class="mt-h">How much cash does the customer want?</h3><div class="rc-field"><label for="ua-amt">Amount</label><div class="amt-input-wrap"><span class="rupee">₹</span><input type="number" id="ua-amt" inputmode="numeric" min="1" placeholder="0" style="height:48px" value="' + escAttr(String(ua.amount)) + '" oninput="uaChips()"></div>'
     + '<div class="hint">' + netMoney(c.min_amount) + " to " + netMoney(c.max_amount) + " · " + netMoney(c.left_today) + " left today</div></div>"
