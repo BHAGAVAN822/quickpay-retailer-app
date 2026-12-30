@@ -14270,7 +14270,7 @@ function mtCustomer() {
   html += c.receivers.length ? c.receivers.map((r) => {
     const need = r.registered && r.state !== "verified" && conf.name_check_required;
     const note = !r.registered ? "<small>OTP was not completed</small>" : r.state === "verified" ? '<small class="po-ok">Name checked</small>'
-      : r.state === "failed" ? '<small class="po-bad">Name not found</small>' : "<small>Name not checked" + (need && mtMaySkip(r) ? ". Check recommended" : "") + "</small>";
+      : r.state === "failed" ? '<small class="po-bad">Name check failed</small>' : "<small>Name not checked" + (need && mtMaySkip(r) ? ". Check recommended" : "") + "</small>";
     return '<div class="mt-rec"><span><b>' + escapeHtml(poName(r)) + "</b><small>" + escapeHtml(r.destination) + "</small>" + note + "</span>"
       + (!r.registered ? '<button type="button" class="btn" onclick="mtAddOpen(' + r.id + ')">Add again</button>'
         : need ? '<button type="button" class="btn" onclick="mtCheck(' + r.id + ')">Check name</button>'
@@ -14371,6 +14371,7 @@ function mtCheck(id) {
       Object.assign(r, t.beneficiary);
       if (here()) mtRender();
       if (!document.body.contains(btn)) return;
+      if (!mtMaySkip(r)) document.getElementById("mt-c-skip")?.remove();
       if (t.state === "failed" || t.state === "returned") throw new Error((t.message || "The check failed.") + " The charge is back in your DMR Wallet.");
       closeNetSheet();
       if (poOpen(t)) showToast("The bank is still checking. Open this customer again in a few minutes.");
