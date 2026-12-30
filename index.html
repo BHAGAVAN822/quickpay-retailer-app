@@ -1472,7 +1472,7 @@ a:focus:not(:focus-visible),
 .po-card h3.mt-h{margin:0 0 10px;font-size:16px;}
 .mt-rec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--color-border-default);}
 .mt-rec:first-of-type{border-top:0;}.mt-rec>span{min-width:0;}.mt-rec b{display:block;font-size:15px;overflow-wrap:anywhere;}.mt-rec small{display:block;font-size:12.5px;color:var(--color-text-secondary);overflow-wrap:anywhere;}
-.mt-rec .btn{flex:none;min-width:84px;justify-content:center;}
+.mt-rec .btn{flex:none;min-width:84px;justify-content:center;}.mt-skip{display:block;margin:-6px 0 8px auto;min-height:40px;}
 .mt-otp{letter-spacing:6px!important;font-size:20px!important;font-weight:600;}
 .mt-warn{background:#FEF3C7;color:#78350F;border-radius:8px;padding:10px 12px;font-size:13.5px;}
 .po-st.refund_due{background:#FFEDD5;color:#9A3412;}
@@ -14270,11 +14270,12 @@ function mtCustomer() {
   html += c.receivers.length ? c.receivers.map((r) => {
     const need = r.registered && r.state !== "verified" && conf.name_check_required;
     const note = !r.registered ? "<small>OTP was not completed</small>" : r.state === "verified" ? '<small class="po-ok">Name checked</small>'
-      : r.state === "failed" ? '<small class="po-bad">Name not found</small>' : "<small>Name not checked</small>";
+      : r.state === "failed" ? '<small class="po-bad">Name not found</small>' : "<small>Name not checked" + (need && mtMaySkip(r) ? ". Check recommended" : "") + "</small>";
     return '<div class="mt-rec"><span><b>' + escapeHtml(poName(r)) + "</b><small>" + escapeHtml(r.destination) + "</small>" + note + "</span>"
       + (!r.registered ? '<button type="button" class="btn" onclick="mtAddOpen(' + r.id + ')">Add again</button>'
         : need ? '<button type="button" class="btn" onclick="mtCheck(' + r.id + ')">Check name</button>'
-        : '<button type="button" class="btn primary dmr" onclick="mtPay(' + r.id + ')">Send</button>') + "</div>";
+        : '<button type="button" class="btn primary dmr" onclick="mtPay(' + r.id + ')">Send</button>') + "</div>"
+      + (need && mtMaySkip(r) ? '<button type="button" class="po-link mt-skip" onclick="mtSkip(' + r.id + ')">Send without check</button>' : "");
   }).join("") : '<div class="hint" style="margin-bottom:12px">No receiver yet. Add the bank account that should get the money.</div>';
   return html + '<button type="button" class="btn block" style="margin-top:12px" onclick="mtAddOpen()"><i class="ti ti-plus" aria-hidden="true"></i> Add receiver</button></div>';
 }
@@ -14329,13 +14330,32 @@ function mtAdded(cust, rec) {
   const r = mtRec();
   if (r && r.state !== "verified" && state.dmr.dmt.name_check_required) mtCheck(r.id);
 }
+/* The customer may not want the name check (owner, 30 Dec 2026): the number is typed again and the risk is agreed to. */
+function mtMaySkip(r) { return !!state.dmr.dmt.name_check_skip && r.state !== "failed"; }   // the bank gave no name for it: too risky
+function mtSkip(id) {
+  const mt = state.mt, r = mt.cust.receivers.find((x) => x.id === id);
+  netSheet("Send without check", '<div class="po-sum">' + mtSumRow("To", poName(r)) + mtSumRow("Account", r.destination) + "</div>"
+    + mtField("mt-k-acc", "Type the full account number again", 'inputmode="numeric" maxlength="24" oninput="hideFieldError(\'mt-k-err\')"', "Ask the customer to read it out.")
+    + '<label class="kyc-declare"><input type="checkbox" id="mt-k-agree" onchange="hideFieldError(\'mt-k-err\')"> <span>' + escapeHtml(state.dmr.dmt.name_skip_text || "") + "</span></label>"
+    + '<div class="field-error" id="mt-k-err" role="alert"></div>' + mtBtn("mt-k-btn", "Continue", "")
+    + '<button type="button" class="btn block" style="margin-top:8px" onclick="mtCheck(' + id + ')">Check name instead</button>');
+  document.getElementById("mt-k-btn").onclick = () => {
+    const acc = mtVal("mt-k-acc").replace(/\s/g, "");
+    if (state.mt !== mt) return closeNetSheet();
+    if (!/^\d{6,20}$/.test(acc)) return showFieldError("mt-k-err", "Enter the full account number.");
+    if (acc.slice(-4) !== r.destination.slice(-4)) return showFieldError("mt-k-err", "This is not the account number you added. Please check it with the customer.");
+    if (!document.getElementById("mt-k-agree").checked) return showFieldError("mt-k-err", "Please tick the box to agree.");
+    closeNetSheet(); mtPay(id, "", { account_number: acc, agree: true });
+  };
+}
 function mtCheck(id) {
   const mt = state.mt, conf = state.dmr.dmt, r = mt.cust.receivers.find((x) => x.id === id), here = mtHere();
   const fee = conf.name_check_charge;
   netSheet("Check the name", '<div class="po-sum">' + mtSumRow("Account", r.destination) + (fee == null ? "" : mtSumRow("Cut from DMR Wallet", formatMoney(fee), "tot")) + "</div>"
     + '<div class="hint" style="margin-bottom:12px">The bank tells us the account holder\'s name. If the check fails, the charge comes back.</div>'
     + '<div class="settings-field net-pin"><label for="mt-c-pin">Your 4-digit PIN</label><input id="mt-c-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
-    + '<div class="field-error" id="mt-c-err"></div>' + mtBtn("mt-c-btn", "Check name", ""));
+    + '<div class="field-error" id="mt-c-err"></div>' + mtBtn("mt-c-btn", "Check name", "")
+    + (mtMaySkip(r) ? '<button type="button" class="btn block" id="mt-c-skip" style="margin-top:8px" onclick="mtSkip(' + id + ')">Send without check</button>' : ""));
   document.getElementById("mt-c-btn").onclick = async (ev) => {
     const btn = ev.currentTarget, pin = mtVal("mt-c-pin");
     hideFieldError("mt-c-err");
@@ -14364,7 +14384,7 @@ function mtCheck(id) {
 }
 
 /* ---- 5. amount, OTP, send ---- */
-function mtPay(id, amount) { mtGo("send", { rec: id, amount: amount || "", quote: null, step: null }); if (amount) mtQuote(); }
+function mtPay(id, amount, skip) { mtGo("send", { rec: id, amount: amount || "", quote: null, step: null, skip: skip || null }); if (amount) mtQuote(); }
 function mtSendView() {
   const mt = state.mt, c = state.dmr.dmt, r = mtRec(), lock = !!mt.step;
   if (!c.modes.includes(mt.mode)) mt.mode = c.modes[0] || "";
@@ -14387,7 +14407,7 @@ function mtSendBack() {
   const mt = state.mt;
   if (mt.busy || mt.unsure) return showToast("Please wait. This transfer has no answer yet.");
   if (mt.step) { mtGo("send", { step: null }); return; }
-  mtGo("customer");
+  mtGo("customer", { skip: null });
 }
 function mtAmountOk() { const a = Number(state.mt.amount), c = state.dmr.dmt; return Number.isInteger(a) && a >= c.min_amount && a <= c.max_amount; }
 function mtAmount(v) { const mt = state.mt; mt.amount = v; mt.quote = null; hideFieldError("mt-err"); mtSum(); clearTimeout(mtAmount.t); mtAmount.t = setTimeout(mtQuote, 350); }
@@ -14418,7 +14438,7 @@ function mtSum() {
 function mtAskOtp() {
   const mt = state.mt, amt = mt.step ? mt.quote.amount : Number(mt.amount);
   mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
-    const r = await mtCall("/otp", { receiver_id: mt.rec, amount: amt });
+    const r = await mtCall("/otp", mt.skip ? { receiver_id: mt.rec, amount: amt, skip_name_check: mt.skip } : { receiver_id: mt.rec, amount: amt });
     if (here()) mtGo("send", { step: mtStep(r.step), quote: r.quote });
   });
 }
@@ -14440,7 +14460,7 @@ async function mtPost(body) {
   try { t = (await mtCall("/transfers", body)).transfer; } catch (e) { fail = e; }
   mt.busy = false;
   if (state.mt !== mt) return;
-  if (t) { mt.unsure = null; mtGo("result", { res: t, step: null, amount: "" }); mtWatch(t.id, 0); mtFresh(); return; }
+  if (t) { mt.unsure = null; mtGo("result", { res: t, step: null, amount: "", skip: null }); mtWatch(t.id, 0); mtFresh(); return; }
   // On "Check again" only a plain 400 proves that the first try never reached us.
   if (fail.refused && (!again || fail.status === 400)) {
     const was = mt.unsure; mt.unsure = null;
@@ -14461,7 +14481,7 @@ function mtResult() {
   const ok = (good && !noName) || (!v && t.state === "returned"), bad = !ok && (back || due || noName), row = (a, b) => b ? mtSumRow(a, b) : "";
   let html = mtHead(v ? "Name check" : good ? "Receipt" : due ? "Refund" : "Transfer status", "mtLeave()") + '<div class="card po-card"><div class="po-res"><i class="ti ti-' + (ok ? "circle-check" : bad ? "circle-x" : "clock") + '" style="color:' + (ok ? "#15803D" : bad ? "#B91C1C" : "#B45309") + '" aria-hidden="true"></i><h4>' + head + "</h4>"
     + (v ? "" : '<div class="mt-amt">' + netMoney(t.amount) + "</div>") + "</div>"
-    + '<div class="po-sum" style="margin:0">' + row("To", poName(t.beneficiary)) + row("Account", t.beneficiary.destination) + row("From", t.customer.name || mtMobile(t.customer.mobile)) + row("Bank ref (UTR)", t.utr) + row("Transfer No.", t.name) + row("Time", poWhen(t.date))
+    + '<div class="po-sum" style="margin:0">' + row("To", poName(t.beneficiary)) + row("Account", t.beneficiary.destination) + row("Name check", t.name_skipped ? "Not done" : "") + row("From", t.customer.name || mtMobile(t.customer.mobile)) + row("Bank ref (UTR)", t.utr) + row("Transfer No.", t.name) + row("Time", poWhen(t.date))
     + (v ? row("Charge", formatMoney(t.charge)) : row("Charge", formatMoney(t.charge)) + row(good ? "Cash taken" : "Cash from customer", formatMoney(t.cash_from_customer)) + (good ? "" : row(back ? "Back in DMR Wallet" : "Cut from DMR Wallet", formatMoney(t.total))))
     + (back || due ? row("Reason", t.state === "returned" ? "" : t.message) : "") + "</div></div>";
   if (due) html += '<div class="card po-card"><h3 class="mt-h">Return the money</h3>' + (!mt.step ? '<p class="hint" style="margin:0 0 12px">The customer gets a refund OTP on ' + escapeHtml(mtMobile(t.customer.mobile)) + ".</p>"
