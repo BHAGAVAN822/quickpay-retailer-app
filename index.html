@@ -3290,6 +3290,20 @@ body.on-home .wallet-pill{display:none !important;}
 .ras-amt{font-size:16px;font-weight:800;min-width:52px;}
 .ras-facts{flex:1;font-size:12px;color:var(--color-text-secondary);line-height:1.35;}
 .ras-opt .btn{padding:6px 12px;font-size:12.5px;white-space:nowrap;}
+/* Commission offer strip under the operator (owner, 30 Dec 2026) */
+.rc-offer{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:11px 12px;border:0;border-radius:14px;text-align:left;color:#fff;cursor:pointer;font:inherit;
+  background:linear-gradient(115deg,#0F3CC9,#6D28D9 60%,#BE185D);box-shadow:0 8px 18px -12px rgba(15,60,201,.8);animation:rcOfferIn .35s ease-out;}
+.rc-offer + .rc-offer{margin-top:8px;}
+.rc-offer::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);animation:rcOfferShine 1.1s .4s ease-out 2;pointer-events:none;}
+.rc-offer:focus-visible{outline:3px solid #F59E0B;outline-offset:2px;}
+.rc-offer-pct{flex:none;min-width:52px;padding:7px 8px;border-radius:10px;background:#FDE047;color:#1E1B4B;font-size:20px;font-weight:800;line-height:1;text-align:center;}
+.rc-offer-t{flex:1;min-width:0;}
+.rc-offer-t b{display:block;font-size:14.5px;font-weight:800;line-height:1.3;}
+.rc-offer-t small{display:block;font-size:12px;line-height:1.35;margin-top:1px;}
+.rc-offer-go{flex:none;font-size:12.5px;font-weight:700;white-space:nowrap;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.2);}
+@keyframes rcOfferIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:none;}}
+@keyframes rcOfferShine{to{left:120%;}}
+@media (prefers-reduced-motion:reduce){.rc-offer,.rc-offer::after{animation:none;}}
 .rc-plan-match{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--color-text-success);margin-top:6px;}
 
 /* Confirm screen: plan benefits */
@@ -3927,6 +3941,7 @@ body.qp-locked{overflow:hidden;}
                 <label>Operator</label>
                 <div class="op-pills" id="rc-op-pills"></div>
                 <div class="hint op-auto-hint" id="rc-op-auto-hint">Selected from your last recharge to this number. Tap Change if it has switched.</div>
+                <div id="rc-offers" class="notranslate" translate="no" aria-live="polite"></div>
               </div>
 
               <div class="rc-field" id="rc-field-amount">
@@ -6235,6 +6250,7 @@ function doLogout() {
   localStorage.removeItem("qp_token"); localStorage.removeItem("qp_partner_id");
   localStorage.removeItem("qp_role"); localStorage.removeItem("qp_mobile");
   state.token = null;
+  state.offers = {}; state.popularAmounts = {};  // offers belong to the logged-in shop
   state.dmr = { on: false, conf: null, dmt: null, ua: null, sv: null }; state.po = null; state.mt = null; state.ua = null; state.sv = null;
   ["po-body", "mt-body", "ua-body"].forEach((id) => { document.getElementById(id).innerHTML = ""; });   // nothing typed stays for the next person
   kycSvcClear();
@@ -7140,15 +7156,19 @@ function formatMobileSpaced(m) {
    on the same operator. Returns null when there is nothing to base it on. */
 function estimateCommission(operatorCode, amount) {
   if (!operatorCode || !(amount > 0)) return null;
-  let amt = 0, com = 0, n = 0;
+  const offer = amountOffer(operatorCode, amount);
+  if (offer) return { amount: offer.earn, basedOn: 0, offer };
+  const rates = [];
   (state.historyCache || []).forEach((r) => {
     if (r.operator_code !== operatorCode || classifyTodayStatus(r) !== "success") return;
     const a = Number(r.amount) || 0, c = Number(r.commission_amount) || 0;
-    if (a <= 0 || c <= 0 || n >= 10) return;
-    amt += a; com += c; n += 1;
+    if (a <= 0 || c <= 0 || rates.length >= 10 || amountOffer(operatorCode, a)) return;
+    rates.push(c / a);
   });
-  if (!n) return null;
-  return { amount: Math.round((com / amt) * amount * 100) / 100, basedOn: n };
+  if (!rates.length) return null;
+  // the middle rate: one offer recharge must not raise the estimate of every other amount
+  rates.sort((x, y) => x - y);
+  return { amount: Math.round(rates[Math.floor((rates.length - 1) / 2)] * amount * 100) / 100, basedOn: rates.length };
 }
 
 /* --- A3: pending auto-check --- */
@@ -8561,6 +8581,7 @@ function renderPlanMatch() {
   }
   box.classList.toggle("hidden", !found);
   renderAmountSuggest();
+  renderOffers();
   if (found) {
     box.innerHTML = '<i class="ti ti-circle-check" aria-hidden="true"></i> '
       + escapeHtml([found.validity, found.data, found.calls].filter(Boolean).join(" · ") || (found.description || []).join(" · "));
@@ -8866,6 +8887,30 @@ async function checkOperator() {
 /* Quick amounts: the operator's most recharged amounts (last 30 days, from
    GET /api/popular-amounts), most popular first; the fixed list until known. */
 state.popularAmounts = {};
+state.offers = {};  // operator code -> [{amount: 399, percent: 5, earn: 19.95, until: "2027-01-05"}]
+function liveOffers(code) {
+  const today = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);  // India date
+  return (state.offers[code] || []).filter((o) => o.until >= today);
+}
+function amountOffer(code, amount) { return liveOffers(code).find((o) => Number(o.amount) === Number(amount)) || null; }
+function renderOffers() {
+  const box = document.getElementById("rc-offers");
+  if (!box) return;
+  const code = state.rc.operator;
+  const list = code ? liveOffers(code) : [];
+  const key = JSON.stringify([code, list, list.map((o) => Number(o.amount) === Number(state.rc.amount))]);
+  if (box.dataset.key === key) return;  // unchanged: do not replay the animation while typing
+  box.dataset.key = key;
+  box.innerHTML = list.map((o) => {
+    const on = Number(o.amount) === Number(state.rc.amount);
+    const d = new Date(o.until + "T00:00:00");
+    return '<button type="button" class="rc-offer" onclick="setQuickAmount(' + Number(o.amount) + ')">'
+      + '<span class="rc-offer-pct">' + Number(o.percent) + '%</span><span class="rc-offer-t"><b>'
+      + "₹" + Number(o.amount) + ": earn " + formatMoney(o.earn) + "</b><small>Offer till "
+      + d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + "</small></span>"
+      + '<span class="rc-offer-go">' + (on ? '<i class="ti ti-check" aria-hidden="true"></i> Selected' : "Tap for ₹" + Number(o.amount)) + "</span></button>";
+  }).join("");
+}
 state.amountSuggest = {};  // operator code -> {"199": {suggest: [203, 209], text}}
 async function loadPopularAmounts(code) {
   if (!code || state.popularAmounts[code] !== undefined) return;
@@ -8878,6 +8923,7 @@ async function loadPopularAmounts(code) {
       const body = await res.json();
       if (body && body.status === "success" && (body.amounts || []).length) state.popularAmounts[code] = body.amounts;
       if (body && body.suggestions) state.amountSuggest[code] = body.suggestions;
+      if (body && body.offers) state.offers[code] = body.offers;
     }
   } catch (e) { /* keep the fixed list */ }
   if (state.rc.operator === code) { renderQuickAmountPills(); renderAmountSuggest(); }
@@ -8886,6 +8932,7 @@ async function loadPopularAmounts(code) {
 function qpHealthCls(code, amount) { const r = qpHealthAmt(code, amount); return r ? " hl-" + r.level : ""; }
 function renderQuickAmountPills() {
   const code = state.rc.operator;
+  renderOffers();
   if (code) loadPopularAmounts(code);  // mobile and DTH: the operator's own most recharged amounts
   const popular = code ? state.popularAmounts[code] : null;
   const hint = document.getElementById("rc-quick-hint");
@@ -9061,7 +9108,7 @@ function renderRechargeConfirmModal() {
     + (est ? '<div class="rc-confirm-details">'
       + '<div class="modal-row"><span class="k">Estimated commission</span><span class="v" style="color:var(--color-text-success);">≈ ' + escapeHtml(formatMoney(est.amount)) + "</span></div>"
       + "</div>" : "")
-    + (est ? '<div class="rc-confirm-note">Estimate from your last ' + est.basedOn + " " + escapeHtml(operatorDisplayName()) + " recharge" + (est.basedOn === 1 ? "" : "s") + ". Final commission is shown after success.</div>" : "")
+    + (est ? '<div class="rc-confirm-note">' + (est.offer ? Number(est.offer.percent) + "% offer on " + escapeHtml(operatorDisplayName()) + " ₹" + Number(est.offer.amount) + ". Added to your commission wallet after success.</div>" : "Estimate from your last " + est.basedOn + " " + escapeHtml(operatorDisplayName()) + " recharge" + (est.basedOn === 1 ? "" : "s") + ". Final commission is shown after success.</div>") : "")
     + qpHealthConfirmNote()
     + '<div class="modal-warn">A successful recharge cannot be reversed. Please match the number with the customer.</div>'
     + '<div class="modal-actions">'
