@@ -14083,7 +14083,7 @@ function mtVal(id) { const el = document.getElementById(id); return el ? el.valu
 function mtRec() { const mt = state.mt; return mt.cust && mt.cust.receivers.find((r) => r.id === mt.rec); }
 // true while the person is still on the same step of the same login
 function mtHere() { const mt = state.mt, n = mt.nav; return () => state.mt === mt && mt.nav === n; }
-function mtGo(view, more) { const mt = state.mt; if (!mt) return; Object.assign(mt, more || {}, { view: view }); mt.nav++; mtRender(); const box = document.getElementById("mt-body"); if (box.scrollIntoView) window.scrollTo(0, 0); }
+function mtGo(view, more) { const mt = state.mt; if (!mt) return; Object.assign(mt, more || {}, { view: view }); mt.nav++; mtNumKeep(); mtRender(); const box = document.getElementById("mt-body"); if (box.scrollIntoView) window.scrollTo(0, 0); }
 async function mtList(page) {
   const mt = state.mt, r = await mtCall("/transfers?page=" + (page || 1));
   if (state.mt !== mt) return;
@@ -14229,11 +14229,23 @@ function mtFormRead() {
   }
   return out;
 }
+// The Aadhaar number typed for the bank's OTP is handed to the face check on this phone, so it is typed once.
+// Only in this open screen: gone with the next customer, when the check is accepted, or after 15 minutes. Never saved, never in the page.
+function mtNumTake(answers) {
+  const mt = state.mt, f = mtForm().find((x) => /aadhaa?r/i.test(x.label) && /^[2-9]\d{11}$/.test(answers[x.key] || ""));
+  const num = mt.num = f ? { cust: mt.cust.id, v: answers[f.key] } : null;
+  if (num) setTimeout(() => { if (mt.num === num) mt.num = null; }, 15 * 60000);
+}
+function mtNumKeep() {
+  const mt = state.mt, c = mt.cust;
+  if (mt.num && !(["register", "customer"].includes(mt.view) && c && c.id === mt.num.cust && c.state !== "verified")) mt.num = null;
+}
 function mtRegisterOtp() {
   const mt = state.mt, own = mtForm().length > 0, name = own ? "" : mt.step ? mt.newName : mtVal("mt-name");
   if (!own && !name) return showFieldError("mt-err", "Enter the customer's name.");
   if (!mt.step) mt.answers = own ? mtFormRead() : {};   // only in this open screen, for "Send OTP again"
   if (!mt.answers) return;
+  if (!mt.step) mtNumTake(mt.answers);
   mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
     const r = await mtCall("/customers/" + mt.cust.id + "/register", { name: name, answers: mt.answers });
     if (!here()) return;
@@ -16329,7 +16341,7 @@ function renderKyc() {
 
 /* ===== Face or fingerprint check (owner, 29 Dec 2026) =====
    A web page cannot read a face or a fingerprint for Aadhaar: our Android app does it (qpkyc://capture), with the phone's
-   UIDAI RD app. This page only starts it and shows the result. Aadhaar and capture never pass through this page. */
+   UIDAI RD app. This page only starts it and shows the result. The capture never passes through this page. */
 const CAP_WAY = { face: ["Face", "Uses this phone's camera and the Aadhaar FaceRD app", "ti-face-id"], finger: ["Fingerprint", "Needs a fingerprint device connected to this phone", "ti-fingerprint"] };
 state.cap = null;
 function capAndroid() { return /Android/i.test(navigator.userAgent || ""); }
@@ -16350,12 +16362,19 @@ async function capStart(purpose, id, way) {
     cap.id = r.capture.id; cap.until = Date.now() + r.capture.seconds * 1000 + 120000;
     // With the package named, an app without this screen is offered as an update by Android itself.
     cap.link = "intent://capture?t=" + r.ticket + "#Intent;scheme=qpkyc;package=" + r.android_package + capFallback(r.android_package) + ";end";
-    capSheet("The check opens on this phone", "When it is finished, come back here. The result shows by itself.", '<a class="btn primary block dmr" id="cap-open" href="' + escAttr(cap.link) + '">Open the check</a>' + capInstall(r.android_package));
+    capSheet("The check opens on this phone", "When it is finished, come back here. The result shows by itself.", '<a class="btn primary block dmr" id="cap-open" href="' + escAttr(cap.link) + '" onclick="capOpen();return false">Open the check</a>' + capInstall(r.android_package));
     capLook(cap, 4000);
-    window.location.href = cap.link;
+    capOpen();
   } catch (e) { if (state.token === who) { state.cap = null; if (purpose === "outlet" && e.refused) await loadKyc(); if (state.token === who) showFieldError(document.getElementById("cap-err") ? "cap-err" : "bank-otp-err", e.message); } }
   finally { cap.busy = false; document.querySelectorAll(".cap-way").forEach((b) => { b.disabled = false; }); }
 }
+// The number goes as an extra to our own app only (the package is named). It is not in the link on the page, nor in the address Android writes down.
+function capOpen() {
+  const cap = state.cap; if (!cap || !cap.link) return;
+  const num = cap.purpose === "customer" && state.mt && state.mt.num;
+  capLaunch(num && num.cust === cap.custId ? cap.link.replace(/;end$/, ";S.qp_a=" + num.v + ";end") : cap.link);
+}
+function capLaunch(link) { window.location.href = link; }
 // The test app is not on the Play Store: a phone without it gets the file instead of "Item not found" (owner, 30 Dec 2026).
 // The real QuickPay app needs none of this: Android itself opens its Play Store page.
 function capTestApk(pkg) { return /\.kyctest$/.test(pkg) ? location.origin + "/staging/QuickPay-KYC-Test.apk" : ""; }
