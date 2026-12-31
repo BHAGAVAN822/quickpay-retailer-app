@@ -13975,6 +13975,7 @@ async function poSend() {
 }
 function poShow(id) { const t = state.po.list.find((x) => x.id === id); if (t) poResult(t); }
 function poResult(t) {
+  state.po.res = t;
   const good = t.state === "success", bad = t.state === "failed" || t.state === "returned", verify = t.kind === "verify";
   const named = verify && good && t.beneficiary.state !== "verified";
   const head = verify ? (named ? "Name not found" : good ? "Account checked" : bad ? "Check failed" : "Checking with the bank") : good ? "Payout successful" : t.state === "returned" ? "Returned by bank" : bad ? "Payout failed" : "Payout is pending";
@@ -13984,8 +13985,19 @@ function poResult(t) {
     '<div class="po-res"><i class="ti ti-' + (good && !named ? "circle-check" : bad || named ? "x" : "clock") + '" style="color:' + (good && !named ? "#15803D" : bad || named ? "#B91C1C" : "#B45309") + '" aria-hidden="true"></i><h4>' + head + "</h4><p>" + escapeHtml(text) + "</p></div>"
     + '<div class="po-sum">' + row("To", poName(t.beneficiary)) + row("Account", t.beneficiary.destination) + (verify ? "" : row("Amount", formatMoney(t.amount))) + row("Charge", formatMoney(t.charge))
     + row("UTR", t.utr) + row("Payout No.", t.name) + row("Date", poWhen(t.date)) + (bad ? row("Reason", t.message) : "") + "</div>"
-    + '<button type="button" class="btn block" onclick="closeNetSheet()">Close</button><span id="po-live" data-id="' + t.id + '" hidden></span>');
+    + (good && !verify ? shareButtons("po-share", "poShare") : "")
+    + '<button type="button" class="btn block" style="margin-top:8px" onclick="closeNetSheet()">Close</button><span id="po-live" data-id="' + t.id + '" hidden></span>');
   if (poOpen(t)) poWatch(t.id, 0);
+}
+// No charge here: it is what QuickPay takes from the shop, not what the customer paid
+function poShare(asText) {
+  const t = state.po.res;
+  if (!t || t.state !== "success" || t.kind === "verify") return;
+  const rows = [["To", poName(t.beneficiary)], ["Account", t.beneficiary.destination], ["Mode", String(t.mode || "").toUpperCase()], ["UTR", t.utr], ["Payout No.", t.name], ["Date", shareWhen(t.date)]];
+  if (!asText) return shareReceiptPicture({ title: "Express Payout", status: "Payout successful", amount: t.amount, no: t.name, shop: state.retailerName, rows: rows });
+  const lines = ["QuickPay - Payout successful", "", "Amount: " + formatMoney(t.amount)].concat(rows.filter((r) => r[1]).map((r) => r[0] + ": " + r[1]));
+  if (state.retailerName) lines.push("", "Sent from: " + state.retailerName);
+  shareText("", lines);
 }
 function poWatch(id, n) {
   // asks again while this result is open: 24 times, every 5 seconds
@@ -14442,7 +14454,7 @@ function mtResult() {
     + '</div><div class="mt-warn">Give ' + formatMoney(t.cash_from_customer) + " back to the customer <b>only after the refund is complete</b>.</div>";
   else if (!v && back) html += '<div class="mt-warn">' + formatMoney(t.total) + " is back in your DMR Wallet. " + (t.state === "returned" ? "Give " : "Try again, or give ") + formatMoney(t.cash_from_customer) + " cash back to the customer.</div>";
   else if (!v && !good) html += '<div class="mt-warn"><b>Do not send again.</b> Do not return the cash yet. We keep asking the bank and this page updates by itself.</div>';
-  html += '<div>' + (!v && good ? mtBtn("mt-share", '<i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Share receipt', "mtShare()") : "")
+  html += '<div>' + (!v && good ? shareButtons("mt-share", "mtShare") : "")
     + (poOpen(t) ? '<button type="button" class="btn block" id="mt-re" onclick="mtAsk()">Check again</button>' : "")
     + (!v && !good && !back ? "" : '<button type="button" class="btn block" onclick="mtLeave(true)">' + (v ? "Open customer" : t.state === "failed" ? "Try again" : "Send more for this customer") + "</button>")   // no answer yet: do not invite a second transfer
     + '<button type="button" class="btn block" onclick="mtLeave()">New customer</button></div>';
@@ -14496,13 +14508,83 @@ function mtRefundDone() {
     if (here()) { mtGo("result", { res: r.transfer, step: null }); mtFresh(); }
   });
 }
+/* ===== Receipt as a picture (owner, 31 Dec 2026) =====
+   Drawn on the phone, nothing is sent to a server. WhatsApp does not let an app choose the chat for a picture, so the
+   retailer picks the customer; "Send as text" still opens the customer's own chat. Only for a finished, successful payment.
+   The customer's copy: never the retailer's earning, wallet or cost. */
+function shareWhen(d) { try { return new Date(d.replace(" ", "T") + "Z").toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return d; } }
+function shareButtons(id, fn) {
+  return mtBtn(id, '<i class="ti ti-share" aria-hidden="true"></i> Share receipt', fn + "()")
+    + '<button type="button" class="btn block" style="margin-top:8px" id="' + id + '-text" onclick="' + fn + '(true)"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Send as text</button>';
+}
+async function receiptPicture(o) {
+  const F = '"Plus Jakarta Sans",system-ui,sans-serif', W = 1080, P = 60, css = getComputedStyle(document.documentElement);
+  const dmr = css.getPropertyValue("--dmr").trim() || "#6B2A6E", soft = css.getPropertyValue("--dmr-soft").trim() || "#F3E6F4";
+  if (document.fonts && document.fonts.load) await Promise.race([Promise.all(["500 34px ", "700 34px ", "800 92px "].map((f) => document.fonts.load(f + F))), new Promise((r) => setTimeout(r, 800))]).catch(() => {});
+  const c = document.createElement("canvas"), x = c.getContext("2d");
+  const wrap = (text, font, max) => {   // whole words where they fit; a very long word is cut into pieces
+    x.font = font;
+    const out = []; let line = "";
+    String(text).split(/\s+/).filter(Boolean).forEach((w) => {
+      if (line && x.measureText(line + " " + w).width <= max) { line += " " + w; return; }
+      if (line) out.push(line);
+      line = "";
+      Array.from(w).forEach((ch) => { if (line && x.measureText(line + ch).width > max) { out.push(line); line = ch; } else line += ch; });
+    });
+    return line ? out.concat(line) : out;
+  };
+  const rows = o.rows.filter((r) => r[1]).map((r) => [r[0], wrap(r[1], "700 34px " + F, 600)]);
+  const shop = wrap(o.shop || "", "700 38px " + F, 640), foot = Math.max(1, shop.length) * 48 + 72;
+  c.width = W; c.height = 150 + 400 + rows.reduce((h, r) => h + r[1].length * 46 + 44, 0) + 30 + foot;
+  const put = (text, px, py, font, color, align) => { x.font = font; x.fillStyle = color; x.textAlign = align || "left"; x.fillText(text, px, py); };
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height);
+  x.fillStyle = dmr; x.fillRect(0, 0, W, 150);
+  put("QuickPay", P, 94, "800 54px " + F, "#fff"); put(o.title, W - P, 90, "500 36px " + F, "#fff", "right");
+  x.fillStyle = "#15803D"; x.beginPath(); x.arc(W / 2, 252, 60, 0, 7); x.fill();
+  x.strokeStyle = "#fff"; x.lineWidth = 11; x.lineCap = x.lineJoin = "round"; x.beginPath(); x.moveTo(W / 2 - 27, 254); x.lineTo(W / 2 - 7, 274); x.lineTo(W / 2 + 28, 232); x.stroke();
+  put(o.status, W / 2, 372, "700 38px " + F, "#15803D", "center"); put(netMoney(o.amount), W / 2, 480, "800 92px " + F, "#111827", "center");
+  let y = 540;
+  rows.forEach((r) => {
+    x.fillStyle = "#E5E7EB"; x.fillRect(P, y, W - 2 * P, 2);
+    put(r[0], P, y + 56, "500 34px " + F, "#6B7280");
+    r[1].forEach((line, i) => put(line, W - P, y + 56 + i * 46, "700 34px " + F, "#111827", "right"));
+    y += r[1].length * 46 + 44;
+  });
+  y = c.height - foot; x.fillStyle = soft; x.fillRect(0, y, W, foot);
+  shop.forEach((line, i) => put(line, P, y + 72 + i * 48, "700 38px " + F, dmr));
+  put("Thank you!", W - P, y + 72, "500 32px " + F, dmr, "right");
+  return new Promise((ok, no) => c.toBlob((b) => b ? ok(b) : no(new Error("no picture")), "image/png"));
+}
+let shareBusy = false;   // a second tap while the picture is being drawn
+async function shareReceiptPicture(o) {
+  if (shareBusy) return;
+  shareBusy = true;
+  let blob = null;
+  try { blob = await receiptPicture(o); } catch (e) { /* told below */ }
+  shareBusy = false;
+  if (!blob) { showToast("Could not make the picture. Use Send as text.", "error"); return; }
+  const name = "QuickPay-" + o.no + ".png", file = typeof File === "function" ? new File([blob], name, { type: "image/png" }) : null;
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }   // the retailer closed the list
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  showToast("Receipt picture saved. Send it from your photos or downloads.");
+}
+function shareText(mobile, lines) { window.open("https://wa.me/" + (mobile ? "91" + mobile : "") + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener"); }
+
 // The customer's copy: never shows the retailer's earning or wallet
-function mtShare() {
-  const t = state.mt.res, lines = ["QuickPay - Money sent", "", "Amount: " + formatMoney(t.amount), "To: " + poName(t.beneficiary), "Account: " + t.beneficiary.destination];
+function mtShare(asText) {
+  const t = state.mt.res;
+  if (t.state !== "success") return;
+  if (!asText) return shareReceiptPicture({ title: "Money Transfer", status: "Money sent", amount: t.amount, no: t.name, shop: state.retailerName, rows: [["To", poName(t.beneficiary)], ["Account", t.beneficiary.destination],
+    ["Name check", t.name_skipped ? "Not done" : ""], ["Bank ref (UTR)", t.utr], ["Transfer No.", t.name], ["Date", shareWhen(t.date)], ["Charge", formatMoney(t.charge)], ["Cash paid", formatMoney(t.cash_from_customer)]] });
+  const lines = ["QuickPay - Money sent", "", "Amount: " + formatMoney(t.amount), "To: " + poName(t.beneficiary), "Account: " + t.beneficiary.destination];
   if (t.utr) lines.push("Bank ref (UTR): " + t.utr);
   lines.push("Transfer No.: " + t.name, "Time: " + poWhen(t.date), "Charge: " + formatMoney(t.charge), "Cash paid: " + formatMoney(t.cash_from_customer));
   if (state.retailerName) lines.push("", "Sent from: " + state.retailerName);
-  window.open("https://wa.me/91" + t.customer.mobile + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+  shareText(t.customer.mobile, lines);
 }
 
 /* ===== UPI ATM (owner, 29 Dec 2026) =====
@@ -14673,7 +14755,7 @@ function uaOrder() {
   if (t.state === "success") return mtHead("Payment received", "uaLeave()") + (ua.live ? '<div class="ua-give"><i class="ti ti-circle-check" aria-hidden="true"></i><span>Give cash now</span><b>' + netMoney(t.amount) + "</b></div>" : "")
     + '<div class="card po-card">' + (ua.live ? "" : top("circle-check", "#15803D", "Payment received")) + '<div class="po-sum" style="margin:0">' + who + more + mtSumRow("Added to DMR Wallet", formatMoney(t.wallet_credit), "tot") + "</div></div>"
     + (ua.live ? "" : '<div class="mt-warn"><b>Give the cash only once.</b> If this customer already took ' + netMoney(t.amount) + ", do not give it again.</div>")
-    + "<div>" + mtBtn("ua-share", '<i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Share receipt', "uaShare()") + '<div style="height:8px"></div>' + fresh + "</div>";
+    + "<div>" + shareButtons("ua-share", "uaShare") + '<div style="height:8px"></div>' + fresh + "</div>";
   if (t.state === "failed") return mtHead("Payment failed", "uaLeave()") + '<div class="card po-card">' + top("circle-x", "#B91C1C", "Payment not received") + '<div class="po-sum" style="margin:0">' + who + row("Reason", t.message) + more + mtSumRow("Added to DMR Wallet", formatMoney(0)) + "</div></div>"
     + '<div class="mt-warn"><b>Do not give cash.</b> If money was cut from the customer\'s account, ask the customer to contact their bank or UPI app.</div><div>' + mtBtn("ua-again", "Try again", "uaLeave(true)") + "</div>";
   return mtHead("Under checking", "uaLeave()") + '<div class="card po-card">' + top("alert-triangle", "#B45309", "QuickPay is checking this") + '<div class="po-sum" style="margin:0">' + who + more + row("Added to DMR Wallet", "Not yet") + "</div></div>"
@@ -14723,12 +14805,15 @@ async function uaPoll() {
   if (ua.view === "order" || ua.list.some(uaOpen)) uaPoll.t = setTimeout(uaPoll, uaWait());
 }
 // The customer's copy: never shows the retailer's earning or wallet
-function uaShare() {
-  const t = state.ua.order, lines = ["QuickPay - Cash withdrawal (UPI ATM)", "", "Cash given: " + formatMoney(t.amount)];
+function uaShare(asText) {
+  const t = state.ua.order;
+  if (t.state !== "success") return;
+  if (!asText) return shareReceiptPicture({ title: "UPI ATM", status: "Cash given", amount: t.amount, no: t.name, shop: state.retailerName, rows: [["Bank ref (RRN)", t.rrn], ["Withdrawal No.", t.name], ["Date", shareWhen(t.date)]] });
+  const lines = ["QuickPay - Cash withdrawal (UPI ATM)", "", "Cash given: " + formatMoney(t.amount)];
   if (t.rrn) lines.push("Bank ref (RRN): " + t.rrn);
   lines.push("Withdrawal No.: " + t.name, "Time: " + poWhen(t.date));
   if (state.retailerName) lines.push("", "Shop: " + state.retailerName);
-  window.open("https://wa.me/91" + t.customer_mobile + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+  shareText(t.customer_mobile, lines);
 }
 
 async function loadNetworkScreen() {
