@@ -5195,7 +5195,7 @@ body.qp-locked{overflow:hidden;}
               <li><span class="k">Build date</span><span class="v" id="settings-about-build">30 Jul 2026</span></li>
               <li id="settings-about-role-row"><span class="k">Signed-in role</span><span class="v" id="settings-about-role">—</span></li>
               <li id="settings-about-partner-row"><span class="k">Partner ID</span><span class="v" id="settings-about-partner">—</span></li>
-              <li><span class="k">Privacy Policy</span><span class="v"><a href="https://quickpay.qpaytest.fun/privacy" target="_blank" rel="noopener">View</a></span></li>
+              <li><span class="k">Privacy Policy</span><span class="v"><a href="https://vanddfintech.com/privacy" target="_blank" rel="noopener">View</a></span></li>
               <li><span class="k">Terms</span><span class="v"><a href="#" onclick="event.preventDefault();showToast('Terms will be available soon');">View</a></span></li>
             </ul>
             <div class="settings-note">QuickPay — a product of V AND D FINTECH SERVISES · GSTIN 27AOVPP4832N1ZZ</div>
@@ -11813,22 +11813,7 @@ function cancelUpiPay() {
   hideUpiSheet();
   dismissUpiBanner();
 }
-// ICICI UPI collection via native intent: build the upi:// deep link so the
-// phone shows the GPay/PhonePe app chooser (no QR scan). Money lands in the
-// shared merchant (qkpay@icici) tagged with this retailer's account, and the
-// backend bridge credits the Main wallet. Status = wallet balance increase.
-var UPI_MERCHANT_VPA = "qkpay@icici";
-var UPI_MERCHANT_NAME = "Prasad Cellular";
-var UPI_MERCHANT_MCC = "5411";
 var UPI_ACCOUNT_PREFIX = "MNO";
-function buildUpiIntentUrl(mobile, amount) {
-  var tr = UPI_ACCOUNT_PREFIX + mobile;
-  return "upi://pay?pa=" + encodeURIComponent(UPI_MERCHANT_VPA)
-    + "&pn=" + encodeURIComponent(UPI_MERCHANT_NAME)
-    + "&tr=" + encodeURIComponent(tr)
-    + "&am=" + encodeURIComponent(String(amount))
-    + "&cu=INR&mc=" + UPI_MERCHANT_MCC;
-}
 // HDFC (V AND D FINTECH): each retailer has its own VPA = vanddfintech.<mobile
 // padded to 18 digits>@hdfcbank. The VPA itself identifies the retailer (no tr).
 var HDFC_MERCHANT_NAME = "V AND D FINTECH SERVISES SATARA";
@@ -12006,15 +11991,8 @@ function buildIciciAppLink(app, mobile, amount) {
   if (state.upi.iciciDirect && state.upi.iciciIntent) {
     // Direct Eazypay: use the server-issued refId intent's query as-is.
     q = state.upi.iciciIntent.split("?")[1] || "";
-  } else if (iciciNoFallback()) {
-    return "";   // no MNO intent any more: that money lands at Novity (3 Nov 2026)
   } else {
-    // Legacy MNO intent (fallback).
-    q = "pa=" + encodeURIComponent(UPI_MERCHANT_VPA)
-      + "&pn=" + encodeURIComponent(UPI_MERCHANT_NAME)
-      + "&tr=" + encodeURIComponent(UPI_ACCOUNT_PREFIX + mobile)
-      + "&am=" + encodeURIComponent(String(amount))
-      + "&cu=INR&mc=" + UPI_MERCHANT_MCC;
+    return "";   // no MNO intent any more: that money lands at Novity (3 Nov 2026)
   }
   if (app === "all") return "upi://pay?" + q;
   var pkg = upiAppPackage(app);
