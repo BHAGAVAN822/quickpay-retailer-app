@@ -17954,14 +17954,13 @@ async function billCancel(id) {
 })();
 
 /* =========================================================================
-   ANDROID BACK BUTTON (owner, 26 Oct 2026)
-   Back closes an open sheet first; on any other screen it goes to the home
-   screen (Dashboard / DT-MD Home); on the home screen it leaves the app.
-   One "guard" history entry exists only while back must NOT leave the app.
-   Never closed by back: the forced password change, the UPI payment sheet,
-   the app lock (back there leaves the app).
+   ANDROID BACK BUTTON: one step back (owner, 31 Dec 2026; before that it went straight Home)
+   1. money is on its way: stay    2. close the open sheet    3. the step before, inside this screen
+   4. the screen this one was opened from; from the bottom bar or the menu: Home
+   5. Home: "Press Back again to exit"
+   Chrome skips history entries made without a touch, so spare entries are made at every tap and each Back uses up one.
    ========================================================================= */
-const BACK = { ignore: 0, at: 0 };
+const BACK = { n: (history.state && history.state.qpN) || 0, leaving: false, going: false, menu: false, stack: [], tab: "" }, BACK_SPARE = 8;
 function homeScreenName() { return (typeof isChannelRole === "function" && isChannelRole()) ? "nethome" : "dashboard"; }
 function currentScreenName() {
   const el = document.querySelector("#app-shell .screen:not(.hidden)");
@@ -17971,13 +17970,14 @@ function isShown(el) { return !!el && !el.hidden && el.style.display !== "none";
 function topOverlayCloser() {
   const pf = document.getElementById("pw-force");
   if (pf && isShown(pf) && pf.classList.contains("show")) return "block";
-  const upi = document.getElementById("upi-sheet-backdrop");
-  if (isShown(upi)) return "block";
+  if (isShown(document.getElementById("upi-sheet-backdrop"))) return backInAddMoney;
   const sheets = Array.from(document.querySelectorAll(".op-sheet-backdrop.show")).filter((el) => isShown(el) && el.id !== "pw-force");
   if (sheets.length) {
     const sh = sheets[sheets.length - 1], btn = sh.querySelector(".op-sheet-close");
     return function () { if (btn) btn.click(); else { sh.classList.remove("show"); sh.setAttribute("hidden", ""); } };
   }
+  const nudge = document.getElementById("kyc-nudge") || document.getElementById("google-nudge");
+  if (nudge) return nudge.id === "kyc-nudge" ? closeKycNudge : closeGoogleNudge;
   const rcm = document.getElementById("rc-modal-backdrop");
   if (isShown(rcm) && typeof closeRcModal === "function") return closeRcModal;
   const notif = document.getElementById("notif-sheet");
@@ -17991,35 +17991,83 @@ function topOverlayCloser() {
   if (hc && !hc.hidden && typeof window.closeHelpChat === "function") return window.closeHelpChat;
   return null;
 }
-function backNeedsGuard() {
-  if (!state.token || (typeof LOCK !== "undefined" && LOCK.mode)) return false;
-  const shell = document.getElementById("app-shell");
-  if (!shell || !shell.classList.contains("active")) return false;
-  return currentScreenName() !== homeScreenName() || !!topOverlayCloser();
+// Amount and app list can be left freely. Once a payment is started, ask first.
+function backInAddMoney() {
+  const on = (id) => { const el = document.getElementById(id); return !!el && el.style.display !== "none"; };
+  if (upiStartBusy) return showToast("Please wait.");
+  if (on("upi-step-apps")) return upiAppsBack();
+  if (!on("upi-step-redirect") && !on("upi-step-waiting")) return closeUpiSheet();
+  if (confirm("Close this payment? If you have already paid, do not pay again. Check your wallet first.")) closeUpiSheet();
 }
-function syncBackGuard() {
-  // Our own step back is still on its way: a second one would leave the app (29 Dec 2026). After 3 s it is taken as done.
-  if (BACK.ignore && Date.now() - BACK.at < 3000) return;
-  BACK.ignore = 0;
-  const has = !!(history.state && history.state.qpGuard);
-  if (backNeedsGuard()) { if (!has) history.pushState({ qpGuard: 1 }, ""); }
-  else if (has) { BACK.ignore = 1; BACK.at = Date.now(); history.back(); }
+// A request is without its answer. Leaving now looks like "not done", and the shop sends the money again.
+function backMustWait() {
+  if (rcSubmitting || commTransferSubmitting) return true;
+  const sheets = document.querySelectorAll(".op-sheet-backdrop.show:not([hidden])");
+  const box = sheets.length ? sheets[sheets.length - 1] : document.querySelector("#app-shell .screen:not(.hidden)");
+  return !!box && Array.from(box.querySelectorAll("button:disabled")).some((b) => b.offsetParent && /^(Sending|Paying|Submitting|Processing|Checking|Saving|Moving|Transferring|Creating)\b/i.test(b.textContent.trim()));
+}
+// The step before, inside this screen. null = this screen has none.
+function backInScreen(name) {
+  const scr = document.getElementById("screen-" + name), arrow = scr && scr.querySelector(".mt-back");
+  if (arrow && arrow.offsetParent) return () => arrow.click();   // the same as the arrow on the page
+  if (name === "wallet" && document.getElementById("fund-form-card").classList.contains("show")) return toggleFundForm;
+  if (name === "support" && document.getElementById("support-ticket-form").classList.contains("show")) return () => toggleSupportTicketForm(false);
+  if (name === "settings" && state.settings && state.settings.tab !== BACK.tab && state.settings.tab !== "profile") return () => setSettingsTab("profile");
+  return null;
+}
+function backStep() {
+  const shell = document.getElementById("app-shell");
+  if (!state.token || LOCK.mode || !shell.classList.contains("active")) return backLeave();
+  if (backMustWait()) return showToast("Please wait. This is not finished yet.");
+  const close = topOverlayCloser();
+  if (close === "block") return;
+  if (close) return close();
+  const now = currentScreenName(), inner = backInScreen(now);
+  if (inner) return inner();
+  if (now === homeScreenName()) return backLeave();
+  const to = BACK.stack.pop() || { screen: homeScreenName() };
+  BACK.going = true;
+  try { goTo(to.screen, to.opts); } finally { BACK.going = false; }
+}
+function backLeave() {
+  showToast("Press Back again to exit", "info", 2500);
+  if (BACK.n > 0) { BACK.leaving = true; history.go(-BACK.n); }   // no spare entry is left: the next Back leaves. A tap makes them again.
+}
+function backSpare() {
+  let n = (history.state && history.state.qpN) || 0;
+  while (n < BACK_SPARE) history.pushState({ qpN: ++n }, "");
+  BACK.n = n;
 }
 window.addEventListener("popstate", function () {
-  if (BACK.ignore) { BACK.ignore = 0; syncBackGuard(); return; }
-  const close = topOverlayCloser();
-  if (close === "block") { history.pushState({ qpGuard: 1 }, ""); return; }
-  if (close) { close(); setTimeout(syncBackGuard, 60); return; }
-  if (state.token && currentScreenName() && currentScreenName() !== homeScreenName()) {
-    goTo(homeScreenName());
-  }
+  const n = (history.state && history.state.qpN) || 0, forward = n > BACK.n;
+  BACK.n = n;
+  if (BACK.leaving) { BACK.leaving = false; return; }
+  if (forward) return;
+  backStep();
+  if (!BACK.n && !BACK.leaving && currentScreenName() !== homeScreenName()) backSpare();   // many Backs without one tap
 });
+document.addEventListener("click", function (e) {
+  if (!e.isTrusted) return;
+  backSpare();
+  BACK.menu = !!(e.target.closest && e.target.closest("[data-nav]"));
+  setTimeout(function () { BACK.menu = false; }, 0);
+}, true);
+document.addEventListener("keydown", function (e) { if (e.isTrusted && e.key !== "Alt" && !e.altKey && !e.metaKey) backSpare(); }, true);   // Alt + Left is Back itself on a computer
 (function () {
   const realGoTo = goTo;
-  goTo = function () { const r = realGoTo.apply(this, arguments); setTimeout(syncBackGuard, 0); return r; };
-  let t = null;
-  new MutationObserver(function () { clearTimeout(t); t = setTimeout(syncBackGuard, 80); })
-    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class", "hidden", "style"] });
+  goTo = function (screen) {
+    const from = currentScreenName(), opts = from === "recharge" ? { serviceType: state.rc.serviceType } : undefined, menu = BACK.menu;
+    const r = realGoTo.apply(this, arguments), to = currentScreenName(), st = BACK.stack;
+    if (screen === "login" || to === homeScreenName()) st.length = 0;
+    else if (menu) st.length = 0;
+    else if (!BACK.going && from && from !== to) {
+      const old = st.findIndex((x) => x.screen === to);   // never round in circles
+      if (old >= 0) st.length = old;
+      else if (from !== homeScreenName()) st.push({ screen: from, opts: opts });
+    }
+    if (to === "settings" && from !== to) setTimeout(function () { BACK.tab = (state.settings && state.settings.tab) || "profile"; }, 0);
+    return r;
+  };
 })();
 /* home screens: hide the topbar balance pill */
 (function () {
