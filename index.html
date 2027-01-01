@@ -1477,7 +1477,7 @@ a:focus:not(:focus-visible),
 .mt-warn{background:#FEF3C7;color:#78350F;border-radius:8px;padding:10px 12px;font-size:13.5px;}
 .po-st.refund_due{background:#FFEDD5;color:#9A3412;}
 .mt-sw{background:#F3E6F4;color:#4F1D52;border-radius:10px;padding:11px 13px;font-size:13.5px;}.mt-sw b{display:block;font-size:14.5px;}.mt-sw .btn{margin-top:10px;}
-.mt-bank{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--color-border-default);border-radius:10px;padding:10px 12px;margin-top:10px;}.mt-bank b,.mt-bank small{display:block;}.mt-bank small{color:var(--color-text-secondary);}.mt-bank.on{border:2px solid var(--dmr);}.mt-bank .po-st{flex:none;}.mt-pick{width:100%;background:var(--color-bg-surface,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px;}.mt-pick>span:not(.po-st){flex:1;min-width:0;}.mt-pick .ti{font-size:22px;color:var(--dmr);flex:none;}.mt-pick:disabled{opacity:.65;}.mt-off{margin-top:16px;color:var(--color-text-secondary);}.mt-off .mt-bank{border-style:dashed;}.mt-by{display:flex;justify-content:space-between;align-items:center;gap:12px;}.mt-by>span{min-width:0;}.mt-by b,.mt-by small{display:block;}.mt-by small{color:var(--color-text-secondary);}.mt-by .btn{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--dmr);border-color:var(--dmr);}.op-sheet-list.mt-banks-list{padding:4px 20px 24px;}
+.mt-bank{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--color-border-default);border-radius:10px;padding:10px 12px;margin-top:10px;}.mt-bank b,.mt-bank small{display:block;}.mt-bank small{color:var(--color-text-secondary);}.mt-bank.on{border:2px solid var(--dmr);}.mt-bank .po-st{flex:none;}.mt-pick{width:100%;background:var(--color-bg-surface,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px;}.mt-pick>span:not(.po-st){flex:1;min-width:0;}.mt-pick .ti{font-size:22px;color:var(--dmr);flex:none;}.mt-pick:disabled{opacity:.65;}.mt-off{margin-top:16px;color:var(--color-text-secondary);}.mt-off .mt-bank{border-style:dashed;}.mt-by{display:flex;justify-content:space-between;align-items:center;gap:12px;}.mt-by>span{min-width:0;}.mt-by b,.mt-by small{display:block;}.mt-by small{color:var(--color-text-secondary);}.mt-by .btn{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--dmr);border-color:var(--dmr);}.op-sheet-list.mt-banks-list{padding:4px 20px 24px;}#mt-payees .op-sheet{height:92vh;height:92dvh;max-height:92vh;}#mt-payees .mt-banks-list{padding-bottom:45vh;}.mt-find{position:sticky;top:-4px;z-index:1;background:#fff;padding:4px 0 10px;}.mt-find .ti{position:absolute;left:14px;top:18px;font-size:20px;color:var(--color-text-secondary);}.mt-find input{width:100%;box-sizing:border-box;height:48px;padding:0 12px 0 42px;border:1px solid var(--color-border-default);border-radius:10px;font:inherit;font-size:16px;background:#fff;color:inherit;}.op-row.mt-payee{min-height:54px;padding:8px 10px;text-align:left;}.mt-payee .op-row-name{font-size:15px;}.mt-payee small{color:var(--color-text-secondary);}.mt-payee .po-st{flex:none;}.mt-choose{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--color-border-default);border-radius:10px;background:#fff;color:inherit;font:inherit;font-size:16px;text-align:left;cursor:pointer;}.mt-choose.none span{color:var(--color-text-secondary);}.mt-auto{display:flex;align-items:center;flex-wrap:wrap;gap:0 5px;font-size:13px;color:var(--color-text-secondary);}.mt-auto .po-link{margin-left:auto;}
 .mt-amt{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;}
 #mt-body .btn.block+.btn.block{margin-top:8px;}
 #mt-body .upi-chip.active,#po-body .upi-chip.active,.net-sheet-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
@@ -14079,7 +14079,6 @@ function poCheck(id) {
 /* ===== Money Transfer / DMT (owner, 29 Dec 2026) =====
    Customer's mobile -> receiver -> amount -> customer's OTP + retailer's PIN -> receipt.
    The charge comes from the server and is only shown here. No Aadhaar, OTP or PIN is kept on the phone or the server. */
-const MT_BANKS = ["State Bank of India", "Bank of Maharashtra", "Bank of Baroda", "Bank of India", "Canara Bank", "Central Bank of India", "Indian Bank", "Indian Overseas Bank", "Punjab National Bank", "UCO Bank", "Union Bank of India", "Axis Bank", "HDFC Bank", "ICICI Bank", "IDBI Bank", "IDFC FIRST Bank", "IndusInd Bank", "Kotak Mahindra Bank", "Yes Bank", "Federal Bank", "RBL Bank", "Bandhan Bank", "AU Small Finance Bank", "Airtel Payments Bank", "India Post Payments Bank", "Maharashtra Gramin Bank"];
 function mtMobile(m) { return m.slice(0, 5) + " " + m.slice(5); }
 function mtVal(id) { const el = document.getElementById(id); return el ? el.value.trim() : ""; }
 function mtRec() { const mt = state.mt; return mt.cust && mt.cust.receivers.find((r) => r.id === mt.rec); }
@@ -14156,6 +14155,7 @@ function mtRender() {
   if (!c.enabled && !["home", "result"].includes(mt.view)) mt.view = "home";
   box.innerHTML = { home: mtHome, register: mtRegister, customer: mtCustomer, add: mtAdd, send: mtSendView, result: mtResult }[mt.view]();
   if (mt.view === "send") mtSum();
+  if (mt.view === "customer" && mt.cust.state === "verified") mtPayees().catch(() => {});   // the list is there when Add receiver opens
   mtClock();
 }
 
@@ -14306,17 +14306,21 @@ function mtBanksFill(c) {
     + (off.length ? '<div class="mt-off"><small>Not available for this customer now</small>' + off.map((b) => '<div class="mt-bank"><span><b>' + escapeHtml(b.name) + "</b><small>" + mtBankText(b) + "</small></span>"
       + (mtBankTag(b) ? '<span class="po-st">' + mtBankTag(b) + "</span>" : "") + "</div>").join("") + "</div>" : "");
 }
+function mtSheetEl(id, close) {
+  let el = document.getElementById(id);
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = id; el.className = "op-sheet-backdrop"; el.hidden = true;
+  el.innerHTML = '<div class="op-sheet" role="dialog" aria-modal="true" aria-labelledby="' + id + '-title"><div class="op-sheet-grip" aria-hidden="true"></div><div class="op-sheet-head"><h3 id="' + id + '-title"></h3>'
+    + '<button type="button" class="op-sheet-close" onclick="' + close + '" aria-label="Close"><i class="ti ti-x"></i></button></div><div class="op-sheet-list mt-banks-list" id="' + id + '-list"></div></div>';
+  const shut = () => el.querySelector(".op-sheet-close").click();
+  el.addEventListener("click", (e) => { if (e.target === el) shut(); });
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+  document.body.appendChild(el);
+  return el;
+}
 function mtBanksOpen() {
-  let el = document.getElementById("mt-banks");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "mt-banks"; el.className = "op-sheet-backdrop"; el.hidden = true;
-    el.innerHTML = '<div class="op-sheet" role="dialog" aria-modal="true" aria-labelledby="mt-banks-title"><div class="op-sheet-grip" aria-hidden="true"></div><div class="op-sheet-head"><h3 id="mt-banks-title"></h3>'
-      + '<button type="button" class="op-sheet-close" onclick="mtBanksClose()" aria-label="Close"><i class="ti ti-x"></i></button></div><div class="op-sheet-list mt-banks-list" id="mt-banks-list"></div></div>';
-    el.addEventListener("click", (e) => { if (e.target === el) mtBanksClose(); });
-    el.addEventListener("keydown", (e) => { if (e.key === "Escape") mtBanksClose(); });
-    document.body.appendChild(el);
-  }
+  const el = mtSheetEl("mt-banks", "mtBanksClose()");
   mtBanksFill(state.mt.cust);
   el.hidden = false;
   requestAnimationFrame(() => el.classList.add("show"));
@@ -14401,35 +14405,105 @@ function mtUse(id) {
     send("mt-u-btn", "mt-u-err", mob);
   };
 }
+/* The receiver's bank: the vendor's own list, with each bank's common IFSC (owner, 1 Jan 2027). */
+const MT_PAYEE = { list: null, at: 0, ask: null };
+function mtPayees() {
+  if (MT_PAYEE.list && Date.now() - MT_PAYEE.at < 36e5) return Promise.resolve(MT_PAYEE.list);
+  MT_PAYEE.ask = MT_PAYEE.ask || mtCall("/receiver-banks").then((r) => {
+    if (!r.banks.length) throw new Error("The bank list did not come.");
+    r.banks.forEach((b) => {
+      const w = b.name.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean), few = w.filter((x) => !["OF", "THE", "AND", "LTD", "LIMITED"].includes(x)), ab = (x) => x.map((y) => y[0]).join("");
+      b.words = w; b.short = [ab(w), ab(few)];   // SBI, BOB, PNB
+    });
+    MT_PAYEE.list = r.banks; MT_PAYEE.at = Date.now();
+    return r.banks;
+  }).finally(() => { MT_PAYEE.ask = null; });
+  return MT_PAYEE.ask;
+}
+function mtPayeeFind(text) {
+  const q = text.toUpperCase().replace(/[^A-Z0-9 ]+/g, " ").trim(), list = MT_PAYEE.list || [];
+  if (!q) return list.filter((b) => b.t).sort((a, b) => a.t - b.t);
+  if (/^[A-Z]{4}0[A-Z0-9]{6}$/.test(q)) { const own = list.filter((b) => b.ifsc === q); return own.length === 1 ? own : list.filter((b) => b.p === q.slice(0, 4)).sort((a, b) => (a.t || 99) - (b.t || 99)); }
+  const parts = q.split(/\s+/), one = parts.length === 1;
+  const rank = (b) => one && b.short.includes(q) ? 0 : one && b.p.startsWith(q) ? 1 : !parts.every((x) => b.words.some((w) => w.startsWith(x))) ? 9 : b.t || b.words[0].startsWith(parts[0]) ? 2 : 3;
+  return list.map((b) => [rank(b), b]).filter((x) => x[0] < 9).sort((x, y) => x[0] - y[0] || (x[1].t || 99) - (y[1].t || 99) || (x[1].name < y[1].name ? -1 : 1)).map((x) => x[1]);
+}
+function mtPayeeRows() {
+  const box = document.getElementById("mt-payee-rows"), text = mtVal("mt-payee-q"), all = mtPayeeFind(text), on = state.mt.form.pick;
+  box.innerHTML = '<p class="hint" style="margin:0 0 4px">' + (text ? all.length ? all.length + (all.length === 1 ? " bank" : " banks") + " found" : "No bank found. Check the spelling, or type the first 4 letters of the IFSC." : "Usual banks. Type a name to find the others.") + "</p>"
+    + all.slice(0, 50).map((b) => '<button type="button" class="op-row mt-payee' + (on && on.id === b.id ? " active" : "") + '" onclick="mtPayeePick(' + Number(b.id) + ')"><span class="op-row-text"><span class="op-row-name">' + escapeHtml(b.name) + "</span><small>" + escapeHtml(b.p) + "</small></span>"
+      + (b.d ? '<span class="po-st">Bank is down now</span>' : "") + "</button>").join("") + (all.length > 50 ? '<p class="hint">Type more letters to see fewer banks.</p>' : "");
+}
+async function mtPayeeOpen() {
+  const el = mtSheetEl("mt-payees", "mtPayeeClose()"), box = document.getElementById("mt-payees-list"), here = mtHere();
+  document.getElementById("mt-payees-title").textContent = "Receiver's bank";
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add("show"));
+  el.querySelector(".op-sheet-close").focus();
+  if (!MT_PAYEE.list) box.innerHTML = '<p class="hint">Getting the bank list…</p>';
+  try { await mtPayees(); } catch (e) {
+    if (here() && !el.hidden && !MT_PAYEE.list) box.innerHTML = '<div class="mt-warn"><b>The bank list did not come.</b> Check the internet and try again.</div>' + mtBtn("mt-payee-again", "Try again", "mtPayeeOpen()")
+      + '<button type="button" class="btn block" style="margin-top:8px" onclick="mtPayeeManual()">Type the bank and IFSC</button>';
+    if (!MT_PAYEE.list) return;
+  }
+  if (!here() || el.hidden) return;
+  box.innerHTML = '<div class="mt-find"><i class="ti ti-search" aria-hidden="true"></i><input id="mt-payee-q" type="search" autocomplete="off" maxlength="60" placeholder="Bank name, SBI or IFSC" aria-label="Search bank" oninput="mtPayeeRows()"></div><div id="mt-payee-rows" aria-live="polite"></div>';
+  mtPayeeRows();
+}
+function mtPayeeClose() {
+  const el = document.getElementById("mt-payees"), btn = document.getElementById("mt-r-bank");
+  el.classList.remove("show"); el.hidden = true;
+  if (btn) btn.focus({ preventScroll: true });
+}
+function mtPayeePick(id) {
+  const f = state.mt.form, q = mtVal("mt-payee-q").toUpperCase(), b = MT_PAYEE.list.find((x) => x.id === id);
+  Object.assign(f, { pick: b, bank: b.name, ifsc: /^[A-Z]{4}0[A-Z0-9]{6}$/.test(q) && q !== b.ifsc ? q : "", manual: false });   // a whole IFSC was typed: it is kept
+  f.own = !!f.ifsc;
+  mtPayeeShow(); mtPayeeClose();
+}
+function mtPayeeManual() { Object.assign(state.mt.form, { pick: null, manual: true, bank: "", ifsc: "" }); mtPayeeShow(); mtPayeeClose(); }
+// Only this part is drawn again, so what was typed below stays
+function mtPayeeShow() { document.getElementById("mt-r-bankbox").innerHTML = mtPayeeBox(); hideFieldError("mt-err"); }
+function mtPayeeOwn(on) { const f = state.mt.form; f.own = on; f.ifsc = ""; mtPayeeShow(); const el = document.getElementById("mt-r-ifsc"); if (el) el.focus(); }
+function mtPayeeBox() {
+  const f = state.mt.form, b = f.pick, field = (hint) => mtField("mt-r-ifsc", "IFSC", 'maxlength="11" placeholder="' + escAttr((b && b.p || "SBIN") + "0001234") + '" style="text-transform:uppercase" value="' + escAttr(f.ifsc) + '"', hint);
+  if (f.manual) return mtField("mt-r-bankname", "Bank", 'maxlength="80" value="' + escAttr(f.bank) + '"') + field("") + '<button type="button" class="po-link" onclick="mtPayeeOpen()">Show the bank list</button>';
+  return '<div class="settings-field"><label for="mt-r-bank">Bank</label><button type="button" id="mt-r-bank" class="mt-choose' + (b ? "" : " none") + '" aria-haspopup="dialog" onclick="mtPayeeOpen()"><span>' + (b ? escapeHtml(b.name) : "Select bank") + '</span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>'
+    + (b && b.d ? '<div class="hint" style="color:var(--color-text-danger,#B42318)">This bank is down now. The money may take longer.</div>' : "")
+    + (b && !b.n && !f.own ? '<div class="mt-auto">IFSC <b>' + escapeHtml(b.ifsc) + '</b> filled automatically<button type="button" class="po-link" onclick="mtPayeeOwn(true)">Change</button></div>' : "") + "</div>"
+    + (b && b.n ? field("This bank needs the IFSC of the customer's branch.") : "")
+    + (b && !b.n && f.own ? field("From the passbook or cheque. Not sure? Use the automatic one.") + '<button type="button" class="po-link" style="margin-top:-8px" onclick="mtPayeeOwn(false)">Use ' + escapeHtml(b.ifsc) + "</button>" : "");
+}
 function mtAddOpen(id) {
   const old = state.mt.cust.receivers.find((r) => r.id === id);
-  mtGo("add", { step: null, form: { name: old ? old.name : "", bank: "", account_number: "", ifsc: "", mobile: "" }, rec: null });
+  mtGo("add", { step: null, form: { name: old ? old.name : "", pick: null, manual: false, own: false, bank: "", account_number: "", ifsc: "", mobile: "" }, rec: null });
 }
 function mtAdd() {
   const mt = state.mt, f = mt.form, v = (x) => 'value="' + escAttr(x) + '"';
   if (mt.step) return mtHead("Add receiver", f.from_receiver ? "mtGo('customer',{step:null})" : "mtGo('add',{step:null})") + '<div class="card po-card"><div class="po-to" style="margin-bottom:14px"><div><b>' + escapeHtml(f.name) + "</b><small>" + escapeHtml(f.from_receiver ? f.bank : (f.bank || f.ifsc) + " · " + f.account_number) + "</small></div></div>"
     + mtOtpField(mt.cust.mobile, "mtAddOtp()") + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Save receiver", "mtAddDone()") + "</div>";
-  return mtHead("Add receiver", "mtGo('customer')") + '<div class="card po-card">' + mtField("mt-r-name", "Account holder's name", 'maxlength="80" ' + v(f.name))
-    + mtField("mt-r-bank", "Bank", 'maxlength="80" list="mt-banks" ' + v(f.bank)) + '<datalist id="mt-banks">' + MT_BANKS.map((b) => '<option value="' + b + '">').join("") + "</datalist>"
+  return mtHead("Add receiver", "mtGo('customer')") + '<div class="card po-card"><div id="mt-r-bankbox">' + mtPayeeBox() + "</div>"
     + mtField("mt-r-ac", "Account number", 'inputmode="numeric" maxlength="20" ' + v(f.account_number)) + mtField("mt-r-ac2", "Account number again", 'inputmode="numeric" maxlength="20" ' + v(f.account_number))
-    + mtField("mt-r-ifsc", "IFSC", 'maxlength="11" placeholder="SBIN0001234" style="text-transform:uppercase" ' + v(f.ifsc))
+    + mtField("mt-r-name", "Account holder's name", 'maxlength="80" ' + v(f.name))
     + mtField("mt-r-mob", "Receiver's mobile number", 'inputmode="numeric" maxlength="10" ' + v(f.mobile))
     + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Send OTP to customer", "mtAddOtp()") + "</div>";
 }
 function mtAddOtp() {
   const mt = state.mt;
   if (!mt.step) {
-    const f = { name: mtVal("mt-r-name"), bank: mtVal("mt-r-bank"), account_number: mtVal("mt-r-ac").replace(/\s/g, ""), ifsc: mtVal("mt-r-ifsc").toUpperCase(), mobile: mtVal("mt-r-mob").replace(/\D/g, "") };
-    if (!f.name) return showFieldError("mt-err", "Enter the account holder's name.");
-    if (!f.bank) return showFieldError("mt-err", "Choose the bank.");
+    const old = mt.form, b = old.pick, typed = mtVal("mt-r-ifsc").toUpperCase();
+    const f = Object.assign({}, old, { name: mtVal("mt-r-name"), bank: b ? b.name : mtVal("mt-r-bankname"), account_number: mtVal("mt-r-ac").replace(/\s/g, ""), ifsc: typed, mobile: mtVal("mt-r-mob").replace(/\D/g, "") });
+    if (!f.bank) return showFieldError("mt-err", "Select the bank.");
+    if ((old.manual || old.own || b.n) && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(typed)) return showFieldError("mt-err", "Enter a valid IFSC, for example " + (b && b.p || "SBIN") + "0001234.");
     if (!/^\d{6,20}$/.test(f.account_number)) return showFieldError("mt-err", "Enter a valid bank account number.");
     if (f.account_number !== mtVal("mt-r-ac2").replace(/\s/g, "")) return showFieldError("mt-err", "The two account numbers do not match.");
-    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(f.ifsc)) return showFieldError("mt-err", "Enter a valid IFSC, for example SBIN0001234.");
+    if (!f.name) return showFieldError("mt-err", "Enter the account holder's name.");
     if (!/^[6-9]\d{9}$/.test(f.mobile)) return showFieldError("mt-err", "Enter the receiver's 10-digit mobile number.");
     mt.form = f;
   }
   mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
-    const r = await mtCall("/customers/" + mt.cust.id + "/receivers", mt.form);
+    const f = mt.form, r = await mtCall("/customers/" + mt.cust.id + "/receivers", f.from_receiver ? f
+      : Object.assign({ name: f.name, bank: f.bank, account_number: f.account_number, ifsc: f.ifsc, mobile: f.mobile }, f.pick ? { bank_id: f.pick.id } : {}));
     if (!here()) return;
     if (r.step.done) return mtAdded(null, r.receiver);
     mtGo("add", { step: mtStep(r.step), rec: r.receiver.id });
