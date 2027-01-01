@@ -16467,14 +16467,16 @@ function renderKyc() {
 const CAP_WAY = { face: ["Face", "Uses this phone's camera and the Aadhaar FaceRD app", "ti-face-id"], finger: ["Fingerprint", "Needs a fingerprint device connected to this phone", "ti-fingerprint"] };
 state.cap = null;
 function capAndroid() { return /Android/i.test(navigator.userAgent || ""); }
+function capErr(purpose) { return purpose === "dmt_shop" ? "cap-err-dmt" : "cap-err"; }
 function capButtons(purpose, id, ways) {
   return ways.map((w) => CAP_WAY[w] ? '<button type="button" class="btn block cap-way" onclick="capStart(\'' + purpose + "'," + Number(id) + ",'" + w + '\')"><i class="ti ' + CAP_WAY[w][2] + '" aria-hidden="true"></i><span><b>'
-    + CAP_WAY[w][0] + "</b><small>" + CAP_WAY[w][1] + "</small></span></button>" : "").join("") + '<div class="field-error" id="cap-err" role="alert"></div>';
+    + CAP_WAY[w][0] + "</b><small>" + CAP_WAY[w][1] + "</small></span></button>" : "").join("") + '<div class="field-error" id="' + capErr(purpose) + '" role="alert"></div>';
 }
 async function capStart(purpose, id, way) {
   if (state.cap && state.cap.busy) return;
-  hideFieldError("cap-err");
-  if (!capAndroid()) return showFieldError("cap-err", "Open QuickPay on an Android phone for this check. It does not work on an iPhone or a computer.");
+  const err = capErr(purpose);
+  hideFieldError(err);
+  if (!capAndroid()) return showFieldError(err, "Open QuickPay on an Android phone for this check. It does not work on an iPhone or a computer.");
   const who = state.token, cap = state.cap = { busy: true, purpose: purpose, custId: id };
   document.querySelectorAll(".cap-way").forEach((b) => { b.disabled = true; });
   try {
@@ -16487,7 +16489,7 @@ async function capStart(purpose, id, way) {
     capSheet("Start the check", "Tap the button below. When it is finished, come back here. The result shows by itself.", '<a class="btn primary block dmr" id="cap-open" href="' + escAttr(cap.link) + '" onclick="capOpen();return false">Open the check</a>' + capInstall(r.android_package, way));
     capLook(cap, 4000);
     // Not opened by itself: without a tap Chrome refuses it and takes the fallback, so an installed app was downloaded again (1 Jan 2027).
-  } catch (e) { if (state.token === who) { state.cap = null; if (purpose === "outlet" && e.refused) await loadKyc(); if (state.token === who) showFieldError(document.getElementById("cap-err") ? "cap-err" : "bank-otp-err", e.message); } }
+  } catch (e) { if (state.token === who) { state.cap = null; if (purpose !== "customer" && e.refused) await loadKyc(); if (state.token === who) showFieldError(document.getElementById(err) ? err : purpose === "dmt_shop" ? "bank-otp-err-" + id : "bank-otp-err", e.message); } }
   finally { cap.busy = false; document.querySelectorAll(".cap-way").forEach((b) => { b.disabled = false; }); }
 }
 // The number goes as an extra to our own app only (the package is named). It is not in the link on the page, nor in the address Android writes down.
@@ -16531,7 +16533,7 @@ async function capCheck(cap) {
   else capSheet(st === "failed" ? "Not accepted" : st === "unclear" || st === "sending" ? "Not confirmed yet" : "Not completed",
     st === "failed" ? r.capture.message || "The bank service did not accept it. Please try again."
       : st === "unclear" || st === "sending" ? "The bank service did not confirm it. Check the status again after some time." : "The time for this check is over. Please start it again.");
-  if (cap.purpose === "outlet") { await loadKyc(); if (state.token === who && currentScreenName() === "cashout") uaRegCheck(); }
+  if (cap.purpose !== "customer") { await loadKyc(); if (state.token === who && cap.purpose === "outlet" && currentScreenName() === "cashout") uaRegCheck(); }
   else if (r && r.customer && state.mt && state.mt.cust && state.mt.cust.id === r.customer.id && state.mt.view === "customer") mtGo("customer", { cust: r.customer });
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.cap && state.cap.id) capLook(state.cap, 300); });
@@ -16554,33 +16556,35 @@ function renderKycServices() {
   box.innerHTML = !list.length ? "" : '<div class="kyc-svc"><b>Services on this KYC</b>' + list.map((x) => {
     const tag = x.state !== "new" ? '<span class="po-st' + (x.state === "approved" ? " success" : "") + '">' + (KYC_SVC[x.state] || "Being checked") + "</span>"
       : ok ? '<button type="button" class="btn sm dmr" id="kyc-svc-on-' + escAttr(x.key) + '" onclick="kycSvcOpen(\'' + escAttr(x.key) + '\')">Switch on</button>' : '<span class="po-st">After KYC approval</span>';
-    const otp = x.state === "kyc" && x.bank_otp;
-    const note = otp ? "" : x.state === "kyc" && (x.capture || []).length ? "One step left: the shop owner's " + (x.capture.includes("face") ? "face or fingerprint" : "fingerprint") + ", matched with Aadhaar." : x.state === "kyc" ? "Your details are sent. QuickPay will tell you how to complete the fingerprint or face check." : x.state === "unclear" ? "The bank service did not confirm it. QuickPay is checking." : x.message;
+    const dmt = !!x.bank, ways = (dmt ? x.dmt_capture : x.capture) || [], otp = x.state === "kyc" && (dmt ? x.dmt_otp : x.bank_otp);
+    const note = otp ? "" : x.state === "kyc" && ways.length ? "One step left: the shop owner's " + (ways.includes("face") ? "face or fingerprint" : "fingerprint") + ", matched with Aadhaar." : x.state === "kyc" ? "Your details are sent. QuickPay will tell you how to complete the fingerprint or face check." : x.state === "unclear" ? "The bank service did not confirm it. QuickPay is checking." : x.message;
     return '<div class="mt-rec"><span><b>' + escapeHtml(x.name) + "</b></span>" + tag + "</div>" + (note ? '<div class="hint" style="margin:0 0 6px">' + escapeHtml(note) + "</div>" : "")
-      + (otp ? bankOtpHtml(otp) : x.state === "kyc" && (x.capture || []).length ? capButtons("outlet", 0, x.capture) : "");
+      + (otp ? bankOtpHtml(otp, x.bank) : x.state === "kyc" && ways.length ? capButtons(dmt ? "dmt_shop" : "outlet", x.bank || 0, ways) : "");
   }).join("") + '<div id="kyc-svc-slot"></div></div>';
 }
 /* The bank's OTP before the fingerprint (NKPAYS Partner API 3.2a). The OTP goes to the mobile number of the owner's Aadhaar. */
-function bankOtpHtml(o) {
-  const sent = o.seconds > 0;
-  return '<div id="bank-otp" oninput="hideFieldError(\'bank-otp-err\')"><p class="hint" style="margin:0 0 10px">' + (sent ? "Enter the OTP within 3 minutes. It is sent to the mobile number of the owner's Aadhaar."
+// bank = a Money Transfer bank that wants the shop registered first (NSDL, 1 Jan 2027); without it the OTP is for UPI ATM.
+function bankOtpHtml(o, bank) {
+  const sent = o.seconds > 0, n = bank ? "-" + Number(bank) : "", arg = "," + (Number(bank) || 0) + ")";
+  return '<div id="bank-otp' + n + '" oninput="hideFieldError(\'bank-otp-err' + n + '\')"><p class="hint" style="margin:0 0 10px">' + (sent ? "Enter the OTP within 3 minutes. It is sent to the mobile number of the owner's Aadhaar."
+    : bank ? "The bank wants to confirm the shop owner once. The OTP goes to the mobile number of the owner's Aadhaar, so keep that phone with you."
     : "2 steps left. First an OTP from the bank, then the fingerprint. The OTP goes to the mobile number of the owner's Aadhaar.") + "</p>"
-    + (sent ? '<div class="settings-field"><label for="bank-otp-in">Bank OTP</label><input id="bank-otp-in" class="mt-otp" inputmode="numeric" maxlength="8" autocomplete="one-time-code"></div>' : "")
-    + '<div class="field-error" id="bank-otp-err" role="alert"></div>' + mtBtn("bank-otp-btn", sent ? "Confirm OTP" : "Send OTP", "bankOtp(" + sent + ")")
-    + (sent ? '<button type="button" class="btn block" id="bank-otp-new" style="margin-top:8px" onclick="bankOtp(false)">Send a new OTP</button>' : "") + "</div>";
+    + (sent ? '<div class="settings-field"><label for="bank-otp-in' + n + '">Bank OTP</label><input id="bank-otp-in' + n + '" class="mt-otp" inputmode="numeric" maxlength="8" autocomplete="one-time-code"></div>' : "")
+    + '<div class="field-error" id="bank-otp-err' + n + '" role="alert"></div>' + mtBtn("bank-otp-btn" + n, sent ? "Confirm OTP" : "Send OTP", "bankOtp(" + sent + arg)
+    + (sent ? '<button type="button" class="btn block" id="bank-otp-new' + n + '" style="margin-top:8px" onclick="bankOtp(false' + arg + '">Send a new OTP</button>' : "") + "</div>";
 }
-async function bankOtp(confirm) {
-  const btn = document.getElementById("bank-otp-btn"), more = document.getElementById("bank-otp-new"), who = state.token, body = {};
+async function bankOtp(confirm, bank) {
+  const n = bank ? "-" + bank : "", err = "bank-otp-err" + n, btn = document.getElementById("bank-otp-btn" + n), more = document.getElementById("bank-otp-new" + n), who = state.token, body = bank ? { bank: bank } : {};
   if (!btn || btn.disabled) return;
-  if (confirm) { body.otp = mtVal("bank-otp-in").replace(/\s/g, ""); if (!/^\d{4,8}$/.test(body.otp)) return showFieldError("bank-otp-err", "Enter the OTP from the SMS."); }
-  hideFieldError("bank-otp-err"); btn.disabled = true; if (more) more.disabled = true; btn.textContent = "Please wait…";
+  if (confirm) { body.otp = mtVal("bank-otp-in" + n).replace(/\s/g, ""); if (!/^\d{4,8}$/.test(body.otp)) return showFieldError(err, "Enter the OTP from the SMS."); }
+  hideFieldError(err); btn.disabled = true; if (more) more.disabled = true; btn.textContent = "Please wait…";
   let bad = "";
   try { await finCall("/api/kyc-capture/bank-otp", body); if (state.token === who) showToast(confirm ? "The OTP is accepted." : "OTP sent.", "success"); } catch (e) { bad = e.message; }
   if (state.token !== who) return;
   await loadKyc();
   if (state.token !== who) return;
-  if (document.getElementById("bank-otp-btn") === btn) { btn.disabled = false; if (more) more.disabled = false; btn.textContent = confirm ? "Confirm OTP" : "Send OTP"; }   // no internet: the old box is still there
-  if (bad) showFieldError("bank-otp-err", bad);
+  if (document.getElementById("bank-otp-btn" + n) === btn) { btn.disabled = false; if (more) more.disabled = false; btn.textContent = confirm ? "Confirm OTP" : "Send OTP"; }   // no internet: the old box is still there
+  if (bad) showFieldError(err, bad);
 }
 function kycSvcOpen(key) {
   const x = kycSvc(key), d = state.kyc.details; if (!x) return;
