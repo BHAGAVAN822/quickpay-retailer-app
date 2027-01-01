@@ -1477,6 +1477,7 @@ a:focus:not(:focus-visible),
 #mt-body .btn.block+.btn.block{margin-top:8px;}
 #mt-body .upi-chip.active,#po-body .upi-chip.active,.net-sheet-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
 /* UPI ATM (owner, 29 Dec 2026): same purple DMR look; green only for "give cash" */
+#dash-qa-grid.seven>*:nth-child(7){grid-column:1/-1;}
 #screen-dashboard #dash-qa-grid.six{grid-template-columns:repeat(3,minmax(0,1fr)) !important;}
 .ua-bar{height:8px;border-radius:999px;background:var(--dmr-soft);overflow:hidden;margin:0 0 6px;}.ua-bar i{display:block;height:100%;background:var(--dmr);}
 .ua-mid{text-align:center;}#ua-qr{display:flex;justify-content:center;margin:12px 0 10px;}#ua-qr img,#ua-qr canvas{max-width:100%;padding:8px;background:#fff;}
@@ -6626,12 +6627,15 @@ function renderQuickActions() {
     sub: "Pay electricity bill", soon: false,
     icon: "ti ti-bolt", tone: "tone-amber",
     onclick: "openService('electricity')" });
+  // A service this shop does not have yet opens its price (owner, 1 Jan 2027). The admin's "Show in App" decides.
+  const finTile = (key, on, t) => { if (on) tiles.push(t); else if (svOffer(key)) tiles.push(Object.assign(t, { onclick: "svGo('" + key + "')" })); };
   if (payoutOn()) tiles.push({ label: "Express Payout", short: "Payout", sub: "Send to bank or UPI", icon: "ti ti-building-bank", tone: "tone-dmr", onclick: "goTo('payout')" });
-  if (dmtOn()) tiles.push({ label: "Money Transfer", short: "Transfer", sub: "Cash to any bank account", icon: "ti ti-cash-banknote", tone: "tone-dmr", onclick: "goTo('dmt')" });
-  if (cashoutOn()) tiles.push({ label: "UPI ATM", sub: "Customer scans, you give cash", icon: "ti ti-qrcode", tone: "tone-dmr", onclick: "goTo('cashout')" });
-  grid.classList.toggle("four", tiles.length === 4); grid.classList.toggle("five", tiles.length === 5); grid.classList.toggle("six", tiles.length === 6);
+  finTile("dmt", dmtOn(), { label: "Money Transfer", short: "Transfer", sub: "Cash to any bank account", icon: "ti ti-cash-banknote", tone: "tone-dmr", onclick: "goTo('dmt')" });
+  finTile("cashout", cashoutOn(), { label: "UPI ATM", sub: "Customer scans, you give cash", icon: "ti ti-qrcode", tone: "tone-dmr", onclick: "goTo('cashout')" });
+  finTile("aeps", false, { label: "AEPS", sub: "Cash by Aadhaar and finger", icon: "ti ti-fingerprint", tone: "tone-dmr" });
+  grid.classList.toggle("four", tiles.length === 4); grid.classList.toggle("five", tiles.length === 5); grid.classList.toggle("six", tiles.length >= 6); grid.classList.toggle("seven", tiles.length === 7);
 
-  grid.innerHTML = tiles.slice(0, 6).map((t) => {
+  grid.innerHTML = tiles.slice(0, 7).map((t) => {
     const sub = '<div class="qa-sub">' + escapeHtml(t.sub || "") + "</div>" + (t.badge || "");
     const info = '<div class="qa-info"><div class="qa-label"><span class="qa-l-full">' + escapeHtml(t.label)
       + '</span><span class="qa-l-short">' + escapeHtml(t.short || t.label) + "</span></div>" + sub + "</div>";
@@ -13716,7 +13720,7 @@ async function dmrLoad() {
       on = finAny({ conf: conf, dmt: dmt, ua: ua, sv: sv });
     }
     if (state.token !== token) return;   // another account logged in meanwhile
-    state.dmr = { on: on, conf: conf, dmt: dmt, ua: ua, sv: sv, offAt: !on && conf && dmt && ua && sv && !(sv.items || []).length ? Date.now() : 0 };
+    state.dmr = { on: on, conf: conf, dmt: dmt, ua: ua, sv: sv, offAt: !on && conf && dmt && ua && sv && !(sv.items || []).some((x) => x.state !== "soon") ? Date.now() : 0 };
   } catch (e) { return; }
   renderQuickActions(); renderWalletSummary(); svRenderEntry();
 }
@@ -13731,6 +13735,8 @@ const SV_SCREEN = { dmt: "Money Transfer", cashout: "UPI ATM" };
 function svItems() { return isChannelRole() || isApiUser() ? [] : ((state.dmr.sv && state.dmr.sv.items) || []); }
 function svItem(key) { return svItems().find((x) => x.key === key); }
 function svPast(key) { const x = svItem(key); return !!x && x.state === "ended"; }
+function svOffer(key) { const x = svItem(key); return !!x && ["soon", "not_active"].includes(x.state); }
+function svGo(key) { state.svWant = key; goTo("services"); }   // from a Home button straight to this service
 function svDate(d) { return d ? new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : ""; }
 function svDays(n) { return n <= 0 ? "Today is the last day." : n + (n === 1 ? " day left." : " days left."); }
 function svRenderEntry() {
@@ -13747,9 +13753,10 @@ function svRenderEntry() {
 function svTake(data) { state.dmr = Object.assign({}, state.dmr, { sv: data }); state.dmr.on = finAny(state.dmr); svRenderEntry(); }
 async function loadServicesScreen() {
   if (state.sv && state.sv.busy) { svRender(); return; }   // a payment is still without an answer: stay on it
-  const sv = state.sv = { view: "list", key: "", receipt: null, busy: false, refs: {}, afterPin: false };
+  const want = svItem(state.svWant) ? state.svWant : ""; state.svWant = "";
+  const sv = state.sv = { view: want ? "detail" : "list", key: want, home: !!want, receipt: null, busy: false, refs: {}, afterPin: false };
   document.getElementById("sv-body").innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
-  try { const data = await finCall("/api/service-store"); if (state.sv !== sv) return; svTake(data); svRender(); }
+  try { const data = await finCall("/api/service-store"); if (state.sv !== sv) return; svTake(data); if (!svItem(sv.key)) sv.view = "list"; svRender(); }
   catch (e) {
     if (state.sv !== sv) return;
     document.getElementById("sv-body").innerHTML = '<div class="card po-card"><p>' + escapeHtml(e.message) + '</p><button type="button" class="btn block" onclick="loadServicesScreen()">Try again</button></div>';
@@ -13774,6 +13781,7 @@ function svCard(x) {
   const buy = x.can_buy && x.state !== "active";
   if (buy) foot += '<div class="sv-top">' + svPrice(x) + '<button type="button" class="btn primary dmr" id="sv-get-' + x.key + '" onclick="svOpen(\'detail\',\'' + x.key + "')\">" + (x.renew ? "Renew" : "Activate") + "</button></div>";
   else if (["active", "waiting"].includes(x.state) && SV_SCREEN[x.key]) foot += '<button type="button" class="btn block" onclick="goTo(\'' + x.key + "')\">Open " + SV_SCREEN[x.key] + "</button>";
+  if (x.state === "soon") foot += '<div class="sv-top">' + (x.price ? svPrice(x) : "<span></span>") + '<button type="button" class="btn" onclick="svOpen(\'detail\',\'' + x.key + "')\">See details</button></div>";
   if (x.state === "active" && x.can_buy) foot += '<button type="button" class="po-link" onclick="svOpen(\'detail\',\'' + x.key + "')\">Renew early</button>";
   if (x.state === "ended") foot += '<button type="button" class="po-link" onclick="goTo(\'' + x.key + "')\">Old entries and receipts</button>";
   return '<div class="card po-card sv-card"><div class="sv-top"><h3>' + escapeHtml(x.name) + "</h3>" + svBadge(x) + "</div><p>" + escapeHtml(x.description) + "</p>" + foot + "</div>";
@@ -13785,14 +13793,16 @@ function svEndedCard(key) {
     + (x.can_buy ? '<button type="button" class="btn primary block dmr" onclick="goTo(\'services\')">Renew</button>' : "") + "</div>";
 }
 function svDetail() {
-  const x = svItem(state.sv.key), d = state.dmr.sv, head = mtHead(x.name, "svOpen('list')");
+  const x = svItem(state.sv.key), d = state.dmr.sv, head = mtHead(x.name, state.sv.home ? "goTo('dashboard')" : "svOpen('list')");
+  const feat = x.features.length ? '<div class="card po-card"><h3 class="mt-h">What you get</h3><ul class="sv-list">' + x.features.map((f) => "<li>" + escapeHtml(f) + "</li>").join("") + "</ul></div>" : "";
+  if (!x.can_buy) return head + '<div class="card po-card sv-card"><div class="sv-top">' + (x.price ? svPrice(x) : "<h3>Price will be told soon</h3>") + svBadge(x) + "</div><p>" + escapeHtml(x.description) + "</p></div>" + feat
+    + '<div class="mt-warn">Buying is not open yet. No money is taken now.</div>';
   const facts = '<div class="card po-card"><div class="po-sum" style="margin:0">' + mtSumRow("Price", formatMoney(x.price)) + mtSumRow("Valid for", x.valid_days + " days")
     + (x.new_till ? mtSumRow("Valid till", svDate(x.new_till)) : mtSumRow("Days start", "After bank approval")) + mtSumRow("Pay from", "DMR wallet") + "</div></div>";
   if (d.kyc !== "approved") return head + '<div class="card po-card sv-card"><div class="sv-top"><h3>Complete your KYC first</h3><span class="po-st">KYC pending</span></div><p>'
     + (d.kyc === "submitted" ? "Your KYC is being checked. You can buy this service after it is approved." : "One KYC works for all services. You can buy this service after your KYC is approved.")
     + '</p><button type="button" class="btn primary block dmr" onclick="goToKyc()">Open my KYC</button></div>' + facts;
   const short = Math.round((x.price - d.wallet_balance) * 100) / 100;
-  const feat = x.features.length ? '<div class="card po-card"><h3 class="mt-h">What you get</h3><ul class="sv-list">' + x.features.map((f) => "<li>" + escapeHtml(f) + "</li>").join("") + "</ul></div>" : "";
   if (short > 0) return head + svBal() + feat + '<div class="card po-card"><h3 class="mt-h">DMR balance is low</h3><div class="po-sum">' + mtSumRow("Price", formatMoney(x.price)) + mtSumRow("You have", formatMoney(d.wallet_balance))
     + mtSumRow("Add at least", formatMoney(short), "tot") + '</div><button type="button" class="btn primary block dmr" onclick="svAskDmr(' + Math.ceil(short) + ')">Request DMR balance</button></div>';
   return head + svBal() + feat + facts + (x.refund_note ? '<div class="mt-warn">' + escapeHtml(x.refund_note) + "</div>" : "") + mtBtn("sv-next", "Continue", "svOpen('pay')");
