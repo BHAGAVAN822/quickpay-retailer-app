@@ -14157,7 +14157,7 @@ function mtRender() {
   if (!c.enabled && !["home", "result"].includes(mt.view)) mt.view = "home";
   box.innerHTML = { home: mtHome, register: mtRegister, customer: mtCustomer, add: mtAdd, send: mtSendView, result: mtResult }[mt.view]();
   if (mt.view === "send") mtSum();
-  if (mt.view === "customer" && mt.cust.state === "verified") mtPayees().catch(() => {});   // the list is there when Add receiver opens
+  if (mt.view === "customer" && mt.cust.state === "verified") mtPayees().catch(() => {});   // the list is there when Add beneficiary opens
   mtClock();
 }
 
@@ -14366,10 +14366,12 @@ function mtCustomer() {
       : '<p class="hint" style="margin:0 0 12px">The time after the last OTP is over. Enter the customer\'s mobile number again and take a new OTP.</p>' + mtBtn("mt-btn", "Start again", "mtGo('home')")) + "</div>";
   if (!ok) return html + '<div class="mt-warn"><b>This customer\'s KYC is not complete.</b> KYC is not available in QuickPay yet, so money cannot be sent for this customer.</div>';
   const old = c.old_receivers || [], first = mt.want && mt.want.rec;
-  if (old.length) html += '<div class="card po-card"><h3 class="mt-h" style="margin-bottom:2px">Receivers used before</h3><p class="hint" style="margin:0 0 10px">' + escapeHtml(c.bank) + " needs the customer's OTP once for each receiver.</p>"
+  const recs = c.receivers.filter((r) => r.registered || !old.some((o) => o.destination === r.destination));   // not shown twice
+  // On top, so it is in sight however long the list is (owner, 1 Jan 2027)
+  html += '<button type="button" class="btn block' + (old.length || recs.length ? "" : " primary dmr") + '" id="mt-add" style="margin:0 0 14px" onclick="mtAddOpen()"><i class="ti ti-plus" aria-hidden="true"></i> Add beneficiary</button>';
+  if (old.length) html += '<div class="card po-card"><h3 class="mt-h" style="margin-bottom:2px">Beneficiaries used before</h3><p class="hint" style="margin:0 0 10px">' + escapeHtml(c.bank) + " needs the customer's OTP once for each beneficiary.</p>"
     + old.slice().sort((a, b) => (b.id === first) - (a.id === first)).map((r) => '<div class="mt-rec"><span><b>' + escapeHtml(r.name) + "</b><small>" + escapeHtml(r.destination) + '</small></span><button type="button" class="btn' + (r.id === first || old.length === 1 ? " primary dmr" : "") + '" id="mt-use-' + r.id + '" onclick="mtUse(' + r.id + ')">Use this</button></div>').join("")
     + '<div class="field-error" id="mt-use-err" role="alert"></div></div>';
-  const recs = c.receivers.filter((r) => r.registered || !old.some((o) => o.destination === r.destination));   // not shown twice
   if (!old.length || recs.length) html += '<div class="card po-card"><h3 class="mt-h">Send to</h3>' + (recs.length ? recs.map((r) => {
     const need = r.registered && r.state !== "verified" && conf.name_check_required;
     const note = !r.registered ? "<small>OTP was not completed</small>" : r.state === "verified" ? (r.name_differs ? '<small class="' + (r.name_agreed ? "" : "po-bad") + '">You typed: ' + escapeHtml(r.name) + "</small>" : "") + (r.name_differs && !r.name_agreed ? "" : '<small class="po-ok">Name checked</small>')
@@ -14379,9 +14381,8 @@ function mtCustomer() {
         : need ? '<button type="button" class="btn" onclick="mtCheck(' + r.id + ')">Check name</button>'
         : '<button type="button" class="btn primary dmr" onclick="mtPay(' + r.id + ')">Send</button>') + "</div>"
       + (need && mtMaySkip(r) ? '<button type="button" class="po-link mt-skip" onclick="mtSkip(' + r.id + ')">Send without check</button>' : "");
-  }).join("") : '<div class="hint" style="margin-bottom:12px">No receiver yet. Add the bank account that should get the money.</div>');
-  else return html + '<button type="button" class="btn block" onclick="mtAddOpen()"><i class="ti ti-plus" aria-hidden="true"></i> Add another receiver</button>';
-  return html + '<button type="button" class="btn block" style="margin-top:12px" onclick="mtAddOpen()"><i class="ti ti-plus" aria-hidden="true"></i> Add receiver</button></div>';
+  }).join("") : '<div class="hint">No beneficiary yet. Add the bank account that should get the money.</div>') + "</div>";
+  return html;
 }
 
 /* ---- 4. new receiver ---- */
@@ -14397,13 +14398,13 @@ function mtUse(id) {
     mtGo("add", { form: form, step: mtStep(a.step), rec: a.receiver.id });
   });
   if (!r.need_mobile) return send("mt-use-" + id, "mt-use-err", "");
-  netSheet("Receiver's mobile number", '<div class="po-sum">' + mtSumRow("To", r.name) + mtSumRow("Account", r.destination) + "</div>"
-    + mtField("mt-u-mob", "Receiver's mobile number", 'inputmode="numeric" maxlength="10" oninput="hideFieldError(\'mt-u-err\')"', escapeHtml(mt.cust.bank) + " asks for it.")
+  netSheet("Beneficiary's mobile number", '<div class="po-sum">' + mtSumRow("To", r.name) + mtSumRow("Account", r.destination) + "</div>"
+    + mtField("mt-u-mob", "Beneficiary's mobile number", 'inputmode="numeric" maxlength="10" oninput="hideFieldError(\'mt-u-err\')"', escapeHtml(mt.cust.bank) + " asks for it.")
     + '<div class="field-error" id="mt-u-err" role="alert"></div>' + mtBtn("mt-u-btn", "Send OTP to customer", ""));
   document.getElementById("mt-u-btn").onclick = () => {
     if (state.mt !== mt) return closeNetSheet();
     const mob = mtVal("mt-u-mob").replace(/\D/g, "");
-    if (!/^[6-9]\d{9}$/.test(mob)) return showFieldError("mt-u-err", "Enter the receiver's 10-digit mobile number.");
+    if (!/^[6-9]\d{9}$/.test(mob)) return showFieldError("mt-u-err", "Enter the beneficiary's 10-digit mobile number.");
     send("mt-u-btn", "mt-u-err", mob);
   };
 }
@@ -14438,7 +14439,7 @@ function mtPayeeRows() {
 }
 async function mtPayeeOpen() {
   const el = mtSheetEl("mt-payees", "mtPayeeClose()"), box = document.getElementById("mt-payees-list"), here = mtHere();
-  document.getElementById("mt-payees-title").textContent = "Receiver's bank";
+  document.getElementById("mt-payees-title").textContent = "Beneficiary's bank";
   el.hidden = false;
   requestAnimationFrame(() => el.classList.add("show"));
   el.querySelector(".op-sheet-close").focus();
@@ -14482,12 +14483,12 @@ function mtAddOpen(id) {
 }
 function mtAdd() {
   const mt = state.mt, f = mt.form, v = (x) => 'value="' + escAttr(x) + '"';
-  if (mt.step) return mtHead("Add receiver", f.from_receiver ? "mtGo('customer',{step:null})" : "mtGo('add',{step:null})") + '<div class="card po-card"><div class="po-to" style="margin-bottom:14px"><div><b>' + escapeHtml(f.name) + "</b><small>" + escapeHtml(f.from_receiver ? f.bank : (f.bank || f.ifsc) + " · " + f.account_number) + "</small></div></div>"
-    + mtOtpField(mt.cust.mobile, "mtAddOtp()") + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Save receiver", "mtAddDone()") + "</div>";
-  return mtHead("Add receiver", "mtGo('customer')") + '<div class="card po-card"><div id="mt-r-bankbox">' + mtPayeeBox() + "</div>"
+  if (mt.step) return mtHead("Add beneficiary", f.from_receiver ? "mtGo('customer',{step:null})" : "mtGo('add',{step:null})") + '<div class="card po-card"><div class="po-to" style="margin-bottom:14px"><div><b>' + escapeHtml(f.name) + "</b><small>" + escapeHtml(f.from_receiver ? f.bank : (f.bank || f.ifsc) + " · " + f.account_number) + "</small></div></div>"
+    + mtOtpField(mt.cust.mobile, "mtAddOtp()") + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Save beneficiary", "mtAddDone()") + "</div>";
+  return mtHead("Add beneficiary", "mtGo('customer')") + '<div class="card po-card"><div id="mt-r-bankbox">' + mtPayeeBox() + "</div>"
     + mtField("mt-r-ac", "Account number", 'inputmode="numeric" maxlength="20" ' + v(f.account_number)) + mtField("mt-r-ac2", "Account number again", 'inputmode="numeric" maxlength="20" ' + v(f.account_number))
     + mtField("mt-r-name", "Account holder's name", 'maxlength="80" ' + v(f.name))
-    + mtField("mt-r-mob", "Receiver's mobile number", 'inputmode="numeric" maxlength="10" ' + v(f.mobile))
+    + mtField("mt-r-mob", "Beneficiary's mobile number", 'inputmode="numeric" maxlength="10" ' + v(f.mobile))
     + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Send OTP to customer", "mtAddOtp()") + "</div>";
 }
 function mtAddOtp() {
@@ -14500,7 +14501,7 @@ function mtAddOtp() {
     if (!/^\d{6,20}$/.test(f.account_number)) return showFieldError("mt-err", "Enter a valid bank account number.");
     if (f.account_number !== mtVal("mt-r-ac2").replace(/\s/g, "")) return showFieldError("mt-err", "The two account numbers do not match.");
     if (!f.name) return showFieldError("mt-err", "Enter the account holder's name.");
-    if (!/^[6-9]\d{9}$/.test(f.mobile)) return showFieldError("mt-err", "Enter the receiver's 10-digit mobile number.");
+    if (!/^[6-9]\d{9}$/.test(f.mobile)) return showFieldError("mt-err", "Enter the beneficiary's 10-digit mobile number.");
     mt.form = f;
   }
   mtDo("mt-btn", "mt-err", "Sending OTP…", async (here) => {
@@ -14521,7 +14522,7 @@ function mtAddDone() {
 function mtAdded(cust, rec) {
   const mt = state.mt;
   if (rec) { mt.rec = rec.id; cust = Object.assign({}, mt.cust, { receivers: [rec].concat(mt.cust.receivers.filter((r) => r.id !== rec.id)) }); }
-  showToast("Receiver added.", "success");
+  showToast("Beneficiary added.", "success");
   mtGo("customer", { cust: cust, step: null });
   const r = mtRec();
   if (r && r.state !== "verified" && state.dmr.dmt.name_check_required) mtCheck(r.id);
@@ -14623,7 +14624,7 @@ function mtShortNote(left) {   // the limit here is too low: what is possible no
   const mt = state.mt, c = mt.cust, alt = mt.alt && mt.alt.from === c.id ? mt.alt : null, few = c.bank + " has only " + netMoney(left) + " left";
   if (!c.bank) return null;
   if (!alt || alt.wait || (alt.error && alt.amount !== mt.amount)) return '<div style="margin-bottom:14px">' + mtNote(few, "Checking the customer's other bank…") + "</div>";
-  if (alt.cust) return '<div style="margin-bottom:14px">' + mtNote(few, alt.cust.state === "verified" ? "This amount can go through " + alt.cust.bank + ". The receiver must be added there once, with the customer's OTP."
+  if (alt.cust) return '<div style="margin-bottom:14px">' + mtNote(few, alt.cust.state === "verified" ? "This amount can go through " + alt.cust.bank + ". The beneficiary must be added there once, with the customer's OTP."
       : "This amount can go through " + alt.cust.bank + " after a one-time KYC of the customer. Or enter " + netMoney(left) + " or less.",
     '<button type="button" class="btn primary block dmr" id="mt-move" onclick="mtMoveNow()">Continue with ' + escapeHtml(alt.cust.bank) + "</button>") + "</div>";
   return '<div class="dmr-warn" style="margin:0 0 14px">' + escapeHtml(alt.error) + (alt.retry ? ' <button type="button" class="po-link" onclick="mtBank(true)">Try again</button>' : "") + "</div>";
