@@ -1477,7 +1477,7 @@ a:focus:not(:focus-visible),
 .mt-warn{background:#FEF3C7;color:#78350F;border-radius:8px;padding:10px 12px;font-size:13.5px;}
 .po-st.refund_due{background:#FFEDD5;color:#9A3412;}
 .mt-sw{background:#F3E6F4;color:#4F1D52;border-radius:10px;padding:11px 13px;font-size:13.5px;}.mt-sw b{display:block;font-size:14.5px;}.mt-sw .btn{margin-top:10px;}
-.mt-bank{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--color-border-default);border-radius:10px;padding:10px 12px;margin-top:10px;}.mt-bank b,.mt-bank small{display:block;}.mt-bank small{color:var(--color-text-secondary);}.mt-bank.on{border:2px solid var(--dmr);}.mt-bank .po-st{flex:none;}
+.mt-bank{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--color-border-default);border-radius:10px;padding:10px 12px;margin-top:10px;}.mt-bank b,.mt-bank small{display:block;}.mt-bank small{color:var(--color-text-secondary);}.mt-bank.on{border:2px solid var(--dmr);}.mt-bank .po-st{flex:none;}.mt-pick{width:100%;background:var(--color-bg-surface,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px;}.mt-pick>span:not(.po-st){flex:1;min-width:0;}.mt-pick .ti{font-size:22px;color:var(--dmr);flex:none;}.mt-pick:disabled{opacity:.65;}.mt-off{margin-top:16px;color:var(--color-text-secondary);}.mt-off .mt-bank{border-style:dashed;}
 .mt-amt{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;}
 #mt-body .btn.block+.btn.block{margin-top:8px;}
 #mt-body .upi-chip.active,#po-body .upi-chip.active,.net-sheet-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
@@ -14194,7 +14194,7 @@ function mtFind() {
   if (!/^[6-9]\d{9}$/.test(mob)) return showFieldError("mt-err", "Enter the customer's 10-digit mobile number.");
   mtDo("mt-btn", "mt-err", "Checking…", async (here) => {
     const r = await mtCall("/customers", { mobile: mob });
-    if (here()) mtGo(r.customer.state === "new" ? "register" : "customer", { cust: r.customer, step: null, rec: null, newName: "", answers: null, want: null, moved: null, alt: null, bankOk: false, kycFor: null });
+    if (here()) mtGo(r.customer.state === "new" ? "register" : "customer", { cust: r.customer, step: null, rec: null, newName: "", answers: null, want: null, moved: null, alt: null, bankOk: false, kycFor: null, chose: null });
   });
 }
 
@@ -14285,21 +14285,40 @@ function mtCustName(c) { return c.name || (state.mt.want && state.mt.want.name) 
 function mtNote(title, text, more) { return '<div class="mt-sw"><b>' + escapeHtml(title) + "</b>" + escapeHtml(text) + (more || "") + "</div>"; }
 // Only a bank that comes before the one in use explains the choice; a later one is there just to show its limit
 function mtWhy(c, all) { const at = mtRows(c).findIndex((b) => b.in_use); return mtOthers(c).filter((b) => all || mtRows(c).indexOf(b) < at).map((b) => b.state === "over" ? b.name + " limit is over for this month" : b.name + " has only " + netMoney(b.limit_left) + " left this month").join(". "); }
+// The app selects the bank by itself; the shop can tap another one where this customer is registered already (owner, 1 Jan 2027).
 function mtBankCard(c) {
-  const rows = mtRows(c);
+  const rows = mtRows(c), can = rows.filter((b) => b.can_use), pick = can.some((b) => !b.in_use), line = (b) => b.limit_left == null ? "Registered" : netMoney(b.limit_left) + " left this month";
   if (rows.length < 2) return "";
-  return '<div class="card po-card"><h3 class="mt-h" style="margin:0">Monthly limit</h3>' + rows.map((b) => {
-    const text = b.state === "error" ? "No answer from this bank just now" : b.state === "new" ? "Not registered yet" : b.state === "kyc" ? "KYC is not complete"
-      : b.limit_left == null ? "Registered" : netMoney(b.limit_left) + " left this month";
+  const plain = (b) => {
+    const text = b.state === "error" ? "No answer from this bank just now" : b.state === "new" ? "Not registered yet" : b.state === "kyc" ? "KYC is not complete" : line(b);
     const tag = b.state === "over" ? "Limit over" : b.state === "error" ? "No answer" : b.state !== "verified" ? "KYC needed" : b.in_use ? "In use" : "";
     return '<div class="mt-bank' + (b.in_use && b.state !== "over" ? " on" : "") + '"><span><b>' + escapeHtml(b.name) + "</b><small>" + text + "</small></span>" + (tag ? '<span class="po-st' + (tag === "In use" ? " success" : "") + '">' + tag + "</span>" : "") + "</div>";
-  }).join("") + "</div>";
+  };
+  if (!pick) return '<div class="card po-card"><h3 class="mt-h" style="margin:0">Monthly limit</h3>' + rows.map(plain).join("") + "</div>";
+  const off = rows.filter((b) => !b.can_use);
+  return '<div class="card po-card"><h3 class="mt-h" id="mt-pick" style="margin:0">Select bank</h3><p class="hint" style="margin:2px 0 0">Banks this customer can use now</p><div role="radiogroup" aria-labelledby="mt-pick">'
+    + can.map((b) => '<button type="button" role="radio" aria-checked="' + !!b.in_use + '" class="mt-bank mt-pick' + (b.in_use ? " on" : "") + '" id="mt-bank-' + Number(b.id) + '" onclick="mtUseBank(' + Number(b.id) + ')"><i class="ti ' + (b.in_use ? "ti-circle-check" : "ti-circle") + '" aria-hidden="true"></i><span><b>'
+      + escapeHtml(b.name) + "</b><small>" + line(b) + "</small></span>" + (b.in_use ? '<span class="po-st success">Selected</span>' : "") + "</button>").join("")
+    + '</div><div class="field-error" id="mt-bank-err" role="alert"></div>' + (off.length ? '<div class="mt-off"><small>Not available for this customer now</small>' + off.map(plain).join("") + "</div>" : "") + "</div>";
+}
+async function mtUseBank(id) {
+  const mt = state.mt, c = mt.cust, here = mtHere(), b = mtRows(c).find((x) => x.id === id);
+  if (!b || b.in_use || mt.busy) return;
+  const all = [...document.querySelectorAll(".mt-pick")];
+  hideFieldError("mt-bank-err"); mt.busy = true; all.forEach((x) => { x.disabled = true; }); document.getElementById("mt-bank-" + id).querySelector("small").textContent = "Selecting…";
+  let r = null, bad = "";
+  try { r = await mtCall("/customers/" + c.id + "/bank", { use: id }); } catch (e) { bad = e.message; }
+  mt.busy = false;
+  if (!here()) return;
+  if (r) return mtGo("customer", { cust: r.customer, chose: r.customer.id, step: null, quote: null, rec: null, want: null, moved: null, alt: null, skip: null, amount: "" });
+  mtRender(); showFieldError("mt-bank-err", bad);
 }
 function mtCustomer() {
   const mt = state.mt, c = mt.cust, conf = state.dmr.dmt, ok = c.state === "verified", over = mtOver(c), many = mtRows(c).length > 1;
   if (!ok) mt.kycFor = c.id;
   let html = mtHead(mtCustName(c), "mtGo('home')");
   if (over) html += '<div class="mt-warn"><b>This customer\'s limit is over for this month.</b> No money was cut and no OTP was sent.</div>';
+  else if (ok && mt.chose === c.id) html += mtNote("You selected " + c.bank, "Only for this time. For the next customer the app selects the bank by itself.");
   else if (ok && many && mt.kycFor === c.id) html += mtNote(c.bank + " KYC is complete", "You do not need to do it again.");
   else if (ok && mtWhy(c)) html += mtNote(mtWhy(c), "This customer will send through " + c.bank + ".");
   html += '<div class="card po-card"><div class="po-to"><div><b>' + escapeHtml(mtMobile(c.mobile)) + "</b>"
