@@ -14501,11 +14501,16 @@ function mtChkOff() {
 function mtChkName() { const k = state.mt.chk; if (k && k.differs) { k.differs = false; mtChkShow(); } }   // the name is being corrected; the server compares again before sending
 function mtChkTake(r, key) {   // the server's answer -> the box, and the name when nothing was typed
   const mt = state.mt, el = document.getElementById("mt-r-name"), b = r.receiver, t = r.transfer, typed = el.value.trim();
+  const back = !!t && ["failed", "returned"].includes(t.state);
   if (t && poOpen(t)) mt.chk = { wait: true, key: key };
+  else if (back && b.state === "new") {   // the bank was never asked: nothing is wrong with the account, the button stays
+    delete mt.refs[key]; mt.chk = null;
+    showToast((t.message || "The check could not be done.") + " The charge is back in your DMR Wallet. Please try again.", "error");
+  }
   else {
     delete mt.refs[key];
     const name = b.state === "verified" && b.verified_name || "";
-    mt.chk = { name: name, typed: typed, differs: !!typed && b.name_differs, text: (t && ["failed", "returned"].includes(t.state) ? "The charge is back in your DMR Wallet. " : "") + "Please check the account number with the customer." };
+    mt.chk = { name: name, typed: typed, differs: !!typed && b.name_differs, text: (back ? "The charge is back in your DMR Wallet. " : "") + "Please check the account number with the customer." };
     if (name && !typed) el.value = mt.chk.filled = (b.name !== "Beneficiary" && b.name) || name;
   }
   mtChkShow();
@@ -14527,9 +14532,9 @@ function mtChkAsk() {
   const mt = state.mt, f = mtAddRead(), here = mtHere(), fee = state.dmr.dmt.name_check_charge;
   if (!f) return;
   hideFieldError("mt-err");
-  const key = "n" + mt.cust.id + (f.pick ? f.pick.id : f.bank) + f.ifsc + f.account_number;
+  const key = ["n", mt.cust.id, f.pick ? f.pick.id : f.bank, f.ifsc, f.account_number].join("|");
   netSheet("Check the name", '<div class="po-sum">' + mtSumRow("Bank", f.bank) + mtSumRow("Account", f.account_number) + (fee == null ? "" : mtSumRow("Cut from DMR Wallet", formatMoney(fee), "tot")) + "</div>"
-    + '<div class="hint" style="margin-bottom:12px">If the check fails, the charge comes back. The same account is not charged twice.</div>'
+    + '<div class="hint" style="margin-bottom:12px">If the bank cannot do the check, the charge comes back. The same account is not charged twice.</div>'
     + '<div class="settings-field net-pin"><label for="mt-c-pin">Your 4-digit PIN</label><input id="mt-c-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>'
     + '<div class="field-error" id="mt-c-err" role="alert"></div>' + mtBtn("mt-c-btn", "Check name", ""));
   document.getElementById("mt-c-btn").onclick = async (ev) => {
