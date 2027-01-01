@@ -16362,7 +16362,7 @@ async function capStart(purpose, id, way) {
     cap.id = r.capture.id; cap.until = Date.now() + r.capture.seconds * 1000 + 120000;
     // With the package named, an app without this screen is offered as an update by Android itself.
     cap.link = "intent://capture?t=" + r.ticket + "#Intent;scheme=qpkyc;package=" + r.android_package + capFallback(r.android_package) + ";end";
-    capSheet("The check opens on this phone", "When it is finished, come back here. The result shows by itself.", '<a class="btn primary block dmr" id="cap-open" href="' + escAttr(cap.link) + '" onclick="capOpen();return false">Open the check</a>' + capInstall(r.android_package));
+    capSheet("The check opens on this phone", "When it is finished, come back here. The result shows by itself.", '<a class="btn primary block dmr" id="cap-open" href="' + escAttr(cap.link) + '" onclick="capOpen();return false">Open the check</a>' + capInstall(r.android_package, way));
     capLook(cap, 4000);
     capOpen();
   } catch (e) { if (state.token === who) { state.cap = null; if (purpose === "outlet" && e.refused) await loadKyc(); if (state.token === who) showFieldError(document.getElementById("cap-err") ? "cap-err" : "bank-otp-err", e.message); } }
@@ -16379,11 +16379,12 @@ function capLaunch(link) { window.location.href = link; }
 // The real QuickPay app needs none of this: Android itself opens its Play Store page.
 function capTestApk(pkg) { return /\.kyctest$/.test(pkg) ? location.origin + "/staging/QuickPay-KYC-Test.apk" : ""; }
 function capFallback(pkg) { const u = capTestApk(pkg); return u ? ";S.browser_fallback_url=" + encodeURIComponent(u) : ""; }
-function capInstall(pkg) {
-  const u = capTestApk(pkg);
-  return '<div class="po-sum" style="margin-top:14px"><small>First time on this phone? Install and then tap Face again.</small>'
-    + (u ? '<a class="btn block" id="cap-get-app" style="margin-top:8px" href="' + escAttr(u) + '" download>1. Install QuickPay KYC app</a>' : "")
-    + '<a class="btn block" id="cap-get-face" style="margin-top:8px" target="_blank" rel="noopener" href="https://play.google.com/store/apps/details?id=in.gov.uidai.facerd">' + (u ? "2. " : "") + "Install Aadhaar FaceRD</a></div>";
+function capInstall(pkg, way) {
+  const u = capTestApk(pkg), n = u ? "2. " : "", link = (id, text, href, more) => '<a class="btn block" id="' + id + '" style="margin-top:8px" href="' + escAttr(href) + '" ' + more + ">" + text + "</a>";
+  return '<div class="po-sum" style="margin-top:14px"><small>First time on this phone? Install these, then start the check again.</small>'
+    + (u ? link("cap-get-app", "1. Install QuickPay KYC app", u, "download") : "")
+    + (way === "finger" ? '<small id="cap-get-rd" style="display:block;margin-top:8px">' + n + "Connect the fingerprint machine and install its RD Service app from the Play Store.</small>"
+      : link("cap-get-face", n + "Install Aadhaar FaceRD", "https://play.google.com/store/apps/details?id=in.gov.uidai.facerd", 'target="_blank" rel="noopener"')) + "</div>";
 }
 function capSheet(title, text, button) {
   netSheet(title, '<p class="hint" id="cap-text" style="margin:0 0 14px">' + escapeHtml(text) + "</p>" + (button || "") + '<button type="button" class="btn block" style="margin-top:10px" onclick="closeNetSheet()">Close</button>');
