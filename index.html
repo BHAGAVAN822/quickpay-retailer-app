@@ -16362,9 +16362,9 @@ async function capStart(purpose, id, way) {
     cap.id = r.capture.id; cap.until = Date.now() + r.capture.seconds * 1000 + 120000;
     // With the package named, an app without this screen is offered as an update by Android itself.
     cap.link = "intent://capture?t=" + r.ticket + "#Intent;scheme=qpkyc;package=" + r.android_package + capFallback(r.android_package) + ";end";
-    capSheet("The check opens on this phone", "When it is finished, come back here. The result shows by itself.", '<a class="btn primary block dmr" id="cap-open" href="' + escAttr(cap.link) + '" onclick="capOpen();return false">Open the check</a>' + capInstall(r.android_package, way));
+    capSheet("Start the check", "Tap the button below. When it is finished, come back here. The result shows by itself.", '<a class="btn primary block dmr" id="cap-open" href="' + escAttr(cap.link) + '" onclick="capOpen();return false">Open the check</a>' + capInstall(r.android_package, way));
     capLook(cap, 4000);
-    capOpen();
+    // Not opened by itself: without a tap Chrome refuses it and takes the fallback, so an installed app was downloaded again (1 Jan 2027).
   } catch (e) { if (state.token === who) { state.cap = null; if (purpose === "outlet" && e.refused) await loadKyc(); if (state.token === who) showFieldError(document.getElementById("cap-err") ? "cap-err" : "bank-otp-err", e.message); } }
   finally { cap.busy = false; document.querySelectorAll(".cap-way").forEach((b) => { b.disabled = false; }); }
 }
@@ -16381,7 +16381,7 @@ function capTestApk(pkg) { return /\.kyctest$/.test(pkg) ? location.origin + "/s
 function capFallback(pkg) { const u = capTestApk(pkg); return u ? ";S.browser_fallback_url=" + encodeURIComponent(u) : ""; }
 function capInstall(pkg, way) {
   const u = capTestApk(pkg), n = u ? "2. " : "", link = (id, text, href, more) => '<a class="btn block" id="' + id + '" style="margin-top:8px" href="' + escAttr(href) + '" ' + more + ">" + text + "</a>";
-  return '<div class="po-sum" style="margin-top:14px"><small>First time on this phone? Install these, then start the check again.</small>'
+  return '<div class="po-sum" style="margin-top:14px"><small>Only the first time on this phone: install these, then start the check again.</small>'
     + (u ? link("cap-get-app", "1. Install QuickPay KYC app", u, "download") : "")
     + (way === "finger" ? '<small id="cap-get-rd" style="display:block;margin-top:8px">' + n + "Connect the fingerprint machine and install its RD Service app from the Play Store.</small>"
       : link("cap-get-face", n + "Install Aadhaar FaceRD", "https://play.google.com/store/apps/details?id=in.gov.uidai.facerd", 'target="_blank" rel="noopener"')) + "</div>";
