@@ -14202,7 +14202,7 @@ function mtFind() {
 function mtRegister() {
   const mt = state.mt, c = mt.cust, other = mtOthers(c).length > 0;   // known at another bank: this is only the KYC of one more bank
   mt.kycFor = c.id;
-  if (other && !mt.bankOk) return mtHead(mtCustName(c), "mtGo('home')") + mtNote(mtWhy(c), "This customer can continue with " + c.bank + " after a one-time KYC.") + mtBankCard(c)
+  if (other && !mt.bankOk) return mtHead(mtCustName(c), "mtGo('home')") + mtNote(mtWhy(c, true), "This customer can continue with " + c.bank + " after a one-time KYC.") + mtBankCard(c)
     + '<div class="card po-card"><h3 class="mt-h">Keep ready</h3><p class="hint" style="margin:0 0 12px">The customer\'s ID details and mobile phone for the OTP. The customer must be in the shop for the identity check.</p>'
     + mtBtn("mt-btn", "Continue with " + escapeHtml(c.bank), "mtGo('register',{bankOk:true})") + '<button type="button" class="btn block" style="margin-top:8px" onclick="mtGo(\'home\')">Not now</button></div>';
   return mtHead(other ? c.bank + " KYC" : "New customer", "mtGo('home')") + '<div class="card po-card">'
@@ -14283,13 +14283,14 @@ function mtOthers(c) { return mtRows(c).filter((b) => !b.in_use && (b.state === 
 function mtOver(c) { return mtRows(c).some((b) => b.in_use && b.state === "over"); }
 function mtCustName(c) { return c.name || (state.mt.want && state.mt.want.name) || "Customer"; }
 function mtNote(title, text, more) { return '<div class="mt-sw"><b>' + escapeHtml(title) + "</b>" + escapeHtml(text) + (more || "") + "</div>"; }
-function mtWhy(c) { return mtOthers(c).map((b) => b.state === "over" ? b.name + " limit is over for this month" : b.name + " has only " + netMoney(b.limit_left) + " left this month").join(". "); }
+// Only a bank that comes before the one in use explains the choice; a later one is there just to show its limit
+function mtWhy(c, all) { const at = mtRows(c).findIndex((b) => b.in_use); return mtOthers(c).filter((b) => all || mtRows(c).indexOf(b) < at).map((b) => b.state === "over" ? b.name + " limit is over for this month" : b.name + " has only " + netMoney(b.limit_left) + " left this month").join(". "); }
 function mtBankCard(c) {
   const rows = mtRows(c);
   if (rows.length < 2) return "";
-  return '<div class="card po-card"><h3 class="mt-h" style="margin:0">Banks</h3>' + rows.map((b) => {
+  return '<div class="card po-card"><h3 class="mt-h" style="margin:0">Monthly limit</h3>' + rows.map((b) => {
     const text = b.state === "error" ? "No answer from this bank just now" : b.state === "new" ? "Not registered yet" : b.state === "kyc" ? "KYC is not complete"
-      : b.limit_left == null ? "Registered" : netMoney(b.limit_left) + (b.state === "over" ? " left this month" : " can still be sent this month");
+      : b.limit_left == null ? "Registered" : netMoney(b.limit_left) + " left this month";
     const tag = b.state === "over" ? "Limit over" : b.state === "error" ? "No answer" : b.state !== "verified" ? "KYC needed" : b.in_use ? "In use" : "";
     return '<div class="mt-bank' + (b.in_use && b.state !== "over" ? " on" : "") + '"><span><b>' + escapeHtml(b.name) + "</b><small>" + text + "</small></span>" + (tag ? '<span class="po-st' + (tag === "In use" ? " success" : "") + '">' + tag + "</span>" : "") + "</div>";
   }).join("") + "</div>";
@@ -14300,7 +14301,7 @@ function mtCustomer() {
   let html = mtHead(mtCustName(c), "mtGo('home')");
   if (over) html += '<div class="mt-warn"><b>This customer\'s limit is over for this month.</b> No money was cut and no OTP was sent.</div>';
   else if (ok && many && mt.kycFor === c.id) html += mtNote(c.bank + " KYC is complete", "You do not need to do it again.");
-  else if (ok && mtOthers(c).length) html += mtNote(mtWhy(c), "This customer will send through " + c.bank + ".");
+  else if (ok && mtWhy(c)) html += mtNote(mtWhy(c), "This customer will send through " + c.bank + ".");
   html += '<div class="card po-card"><div class="po-to"><div><b>' + escapeHtml(mtMobile(c.mobile)) + "</b>"
     + (ok && !over && !many && c.limit_left != null ? "<small>Can still send " + netMoney(c.limit_left) + " this month</small>" : "") + '</div><span class="po-st' + (ok ? " success" : "") + '">' + (ok ? "Registered" : "KYC needed") + "</span></div></div>" + mtBankCard(c);
   if (over) return html + '<button type="button" class="btn block" onclick="mtGo(\'home\')">Another customer</button>';
