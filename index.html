@@ -6351,6 +6351,7 @@ function goTo(screen, opts) {
     else if (screen === "cashout") loadCashoutScreen();
     else if (screen === "services") loadServicesScreen();
   } catch (e) {
+    qpLog("js_error", "error", "Screen " + screen + ": " + String((e && e.message) || e).slice(0, 200));
     showToast("Something went wrong loading this screen. Please try again.");
   }
 }
@@ -9317,13 +9318,16 @@ function renderRechargeResult(kind, body, opts) {
   if (kind === "network_error") {
     stopProcessingAnimation();
     box.className = "modal-box rc-result-card result-card";
+    // Only the answer is missing: the server may have done the recharge and taken the money
+    // (owner 1 Jan 2027), so never say the wallet is unchanged. Try Again sends the same key.
     box.innerHTML =
-      '<div class="rc-result-icon fail"><i class="ti ti-wifi-off"></i></div>'
-      + '<div class="rc-status-badge failed">Connection Error</div>'
-      + '<div class="result-title" id="rc-modal-title">Unable to connect</div>'
-      + '<div class="rc-result-sub">Please check your connection.</div>'
-      + '<div class="rc-result-note danger">Your wallet was not changed by this attempt. You can try again safely.</div>'
-      + '<div class="modal-actions"><button type="button" class="btn primary block" onclick="submitRecharge()">Try Again</button></div>';
+      '<div class="rc-result-icon pending"><i class="ti ti-wifi-off"></i></div>'
+      + '<div class="rc-status-badge pending">Not Confirmed</div>'
+      + '<div class="result-title" id="rc-modal-title">Recharge status not confirmed</div>'
+      + '<div class="rc-result-meta">' + opMeta + " · " + amount + "</div>"
+      + '<div class="rc-result-note warning">The connection was lost. This recharge may already be done. Check Transactions before trying again.</div>'
+      + '<div class="modal-actions"><button type="button" class="btn primary result-action-btn" onclick="closeRcModal();goTo(\'transactions\');">View Transactions</button>'
+      + '<button type="button" class="btn result-action-btn" onclick="submitRecharge()">Try Again</button></div>';
     return;
   }
 
@@ -18599,6 +18603,24 @@ document.addEventListener("keydown", function (e) { if (e.isTrusted && e.key !==
     if (ticket) showPending("");
   }
 })();
+window.qpStarted = true;   // last line of the app: the check below needs it
+</script>
+<!-- The app's main code stopped before its last line: buttons would do nothing and say nothing.
+     A card at the bottom (it covers no form), on its own: old-browser code, no help from the app. -->
+<script>
+if (!window.qpStarted) {
+  (function () {
+    var d = document.createElement("div");
+    d.id = "qp-start-failed";
+    d.setAttribute("role", "alert");
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:16px;z-index:99999;max-width:420px;margin:0 auto;background:#fff;"
+      + "color:#0f172a;border:2px solid #c2410c;border-radius:16px;padding:16px;text-align:center;font-family:system-ui,sans-serif;box-shadow:0 12px 32px -8px rgba(15,23,42,.4)";
+    d.innerHTML = '<div style="font-size:17px;font-weight:700">QuickPay did not start properly</div>'
+      + '<div style="font-size:14px;line-height:1.45;margin:6px 0 12px">Tap Reload. If this comes again, update Chrome or call 9822713797.</div>'
+      + '<button type="button" onclick="location.reload()" style="background:#c2410c;color:#fff;border:0;border-radius:10px;padding:12px 32px;font-size:15px;font-weight:700;min-height:44px">Reload</button>';
+    document.body.appendChild(d);
+  })();
+}
 </script>
 <!-- Install-app prompt (PWA). Android: one-tap install. iPhone: Share -> Add to Home Screen hint. -->
 <style>
