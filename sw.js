@@ -41,7 +41,14 @@ self.addEventListener("push", (event) => {
     tag: data.ntype || undefined,
     renotify: !!data.ntype,
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  const jobs = [];
+  if (data.ntype === "operator") {   // "recharge works again" (owner, 1 Jan 2027): felt on the phone, and the app's own popup comes at once
+    options.vibrate = [200, 100, 200];
+    jobs.push(self.clients.matchAll({ type: "window", includeUncontrolled: true })
+      .then((list) => list.forEach((c) => c.postMessage({ qpBackCheck: 1 }))));
+  }
+  jobs.push(self.registration.showNotification(title, options));
+  event.waitUntil(Promise.all(jobs));
 });
 
 self.addEventListener("notificationclick", (event) => {

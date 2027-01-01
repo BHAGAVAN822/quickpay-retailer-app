@@ -5753,6 +5753,7 @@ async function enablePush() {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", function (ev) {
     try {
+      if (ev.data && ev.data.qpBackCheck && state.token) qpHealthLoad(true);   // the popup together with the phone message
       if (ev.data && ev.data.qpNavigate) {
         var scr = String(ev.data.qpNavigate);
         var screens = ["dashboard","recharge","transactions","ledger","wallet","reports","commission","support"];
