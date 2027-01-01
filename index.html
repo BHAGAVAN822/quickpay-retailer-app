@@ -14090,12 +14090,13 @@ async function mtList(page) {
   if (state.mt !== mt) return;
   const seen = new Set(r.transfers.map((t) => t.id));
   mt.list = page > 1 ? mt.list.filter((t) => !seen.has(t.id)).concat(r.transfers) : r.transfers; mt.total = r.total; mt.page = r.page;
+  if (!(page > 1)) mt.due = r.refunds || r.transfers.filter((t) => t.state === "refund_due");   // all of them, also the old ones that are not in the list below
 }
 async function mtConf() { const mt = state.mt, c = await mtCall("/config"); if (state.mt === mt) finConf("dmt", c); }
 async function loadDmtScreen() {
   const box = document.getElementById("mt-body");
   if (state.mt && (state.mt.unsure || state.mt.busy)) { mtRender(); return; }   // one transfer is still without an answer: stay on it
-  const mt = state.mt = { view: "home", nav: 0, cust: null, list: [], total: 0, page: 1, rec: null, amount: "", mode: "", quote: null, step: null, unsure: null, busy: false, res: null, refs: {} };
+  const mt = state.mt = { view: "home", nav: 0, cust: null, list: [], due: [], total: 0, page: 1, rec: null, amount: "", mode: "", quote: null, step: null, unsure: null, busy: false, res: null, refs: {} };
   box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
   try { await Promise.all([mtConf(), mtList(1)]); if (state.mt === mt) mtRender(); }
   catch (e) {
@@ -14107,7 +14108,8 @@ async function loadDmtScreen() {
 async function mtFresh() {
   const mt = state.mt;
   try { await Promise.all([mtConf(), mtList(1)]); } catch (e) {}
-  if (state.mt === mt && mt.view === "home" && !mtVal("mt-mob")) mtRender();
+  const el = document.activeElement;   // never under the fingers of a person who is about to type the number
+  if (state.mt === mt && mt.view === "home" && !mtVal("mt-mob") && !(el && el.id === "mt-mob")) mtRender();
 }
 function mtHead(title, back) {
   return '<div class="mt-head"><button type="button" class="mt-back" aria-label="Back" onclick="' + back + '"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><h2>' + escapeHtml(title) + "</h2></div>";
@@ -14173,8 +14175,8 @@ function mtHome() {
   else html += '<div class="card po-card"><h3 class="mt-h">Who is sending money?</h3>'
     + mtField("mt-mob", "Customer's mobile number", 'inputmode="numeric" maxlength="10" onkeydown="if(event.key===\'Enter\')mtFind()"')
     + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Continue", "mtFind()") + "</div>";
-  const due = mt.list.filter((t) => t.state === "refund_due").length;
-  if (due) html += '<div class="mt-warn"><b>' + due + (due > 1 ? " refunds are" : " refund is") + " waiting.</b> Open it below and ask the customer for the refund OTP.</div>";
+  const due = mt.due.length;
+  if (due) html += '<div class="card po-card" id="mt-due"><div class="mt-warn"><b>' + due + (due > 1 ? " refunds are" : " refund is") + " waiting.</b> Open it and ask the customer for the refund OTP.</div>" + mt.due.map(mtRow).join("") + "</div>";
   return html + '<div class="card po-card"><div class="po-to" style="align-items:center"><h3 style="margin:0;font-size:15px">Recent transfers</h3><button type="button" class="po-link" onclick="mtRefresh()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button></div>'
     + (mt.list.length ? mt.list.map(mtRow).join("") : '<div class="hint">No transfers yet.</div>')
     + (mt.list.length < mt.total ? '<button type="button" class="btn block" id="mt-more" onclick="mtMore()">Show more</button>' : "") + "</div>";
@@ -14370,7 +14372,7 @@ function mtCustomer() {
   const recs = c.receivers.filter((r) => r.registered || !old.some((o) => o.destination === r.destination));   // not shown twice
   if (!old.length || recs.length) html += '<div class="card po-card"><h3 class="mt-h">Send to</h3>' + (recs.length ? recs.map((r) => {
     const need = r.registered && r.state !== "verified" && conf.name_check_required;
-    const note = !r.registered ? "<small>OTP was not completed</small>" : r.state === "verified" ? '<small class="po-ok">Name checked</small>'
+    const note = !r.registered ? "<small>OTP was not completed</small>" : r.state === "verified" ? (r.name_differs ? '<small class="' + (r.name_agreed ? "" : "po-bad") + '">You typed: ' + escapeHtml(r.name) + "</small>" : "") + (r.name_differs && !r.name_agreed ? "" : '<small class="po-ok">Name checked</small>')
       : r.state === "failed" ? '<small class="po-bad">Name check failed</small>' : "<small>Name not checked" + (need && mtMaySkip(r) ? ". Check recommended" : "") + "</small>";
     return '<div class="mt-rec"><span><b>' + escapeHtml(poName(r)) + "</b><small>" + escapeHtml(r.destination) + "</small>" + note + "</span>"
       + (!r.registered ? '<button type="button" class="btn" onclick="mtAddOpen(' + r.id + ')">Add again</button>'
@@ -14568,6 +14570,7 @@ function mtCheck(id) {
       if (!document.body.contains(btn)) return;
       if (!mtMaySkip(r)) document.getElementById("mt-c-skip")?.remove();
       if (t.state === "failed" || t.state === "returned") throw new Error((t.message || "The check failed.") + " The charge is back in your DMR Wallet.");
+      if (!poOpen(t) && here() && mtNameAsk(id)) return;   // the same popup now shows both names
       closeNetSheet();
       if (poOpen(t)) showToast("The bank is still checking. Open this customer again in a few minutes.");
       else if (r.state === "verified") showToast("Name at bank: " + r.verified_name, "success");
@@ -14625,12 +14628,36 @@ function mtShortNote(left) {   // the limit here is too low: what is possible no
     '<button type="button" class="btn primary block dmr" id="mt-move" onclick="mtMoveNow()">Continue with ' + escapeHtml(alt.cust.bank) + "</button>") + "</div>";
   return '<div class="dmr-warn" style="margin:0 0 14px">' + escapeHtml(alt.error) + (alt.retry ? ' <button type="button" class="po-link" onclick="mtBank(true)">Try again</button>' : "") + "</div>";
 }
-function mtPay(id, amount, skip) { mtGo("send", { rec: id, amount: amount || "", quote: null, step: null, skip: skip || null }); if (amount) mtQuote(); }
+function mtPay(id, amount, skip) {
+  if (mtNameAsk(id, amount)) return;
+  mtGo("send", { rec: id, amount: amount || "", quote: null, step: null, skip: skip || null }); if (amount) mtQuote();
+}
+// The bank's name is not clearly the typed name: nothing is sent until the shop has looked at both (1 Jan 2027)
+function mtNameRows(r) { return mtSumRow("Name you typed", r.name) + mtSumRow("Name at bank", r.verified_name) + mtSumRow("Account", r.destination); }
+function mtNameAsk(id, amount) {
+  const mt = state.mt, r = mt.cust.receivers.find((x) => x.id === id), here = mtHere();
+  if (!r || !r.name_differs || r.name_agreed) return false;
+  netSheet("Is this the right person?", '<div class="po-sum">' + mtNameRows(r) + "</div>"
+    + '<div class="mt-warn" style="margin-bottom:12px"><b>The two names are different.</b> Ask the customer. Money sent to a wrong account may not come back.</div>'
+    + '<div class="field-error" id="mt-n-err" role="alert"></div>' + mtBtn("mt-n-yes", "Yes, this is the right person", "")
+    + '<button type="button" class="btn block" id="mt-n-no" style="margin-top:8px">No, do not send</button>');
+  document.getElementById("mt-n-no").onclick = () => { closeNetSheet(); showToast("Nothing was sent. Check the account number with the customer."); };
+  document.getElementById("mt-n-yes").onclick = async (ev) => {
+    const btn = ev.currentTarget;
+    hideFieldError("mt-n-err"); btn.disabled = true;
+    try {
+      Object.assign(r, (await mtCall("/receivers/" + id + "/name-ok", {})).receiver);
+      if (!document.body.contains(btn) || !here()) return;
+      closeNetSheet(); mtPay(id, amount);
+    } catch (e) { if (document.body.contains(btn)) { showFieldError("mt-n-err", e.message); btn.disabled = false; } }
+  };
+  return true;
+}
 function mtSendView() {
   const mt = state.mt, c = state.dmr.dmt, r = mtRec(), lock = !!mt.step;
   if (!c.modes.includes(mt.mode)) mt.mode = c.modes[0] || "";
   return mtHead("Send money", "mtSendBack()") + mtBal() + '<div class="card po-card"><div class="po-to"><div><small>From ' + escapeHtml(mt.cust.name || mtMobile(mt.cust.mobile)) + "</small><b>" + escapeHtml(poName(r)) + "</b><small>" + escapeHtml(r.destination) + "</small>"
-    + (r.state === "verified" ? '<small class="po-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> Name checked with bank</small>' : '<small class="po-bad">Name not checked</small>') + "</div>"
+    + (r.state === "verified" ? '<small class="po-ok"><i class="ti ti-circle-check" aria-hidden="true"></i> Name checked with bank</small>' + (r.name_differs ? "<small>You typed: " + escapeHtml(r.name) + "</small>" : "") : '<small class="po-bad">Name not checked</small>') + "</div>"
     + (lock && !mt.unsure ? '<button type="button" class="po-link" onclick="mtSendBack()">Change amount</button>' : "") + "</div></div>"
     + '<div class="card po-card">' + (!c.modes.length ? '<div class="dmr-warn" style="margin:0 0 14px">Money Transfer is not available right now.</div>' : "")
     + (c.modes.length > 1 ? '<div class="upi-quick" style="margin-top:0">' + c.modes.map((m) => '<button type="button" class="upi-chip' + (m === mt.mode ? " active" : "") + '"' + (mt.unsure ? " disabled" : "") + ' onclick="mtMode(this,\'' + m + "')\">" + m.toUpperCase() + "</button>").join("") + "</div>" : "")
@@ -14722,7 +14749,7 @@ async function mtPost(body) {
 
 /* ---- 6. receipt, pending, refund ----
    The customer may look at the receipt, so it has no earning and no wallet amount. */
-function mtShow(id) { const t = state.mt.list.find((x) => x.id === id); if (t) { mtGo("result", { res: t, step: null }); mtWatch(id, 0); } }
+function mtShow(id) { const t = state.mt.list.concat(state.mt.due).find((x) => x.id === id); if (t) { mtGo("result", { res: t, step: null }); mtWatch(id, 0); } }
 function mtResult() {
   const mt = state.mt, t = mt.res, v = t.kind === "verify", good = t.state === "success", due = t.state === "refund_due", back = t.state === "failed" || t.state === "returned";
   const noName = v && good && t.beneficiary.state !== "verified";
