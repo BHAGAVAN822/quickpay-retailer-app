@@ -1477,7 +1477,7 @@ a:focus:not(:focus-visible),
 .mt-warn{background:#FEF3C7;color:#78350F;border-radius:8px;padding:10px 12px;font-size:13.5px;}
 .po-st.refund_due{background:#FFEDD5;color:#9A3412;}
 .mt-sw{background:#F3E6F4;color:#4F1D52;border-radius:10px;padding:11px 13px;font-size:13.5px;}.mt-sw b{display:block;font-size:14.5px;}.mt-sw .btn{margin-top:10px;}
-.mt-bank{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--color-border-default);border-radius:10px;padding:10px 12px;margin-top:10px;}.mt-bank b,.mt-bank small{display:block;}.mt-bank small{color:var(--color-text-secondary);}.mt-bank.on{border:2px solid var(--dmr);}.mt-bank .po-st{flex:none;}.mt-pick{width:100%;background:var(--color-bg-surface,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px;}.mt-pick>span:not(.po-st){flex:1;min-width:0;}.mt-pick .ti{font-size:22px;color:var(--dmr);flex:none;}.mt-pick:disabled{opacity:.65;}.mt-off{margin-top:16px;color:var(--color-text-secondary);}.mt-off .mt-bank{border-style:dashed;}
+.mt-bank{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--color-border-default);border-radius:10px;padding:10px 12px;margin-top:10px;}.mt-bank b,.mt-bank small{display:block;}.mt-bank small{color:var(--color-text-secondary);}.mt-bank.on{border:2px solid var(--dmr);}.mt-bank .po-st{flex:none;}.mt-pick{width:100%;background:var(--color-bg-surface,#fff);color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:56px;}.mt-pick>span:not(.po-st){flex:1;min-width:0;}.mt-pick .ti{font-size:22px;color:var(--dmr);flex:none;}.mt-pick:disabled{opacity:.65;}.mt-off{margin-top:16px;color:var(--color-text-secondary);}.mt-off .mt-bank{border-style:dashed;}.mt-by{display:flex;justify-content:space-between;align-items:center;gap:12px;}.mt-by>span{min-width:0;}.mt-by b,.mt-by small{display:block;}.mt-by small{color:var(--color-text-secondary);}.mt-by .btn{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--dmr);border-color:var(--dmr);}.op-sheet-list.mt-banks-list{padding:4px 20px 24px;}
 .mt-amt{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;}
 #mt-body .btn.block+.btn.block{margin-top:8px;}
 #mt-body .upi-chip.active,#po-body .upi-chip.active,.net-sheet-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
@@ -14285,33 +14285,64 @@ function mtCustName(c) { return c.name || (state.mt.want && state.mt.want.name) 
 function mtNote(title, text, more) { return '<div class="mt-sw"><b>' + escapeHtml(title) + "</b>" + escapeHtml(text) + (more || "") + "</div>"; }
 // Only a bank that comes before the one in use explains the choice; a later one is there just to show its limit
 function mtWhy(c, all) { const at = mtRows(c).findIndex((b) => b.in_use); return mtOthers(c).filter((b) => all || mtRows(c).indexOf(b) < at).map((b) => b.state === "over" ? b.name + " limit is over for this month" : b.name + " has only " + netMoney(b.limit_left) + " left this month").join(". "); }
-// The app selects the bank by itself; the shop can tap another one where this customer is registered already (owner, 1 Jan 2027).
+// The page shows only the bank in use. All banks are in a popup, so the page stays short when more banks come (owner, 1 Jan 2027).
+function mtBankText(b) { return b.state === "error" ? "No answer from this bank just now" : b.state === "new" ? "Not registered yet" : b.state === "kyc" ? "KYC is not complete" : b.limit_left == null ? "Registered" : netMoney(b.limit_left) + " left this month"; }
+function mtBankTag(b) { return b.state === "over" ? "Limit over" : b.state === "error" ? "No answer" : b.state !== "verified" ? "KYC needed" : ""; }
+function mtCanPick(c) { return mtRows(c).some((b) => b.can_use && !b.in_use); }
 function mtBankCard(c) {
-  const rows = mtRows(c), can = rows.filter((b) => b.can_use), pick = can.some((b) => !b.in_use), line = (b) => b.limit_left == null ? "Registered" : netMoney(b.limit_left) + " left this month";
-  if (rows.length < 2) return "";
-  const plain = (b) => {
-    const text = b.state === "error" ? "No answer from this bank just now" : b.state === "new" ? "Not registered yet" : b.state === "kyc" ? "KYC is not complete" : line(b);
-    const tag = b.state === "over" ? "Limit over" : b.state === "error" ? "No answer" : b.state !== "verified" ? "KYC needed" : b.in_use ? "In use" : "";
-    return '<div class="mt-bank' + (b.in_use && b.state !== "over" ? " on" : "") + '"><span><b>' + escapeHtml(b.name) + "</b><small>" + text + "</small></span>" + (tag ? '<span class="po-st' + (tag === "In use" ? " success" : "") + '">' + tag + "</span>" : "") + "</div>";
-  };
-  if (!pick) return '<div class="card po-card"><h3 class="mt-h" style="margin:0">Monthly limit</h3>' + rows.map(plain).join("") + "</div>";
-  const off = rows.filter((b) => !b.can_use);
-  return '<div class="card po-card"><h3 class="mt-h" id="mt-pick" style="margin:0">Select bank</h3><p class="hint" style="margin:2px 0 0">Banks this customer can use now</p><div role="radiogroup" aria-labelledby="mt-pick">'
-    + can.map((b) => '<button type="button" role="radio" aria-checked="' + !!b.in_use + '" class="mt-bank mt-pick' + (b.in_use ? " on" : "") + '" id="mt-bank-' + Number(b.id) + '" onclick="mtUseBank(' + Number(b.id) + ')"><i class="ti ' + (b.in_use ? "ti-circle-check" : "ti-circle") + '" aria-hidden="true"></i><span><b>'
-      + escapeHtml(b.name) + "</b><small>" + line(b) + "</small></span>" + (b.in_use ? '<span class="po-st success">Selected</span>' : "") + "</button>").join("")
-    + '</div><div class="field-error" id="mt-bank-err" role="alert"></div>' + (off.length ? '<div class="mt-off"><small>Not available for this customer now</small>' + off.map(plain).join("") + "</div>" : "") + "</div>";
+  const rows = mtRows(c), b = rows.find((x) => x.in_use);
+  if (rows.length < 2 || !b) return "";
+  const tag = mtBankTag(b);
+  return '<div class="card po-card mt-by"><span><small>' + (tag ? "Bank" : "Sending through") + "</small><b>" + escapeHtml(b.name) + "</b><small>" + mtBankText(b) + "</small></span>"
+    + '<button type="button" class="btn" id="mt-bank-btn" aria-haspopup="dialog" onclick="mtBanksOpen()">' + (mtCanPick(c) ? "Select bank" : "See banks") + '<i class="ti ti-chevron-down" aria-hidden="true"></i></button></div>';
+}
+function mtBanksFill(c) {
+  const rows = mtRows(c), can = rows.filter((b) => b.can_use), off = rows.filter((b) => !b.can_use);
+  document.getElementById("mt-banks-title").textContent = mtCanPick(c) ? "Select bank" : "Banks";
+  document.getElementById("mt-banks-list").innerHTML = '<div class="field-error" id="mt-bank-err" role="alert"></div>'
+    + (can.length ? '<p class="hint" style="margin:0">Banks this customer can use now</p><div role="radiogroup" aria-labelledby="mt-banks-title">' + can.map((b) => '<button type="button" role="radio" aria-checked="' + !!b.in_use + '" class="mt-bank mt-pick' + (b.in_use ? " on" : "")
+      + '" id="mt-bank-' + Number(b.id) + '" onclick="mtUseBank(' + Number(b.id) + ')"><i class="ti ' + (b.in_use ? "ti-circle-check" : "ti-circle") + '" aria-hidden="true"></i><span><b>' + escapeHtml(b.name) + "</b><small>" + mtBankText(b) + "</small></span>"
+      + (b.in_use ? '<span class="po-st success">Selected</span>' : "") + "</button>").join("") + "</div>" : "")
+    + (off.length ? '<div class="mt-off"><small>Not available for this customer now</small>' + off.map((b) => '<div class="mt-bank"><span><b>' + escapeHtml(b.name) + "</b><small>" + mtBankText(b) + "</small></span>"
+      + (mtBankTag(b) ? '<span class="po-st">' + mtBankTag(b) + "</span>" : "") + "</div>").join("") + "</div>" : "");
+}
+function mtBanksOpen() {
+  let el = document.getElementById("mt-banks");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "mt-banks"; el.className = "op-sheet-backdrop"; el.hidden = true;
+    el.innerHTML = '<div class="op-sheet" role="dialog" aria-modal="true" aria-labelledby="mt-banks-title"><div class="op-sheet-grip" aria-hidden="true"></div><div class="op-sheet-head"><h3 id="mt-banks-title"></h3>'
+      + '<button type="button" class="op-sheet-close" onclick="mtBanksClose()" aria-label="Close"><i class="ti ti-x"></i></button></div><div class="op-sheet-list mt-banks-list" id="mt-banks-list"></div></div>';
+    el.addEventListener("click", (e) => { if (e.target === el) mtBanksClose(); });
+    el.addEventListener("keydown", (e) => { if (e.key === "Escape") mtBanksClose(); });
+    document.body.appendChild(el);
+  }
+  mtBanksFill(state.mt.cust);
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add("show"));
+  (el.querySelector(".mt-pick.on") || el.querySelector(".op-sheet-close")).focus();
+}
+function mtBanksShown() { const el = document.getElementById("mt-banks"); return !!el && !el.hidden; }
+function mtBanksClose() {
+  const el = document.getElementById("mt-banks"), btn = document.getElementById("mt-bank-btn");
+  if (!mtBanksShown()) return;
+  el.classList.remove("show"); el.hidden = true;
+  if (btn) btn.focus({ preventScroll: true });
 }
 async function mtUseBank(id) {
   const mt = state.mt, c = mt.cust, here = mtHere(), b = mtRows(c).find((x) => x.id === id);
-  if (!b || b.in_use || mt.busy) return;
-  const all = [...document.querySelectorAll(".mt-pick")];
-  hideFieldError("mt-bank-err"); mt.busy = true; all.forEach((x) => { x.disabled = true; }); document.getElementById("mt-bank-" + id).querySelector("small").textContent = "Selecting…";
+  if (!b || mt.busy) return;
+  if (b.in_use) return mtBanksClose();
+  hideFieldError("mt-bank-err"); mt.busy = true;
+  document.querySelectorAll(".mt-pick").forEach((x) => { x.disabled = true; });
+  document.getElementById("mt-bank-" + id).querySelector("small").textContent = "Selecting…";
   let r = null, bad = "";
   try { r = await mtCall("/customers/" + c.id + "/bank", { use: id }); } catch (e) { bad = e.message; }
   mt.busy = false;
-  if (!here()) return;
-  if (r) return mtGo("customer", { cust: r.customer, chose: r.customer.id, step: null, quote: null, rec: null, want: null, moved: null, alt: null, skip: null, amount: "" });
-  mtRender(); showFieldError("mt-bank-err", bad);
+  if (!here() || !document.getElementById("mt-body").offsetParent) return mtBanksClose();
+  if (!mtBanksShown()) return;   // closed before the answer: the bank stays as it was
+  if (r) { mtBanksClose(); return mtGo("customer", { cust: r.customer, chose: r.customer.id, step: null, quote: null, rec: null, want: null, moved: null, alt: null, skip: null, amount: "" }); }
+  mtBanksFill(c); showFieldError("mt-bank-err", bad);
 }
 function mtCustomer() {
   const mt = state.mt, c = mt.cust, conf = state.dmr.dmt, ok = c.state === "verified", over = mtOver(c), many = mtRows(c).length > 1;
