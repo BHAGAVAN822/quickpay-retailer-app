@@ -5696,6 +5696,53 @@ async function setupPush() {
     await subscribePush(reg);
   } catch (e) {}
 }
+/* Owner, 1 Jan 2027: a shop without phone alerts is asked once a day, at the day's first opening. Our own card first:
+   after "Block" in the phone's own question the app can never ask again. Only on Home, never over another window. */
+const PUSH_ASK = { timer: null };
+function pushAskKey() { return "qp_push_ask@" + curAcct(); }
+function pushAskedToday(mark) {
+  const today = new Date().toLocaleDateString("en-CA");
+  try { if (mark) localStorage.setItem(pushAskKey(), today); return localStorage.getItem(pushAskKey()) === today; } catch (e) { return true; }
+}
+function askPushDaily() {
+  if (!state.token || !pushSupported() || Notification.permission !== "default") return;
+  if (isChannelRole() || PUSH_ASK.timer || pushAskedToday()) return;
+  const m = curAcct(), till = Date.now() + 15 * 60000;
+  PUSH_ASK.timer = setInterval(function () {
+    const stop = function () { clearInterval(PUSH_ASK.timer); PUSH_ASK.timer = null; };
+    if (!state.token || m !== curAcct() || Notification.permission !== "default" || pushAskedToday() || Date.now() > till) return stop();
+    const home = document.getElementById("screen-dashboard");
+    if (document.visibilityState !== "visible" || !home || !home.offsetParent || LOCK.mode || GG.loading
+        || document.getElementById("qp-splash") || topOverlayCloser()) return;   // later, when Home is free
+    stop(); pushAskedToday(true); showPushAsk();
+  }, 4000);
+}
+// an app left open since yesterday: coming back to it starts the new day
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") askPushDaily(); });
+function showPushAsk() {
+  const box = document.createElement("div");
+  box.className = "kyc-nudge notranslate"; box.id = "push-ask";
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "pa-title");
+  box.innerHTML = '<div class="kyc-nudge-card"><h3 id="pa-title">🔔 Turn on phone alerts</h3>'
+    + "<p>QuickPay will tell you even when the app is closed:</p>"
+    + '<ul class="kyc-nudge-list" style="line-height:1.4"><li class="done"><span>✓ Jio, Airtel, Vi recharge stopped and is working again</span></li>'
+    + '<li class="done"><span>✓ Money added to your wallet</span></li><li class="done"><span>✓ Low balance</span></li></ul>'
+    + '<p>Tap <b>Turn on</b>, then tap <b>Allow</b>.</p>'
+    + '<div class="kyc-nudge-actions"><button type="button" class="btn" onclick="closePushAsk()">Later</button>'
+    + '<button type="button" class="btn primary" onclick="pushAskYes()">Turn on</button></div></div>';
+  box.addEventListener("click", function (ev) { if (ev.target === box) closePushAsk(); });
+  document.body.appendChild(box);
+  qpLog("push_ask_shown", "info");
+}
+function closePushAsk() {
+  const el = document.getElementById("push-ask");
+  if (el) { el.remove(); qpLog("push_ask_later", "info"); }
+}
+async function pushAskYes() {
+  const el = document.getElementById("push-ask"); if (el) el.remove();
+  await enablePush();
+  qpLog("push_ask_" + Notification.permission, "info");   // granted / denied / default
+}
 // Called when the retailer taps "Turn on phone alerts".
 async function enablePush() {
   if (!pushSupported()) { showToast("Alerts are not supported on this browser."); return; }
@@ -5722,6 +5769,7 @@ async function enablePush() {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", function (ev) {
     try {
+      if (ev.data && ev.data.qpBackCheck && state.token) qpHealthLoad(true);   // the popup together with the phone message
       if (ev.data && ev.data.qpNavigate) {
         var scr = String(ev.data.qpNavigate);
         var screens = ["dashboard","recharge","transactions","ledger","wallet","reports","commission","support"];
@@ -6351,7 +6399,7 @@ function goTo(screen, opts) {
   // owner 9 Dec 2026: which DT screens are really used (1-week check)
   try { if (isChannelRole()) qpLog("dt_screen", "info", screen); } catch (e) {}
   try {
-    if (state.token) { qpHealthBillNote(); qpHealthLoad(); }
+    if (state.token) { qpHealthBillNote(); qpHealthLoad(); askPushDaily(); }
     if (screen === "dashboard") loadDashboard();
     else if (screen === "recharge") loadRechargeScreen();
     else if (screen === "transactions") loadTransactionsScreen();
@@ -16660,6 +16708,7 @@ function maybeShowKycNudge() {
   const show = () => {   // one reminder per app opening: after the Gmail one, KYC comes at the next opening
     if (GG.loading) return void setTimeout(show, 1000);
     if (GG.asked === curAcct()) return;
+    if (document.getElementById("push-ask")) return void setTimeout(show, 2000);   // one window at a time
     try { localStorage.setItem(key, today); } catch (e) {}
     showKycNudge(k);
   };
@@ -17938,7 +17987,7 @@ function maybeShowGoogleNudge() {
   setTimeout(function () {
     const home = ["screen-dashboard", "screen-nethome"].some(function (id) { const e = document.getElementById(id); return e && e.offsetParent; });
     // never over a recharge, the PIN screen or another window
-    if (!home || !GG.offer || m !== curAcct() || LOCK.mode || document.querySelector("#google-nudge, #kyc-nudge, #pw-force, .op-sheet-backdrop.show")) { GG.asked = ""; return; }
+    if (!home || !GG.offer || m !== curAcct() || LOCK.mode || document.querySelector("#google-nudge, #kyc-nudge, #push-ask, #pw-force, .op-sheet-backdrop.show")) { GG.asked = ""; return; }
     googleAskedToday(true);
     const box = document.createElement("div");
     box.className = "kyc-nudge"; box.id = "google-nudge";
@@ -18611,6 +18660,7 @@ function topOverlayCloser() {
     const sh = sheets[sheets.length - 1], btn = sh.querySelector(".op-sheet-close");
     return function () { if (btn) btn.click(); else { sh.classList.remove("show"); sh.setAttribute("hidden", ""); } };
   }
+  if (document.getElementById("push-ask")) return closePushAsk;
   const nudge = document.getElementById("kyc-nudge") || document.getElementById("google-nudge");
   if (nudge) return nudge.id === "kyc-nudge" ? closeKycNudge : closeGoogleNudge;
   const rcm = document.getElementById("rc-modal-backdrop");
