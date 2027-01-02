@@ -1493,6 +1493,8 @@ a:focus:not(:focus-visible),
 .mt-steps .done i{background:#15803D;border-color:#15803D;color:#fff;}.mt-steps .now{font-weight:700;color:#92400E;}.mt-steps .now i{border-color:#B45309;background:#FEF3C7;}.mt-steps .done::before,.mt-steps .now::before{background:#15803D;}
 .mt-spin{display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-3px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:mtTurn .8s linear infinite;}.mt-row .po-st .ti{font-size:12px;margin-right:3px;vertical-align:-1px;}
 .mt-chk{color:var(--dmr);border-color:var(--dmr);min-height:46px;}.mt-bankname{display:flex;align-items:center;gap:10px;border:1px solid #A6D9B8;background:#EFF9F2;border-radius:10px;padding:10px 12px;}.mt-bankname .ti{font-size:22px;color:#15803D;flex:none;}.mt-bankname span{min-width:0;overflow-wrap:anywhere;}.mt-bankname small,.mt-bankname b{display:block;}.mt-bankname small{color:var(--color-text-secondary);}
+/* Search in Recent transfers (owner, 2 Jan 2027) */
+.mt-recent{scroll-margin-top:10px;}.mt-recent .mt-find{position:relative;top:0;padding:4px 0 8px;}.mt-recent .net-chip{min-height:40px;padding:7px 14px;font-size:13.5px;border-color:#7F8DA1;}.mt-recent .net-chip.on{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}.mt-recent .hint{margin:4px 0 6px;}.po-link.mt-seek-on{min-width:44px;}.mt-seek-on .ti{font-size:22px;vertical-align:-3px;}#mt-found.old{opacity:.5;}
 .mt-amt{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;}
 #mt-body .btn.block+.btn.block{margin-top:8px;}
 #mt-body .upi-chip.active,#po-body .upi-chip.active,.net-sheet-body .upi-chip.active{background:var(--dmr-soft);border-color:var(--dmr);color:var(--dmr);}
@@ -14154,7 +14156,7 @@ function mtVal(id) { const el = document.getElementById(id); return el ? el.valu
 function mtRec() { const mt = state.mt; return mt.cust && mt.cust.receivers.find((r) => r.id === mt.rec); }
 // true while the person is still on the same step of the same login
 function mtHere() { const mt = state.mt, n = mt.nav; return () => state.mt === mt && mt.nav === n; }
-function mtGo(view, more) { const mt = state.mt; if (!mt) return; Object.assign(mt, more || {}, { view: view }); mt.nav++; mtNumKeep(); mtRender(); const box = document.getElementById("mt-body"); if (box.scrollIntoView) window.scrollTo(0, 0); }
+function mtGo(view, more) { const mt = state.mt; if (!mt) return; if (view !== "home" && view !== "result") mt.find = null; Object.assign(mt, more || {}, { view: view }); mt.nav++; mtNumKeep(); mtRender(); const box = document.getElementById("mt-body"); if (box.scrollIntoView) window.scrollTo(0, 0); }
 async function mtList(page) {
   const mt = state.mt, r = await mtCall("/transfers?page=" + (page || 1));
   if (state.mt !== mt) return;
@@ -14166,7 +14168,7 @@ async function mtConf() { const mt = state.mt, c = await mtCall("/config"); if (
 async function loadDmtScreen() {
   const box = document.getElementById("mt-body");
   if (state.mt && (state.mt.unsure || state.mt.busy)) { mtRender(); return; }   // one transfer is still without an answer: stay on it
-  const mt = state.mt = { view: "home", nav: 0, cust: null, list: [], due: [], total: 0, page: 1, rec: null, amount: "", mode: "", quote: null, step: null, unsure: null, busy: false, res: null, refs: {} };
+  const mt = state.mt = { view: "home", nav: 0, cust: null, list: [], due: [], total: 0, page: 1, rec: null, amount: "", mode: "", quote: null, step: null, unsure: null, busy: false, res: null, refs: {}, find: null };
   box.innerHTML = '<div class="card po-card"><div class="skel skel-line"></div><div class="skel skel-line"></div></div>';
   try { await Promise.all([mtConf(), mtList(1)]); if (state.mt === mt) mtRender(); }
   catch (e) {
@@ -14179,7 +14181,7 @@ async function mtFresh() {
   const mt = state.mt;
   try { await Promise.all([mtConf(), mtList(1)]); } catch (e) {}
   const el = document.activeElement;   // never under the fingers of a person who is about to type the number
-  if (state.mt === mt && mt.view === "home" && !mtVal("mt-mob") && !(el && el.id === "mt-mob")) mtRender();
+  if (state.mt === mt && mt.view === "home" && !mtVal("mt-mob") && !(el && (el.id === "mt-mob" || el.id === "mt-seek"))) mtRender();
 }
 function mtHead(title, back) {
   return '<div class="mt-head"><button type="button" class="mt-back" aria-label="Back" onclick="' + back + '"><i class="ti ti-chevron-left" aria-hidden="true"></i></button><h2>' + escapeHtml(title) + "</h2></div>";
@@ -14245,10 +14247,10 @@ function mtSteps(t) {
   if (!at) li[0] = "Sending to bank";
   return '<ol class="mt-steps">' + li.map((x, i) => '<li class="' + (i < at ? "done" : i === at ? "now" : "") + '"' + (i === at ? ' aria-current="step"' : "") + '><i class="' + (i < at ? "ti ti-check" : "") + '" aria-hidden="true"></i>' + x + "</li>").join("") + "</ol>";
 }
-function mtRow(t) {
+function mtRow(t, more) {
   const v = t.kind === "verify";
   return '<button type="button" class="po-row mt-row" onclick="mtShow(' + t.id + ')"><span><b>' + (v ? "Name check · " : "") + escapeHtml(poName(t.beneficiary)) + "</b><small>"
-    + escapeHtml(poWhen(t.date) + " · from " + (t.customer.name || mtMobile(t.customer.mobile))) + '</small></span><span class="r"><b>' + formatMoney(v ? t.charge : t.amount) + "</b>" + mtBadge(t) + "</span></button>";
+    + escapeHtml(poWhen(t.date) + " · from " + (t.customer.name || mtMobile(t.customer.mobile))) + (more ? "<br>" + escapeHtml([mtMobile(t.customer.mobile), t.beneficiary.destination.split(" · ").pop()].join(" · ")) : "") + '</small></span><span class="r"><b>' + formatMoney(v ? t.charge : t.amount) + "</b>" + mtBadge(t) + "</span></button>";
 }
 function mtHome() {
   const c = state.dmr.dmt, mt = state.mt;
@@ -14258,19 +14260,84 @@ function mtHome() {
   else html += '<div class="card po-card"><h3 class="mt-h">Who is sending money?</h3>'
     + mtField("mt-mob", "Customer's mobile number", 'inputmode="numeric" maxlength="10" onkeydown="if(event.key===\'Enter\')mtFind()"')
     + '<div class="field-error" id="mt-err"></div>' + mtBtn("mt-btn", "Continue", "mtFind()") + "</div>";
-  const due = mt.due.length, rest = mt.list.filter((x) => !mt.due.some((d) => d.id === x.id));   // not shown twice
-  if (due) html += '<div class="card po-card" id="mt-due"><div class="mt-warn"><b>' + due + (due > 1 ? " refunds are" : " refund is") + " waiting.</b> Open it and ask the customer for the refund OTP.</div>" + mt.due.map(mtRow).join("") + "</div>";
-  return html + '<div class="card po-card"><div class="po-to" style="align-items:center"><h3 style="margin:0;font-size:15px">Recent transfers</h3><button type="button" class="po-link" onclick="mtRefresh()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button></div>'
-    + (rest.length ? rest.map(mtRow).join("") : '<div class="hint">' + (due ? "No other transfers." : "No transfers yet.") + "</div>")
-    + (mt.list.length < mt.total ? '<button type="button" class="btn block" id="mt-more" onclick="mtMore()">Show more</button>' : "") + "</div>";
+  const due = mt.due.length;
+  if (due) html += '<div class="card po-card" id="mt-due"><div class="mt-warn"><b>' + due + (due > 1 ? " refunds are" : " refund is") + " waiting.</b> Open it and ask the customer for the refund OTP.</div>" + mt.due.map((t) => mtRow(t)).join("") + "</div>";
+  return html + '<div class="card po-card mt-recent" id="mt-recent">' + mtRecent() + "</div>";
+}
+/* Search in Recent transfers (owner, 2 Jan 2027). It looks in all transfers of this shop, on the server. The box opens only
+   on the search sign, so that nobody types the customer's number there by mistake. */
+const MT_SHOW = [["", "All"], ["pending", "Pending"], ["failed", "Failed"], ["refund", "Refund"]];
+function mtSeekOn(f) { return !!f && (f.q.length >= 3 || !!f.show); }
+function mtRecent() {
+  const f = state.mt.find;
+  return '<div class="po-to" style="align-items:center"><h3 style="margin:0;font-size:15px">Recent transfers</h3><span><button type="button" class="po-link mt-seek-on" id="mt-seek-btn" aria-label="' + (f ? "Close search" : "Search transfers") + '" aria-expanded="' + !!f + '" onclick="mtSeekToggle()"><i class="ti ti-' + (f ? "x" : "search") + '" aria-hidden="true"></i></button><button type="button" class="po-link" onclick="mtRefresh()"><i class="ti ti-refresh" aria-hidden="true"></i> Refresh</button></span></div>'
+    + (f ? '<div class="mt-find"><i class="ti ti-search" aria-hidden="true"></i><input id="mt-seek" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="60" placeholder="Name, mobile, amount or UTR" aria-label="Search transfers" value="' + escapeHtml(f.text).replace(/"/g, "&quot;") + '" oninput="mtSeekType()" onkeydown="if(event.key===\'Enter\')this.blur()"></div>'
+      + '<div class="net-chips" role="group" aria-label="Show">' + MT_SHOW.map((x) => '<button type="button" class="net-chip' + (f.show === x[0] ? " on" : "") + '" aria-pressed="' + (f.show === x[0]) + '" onclick="mtSeekShow(\'' + x[0] + "')\">" + x[1] + "</button>").join("") + "</div>" : "")
+    + '<div id="mt-found" aria-live="polite">' + mtFound() + "</div>";
+}
+function mtFound() {
+  const mt = state.mt, f = mt.find, more = (shown, all) => shown < all ? '<button type="button" class="btn block" id="mt-more" onclick="mtMore()">Show more</button>' : "";
+  if (!mtSeekOn(f)) {
+    const rest = mt.list.filter((x) => !mt.due.some((d) => d.id === x.id));   // not shown twice
+    return (f ? '<div class="hint">' + (f.q ? "Type at least 3 letters or numbers." : "You can also type the last 4 digits of the account.") + "</div>" : "")
+      + (rest.length ? rest.map((t) => mtRow(t)).join("") : '<div class="hint">' + (mt.due.length ? "No other transfers." : "No transfers yet.") + "</div>") + more(mt.list.length, mt.total);
+  }
+  if (f.err) return '<div class="field-error show" style="display:block">' + escapeHtml(f.err) + '</div><button type="button" class="btn block" onclick="mtSeekGo(1)">Try again</button>';
+  if (!f.list) return '<div class="skel skel-line"></div><div class="skel skel-line"></div>';
+  if (!f.list.length) return '<div class="hint">No ' + (f.show ? MT_SHOW.find((x) => x[0] === f.show)[1].toLowerCase() + " " : "") + "transfer found" + (f.q.length >= 3 ? " for <b>" + escapeHtml(f.q) + "</b>" : "") + ".</div>";
+  return '<div class="hint">' + f.total + " found</div>" + f.list.map((t) => mtRow(t, true)).join("") + more(f.list.length, f.total);
+}
+function mtSeekPaint(wait) { const el = document.getElementById("mt-found"); if (!el) return; if (!wait) el.innerHTML = mtFound(); el.classList.toggle("old", !!wait); }
+function mtSeekToggle() {
+  const mt = state.mt, box = document.getElementById("mt-recent");
+  mt.find = mt.find ? null : { text: "", q: "", show: "", list: null, total: 0, page: 1, n: 0, err: "" };
+  if (!box) return;
+  box.innerHTML = mtRecent();   // only this card: a number typed above stays
+  if (mt.find) { box.scrollIntoView({ block: "start" }); document.getElementById("mt-seek").focus({ preventScroll: true }); }
+}
+function mtSeekType() {
+  const f = state.mt.find, text = document.getElementById("mt-seek").value, q = text.replace(/\s+/g, " ").trim();
+  f.text = text;
+  if (q === f.q) return;
+  f.q = q; mtSeekSoon(400);
+}
+function mtSeekShow(show) {
+  const f = state.mt.find;
+  f.show = show;
+  document.querySelectorAll("#mt-recent .net-chip").forEach((b, i) => { const on = MT_SHOW[i][0] === show; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  mtSeekSoon(0);
+}
+// The old rows stay, pale, until the new answer comes; f.n makes a late answer of an older text worthless
+function mtSeekSoon(ms) {
+  const f = state.mt.find;
+  clearTimeout(mtSeekSoon.t); f.n++;
+  if (!mtSeekOn(f)) { f.list = null; f.err = ""; return mtSeekPaint(); }
+  mtSeekPaint(!!f.list && !f.err);
+  mtSeekSoon.t = setTimeout(() => { if (state.mt && state.mt.find === f) mtSeekGo(1); }, ms);
+}
+async function mtSeekGo(page) {
+  const mt = state.mt, f = mt.find, n = ++f.n, mine = () => state.mt === mt && mt.find === f && f.n === n;
+  if (f.err) { f.err = ""; f.list = null; mtSeekPaint(); }
+  try {
+    const r = await mtCall("/transfers/find", { q: f.q, show: f.show, page: page });
+    if (!mine()) return;
+    const seen = new Set(r.transfers.map((t) => t.id));
+    f.list = page > 1 ? f.list.filter((t) => !seen.has(t.id)).concat(r.transfers) : r.transfers; f.total = r.total; f.page = page;
+  } catch (e) {
+    if (!mine()) return;
+    const text = e.status ? e.message : "No internet. Please try again.";
+    if (page > 1) showToast(text, "error"); else f.err = text;
+  }
+  mtSeekPaint();
 }
 async function mtRefresh() {
   const here = mtHere(), typed = mtVal("mt-mob");
-  try { await Promise.all([mtConf(), mtList(1)]); } catch (e) { showToast(e.message, "error"); return; }
+  try { await Promise.all([mtConf(), mtList(1), mtSeekOn(state.mt.find) ? mtSeekGo(1) : 0]); } catch (e) { showToast(e.message, "error"); return; }
   if (here()) { mtRender(); const el = document.getElementById("mt-mob"); if (el) el.value = typed; }
 }
 async function mtMore() {
   const here = mtHere(), typed = mtVal("mt-mob"), btn = document.getElementById("mt-more"); btn.disabled = true;
+  if (mtSeekOn(state.mt.find)) return mtSeekGo(state.mt.find.page + 1);
   try { await mtList(state.mt.page + 1); } catch (e) { showToast(e.message, "error"); btn.disabled = false; return; }
   if (here()) { mtRender(); const el = document.getElementById("mt-mob"); if (el) el.value = typed; }
 }
@@ -14918,7 +14985,7 @@ async function mtPost(body) {
 
 /* ---- 6. receipt, pending, refund ----
    The customer may look at the receipt, so it has no earning and no wallet amount. */
-function mtShow(id) { const t = state.mt.list.concat(state.mt.due).find((x) => x.id === id); if (t) { mtGo("result", { res: t, step: null }); mtWatch(id, 0); } }
+function mtShow(id) { const mt = state.mt, t = ((mt.find && mt.find.list) || []).concat(mt.list, mt.due).find((x) => x.id === id); if (t) { mtGo("result", { res: t, step: null }); mtWatch(id, 0); } }
 function mtResult() {
   const mt = state.mt, t = mt.res, v = t.kind === "verify", good = t.state === "success", due = t.state === "refund_due", back = t.state === "failed" || t.state === "returned";
   const noName = v && good && t.beneficiary.state !== "verified";
@@ -14943,7 +15010,7 @@ function mtResult() {
   html += '<div>' + (!v && good ? shareButtons("mt-share", "mtShare") : "")
     + (poOpen(t) ? '<button type="button" class="btn block" id="mt-re" onclick="mtAsk()">Check again</button>' : "")
     + ((!v && !good && !back) || t.other_bank ? "" : '<button type="button" class="btn block" onclick="mtLeave(true)">' + (v ? "Open customer" : t.state === "failed" ? "Try again" : "Send more for this customer") + "</button>")   // no answer yet: do not invite a second transfer
-    + '<button type="button" class="btn block" onclick="mtLeave()">New customer</button></div>';
+    + '<button type="button" class="btn block" onclick="mtLeave(false, true)">New customer</button></div>';
   return html;
 }
 function mtOther() {
@@ -14953,10 +15020,15 @@ function mtOther() {
     if (here()) mtMove(r.customer, r.receiver_id, { rec: t.beneficiary.id, amount: String(t.amount), name: t.customer.name });
   });
 }
-function mtLeave(sameCustomer) {
+function mtLeave(sameCustomer, fresh) {
   const mt = state.mt;
   if (mt.busy) return;
-  if (!sameCustomer) return mtGo("home", { res: null, step: null, cust: null });
+  if (fresh || sameCustomer) mt.find = null;
+  if (!sameCustomer) {
+    mtGo("home", { res: null, step: null, cust: null });
+    if (mt.find) { document.getElementById("mt-recent").scrollIntoView({ block: "start" }); if (mtSeekOn(mt.find) && mt.find.page === 1) mtSeekGo(1); }   // back to what was found
+    return;
+  }
   // Ask again, so the limit and the receivers are today's
   const mob = mt.res.customer.mobile;
   mtGo("home", { res: null, step: null, cust: null });
@@ -18695,6 +18767,7 @@ function backMustWait() {
 function backInScreen(name) {
   const scr = document.getElementById("screen-" + name), arrow = scr && scr.querySelector(".mt-back");
   if (arrow && arrow.offsetParent) return () => arrow.click();   // the same as the arrow on the page
+  if (name === "dmt" && state.mt && state.mt.view === "home" && state.mt.find) return mtSeekToggle;
   if (name === "wallet" && document.getElementById("fund-form-card").classList.contains("show")) return toggleFundForm;
   if (name === "support" && document.getElementById("support-ticket-form").classList.contains("show")) return () => toggleSupportTicketForm(false);
   if (name === "settings" && state.settings && state.settings.tab !== BACK.tab && state.settings.tab !== "profile") return () => setSettingsTab("profile");
